@@ -403,35 +403,35 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests for BAML functions
 
 ### Agent Structure
-- [ ] Create ReflectionAgent class
-- [ ] Implement agent initialization
-- [ ] Write tests for initialization
+- [x] Create ReflectionAgent class
+- [x] Implement agent initialization
+- [x] Write tests for initialization
 
 ### Review Types
-- [ ] Implement initial review (uses GenerateReview)
-- [ ] Write tests for initial review
-- [ ] Add full review with literature (uses GenerateReview)
-- [ ] Write tests for full review
-- [ ] Implement deep verification (uses GenerateCritique)
-- [ ] Write tests for deep verification
-- [ ] Add observation review (uses GenerateReview)
-- [ ] Write tests for observation review
-- [ ] Implement simulation review (uses GenerateCritique)
-- [ ] Write tests for simulation review
-- [ ] Add tournament review (uses GenerateReview)
-- [ ] Write tests for tournament review
+- [x] Implement initial review (uses GenerateReview)
+- [x] Write tests for initial review
+- [x] Add full review with literature (uses GenerateReview)
+- [x] Write tests for full review
+- [x] Implement deep verification (uses GenerateCritique)
+- [x] Write tests for deep verification
+- [x] Add observation review (uses GenerateReview)
+- [x] Write tests for observation review
+- [x] Implement simulation review (uses GenerateCritique)
+- [x] Write tests for simulation review
+- [x] Add tournament review (uses GenerateReview)
+- [x] Write tests for tournament review
 
 ### Phase 11 Integration Tests
-- [ ] Create tests/integration/test_phase11_reflection_agent.py
-- [ ] Implement test_reflection_agent_initialization
-- [ ] Implement test_initial_review_process
-- [ ] Implement test_full_review_with_literature
-- [ ] Implement test_deep_verification_review
-- [ ] Implement test_observation_review
-- [ ] Implement test_simulation_review
-- [ ] Implement test_tournament_review
-- [ ] Implement test_review_consistency (may_fail)
-- [ ] Implement test_review_quality_metrics (may_fail)
+- [x] Create tests/integration/test_phase11_reflection_agent.py
+- [x] Implement test_reflection_agent_initialization
+- [x] Implement test_initial_review_process
+- [x] Implement test_full_review_with_literature
+- [x] Implement test_deep_verification_review
+- [x] Implement test_observation_review
+- [x] Implement test_simulation_review
+- [x] Implement test_tournament_review
+- [x] Implement test_review_consistency (may_fail)
+- [x] Implement test_review_quality_metrics (may_fail)
 
 ### Real LLM Tests
 - [ ] Create tests/integration/test_phase11_reflection_real.py
