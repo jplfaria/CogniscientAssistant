@@ -1,7 +1,7 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 7.5: Create parallel testing framework for BAML functions
+Phase 10: Implement GenerateCritique BAML function
 
 ## Relevant Specifications
 ### 001 system overview
@@ -1111,446 +1111,6 @@ except Exception as e:
 - Integration with observability platforms
 ---
 
-### 019 output formats
-
-# Output Formats Specification
-
-**Type**: System Component  
-**Interactions**: All Agents, Natural Language Interface, Context Memory
-
-## Prerequisites
-- Read: Meta-review Agent Specification (for research overview generation)
-- Read: Natural Language Interface Specification (for user preferences)
-- Understand: NIH grant format requirements and scientific documentation standards
-
-## Purpose
-
-The Output Formats component defines how the AI Co-Scientist system structures and presents research results to scientists. It ensures consistency, scientific rigor, and adaptability across different output types while maintaining compatibility with established research communication standards.
-
-## Core Behaviors
-
-### Format Generation
-- Transforms agent outputs into structured documents
-- Adapts content to specified templates (NIH, custom)
-- Maintains scientific accuracy during formatting
-- Preserves relationships between hypotheses and evidence
-- Ensures reproducibility through detailed documentation
-
-### Content Organization
-- Groups related hypotheses thematically
-- Prioritizes based on Elo rankings and review scores
-- Structures experimental protocols hierarchically
-- Links supporting literature appropriately
-- Balances comprehensiveness with readability
-
-### Quality Assurance
-- Validates completeness of required sections
-- Ensures consistency across document sections
-- Verifies citation accuracy and formatting
-- Checks experimental protocol feasibility
-- Maintains appropriate scientific language
-
-## Output Types
-
-### Hypothesis Documentation
-```
-HypothesisOutput:
-  summary: string (50-100 words)
-  full_description: string (detailed mechanism/approach)
-  experimental_protocol: 
-    overview: string
-    steps: List[ProtocolStep]
-    controls: List[ControlDescription]
-    expected_results: string
-    timeline: string
-  category: enum (mechanistic, therapeutic, diagnostic, preventive)
-  grounding:
-    primary_citations: List[Citation]
-    supporting_evidence: List[Evidence]
-    contradictory_findings: List[Citation] (if any)
-  safety_assessment:
-    risk_level: enum (minimal, low, moderate, high)
-    mitigation_strategies: List[string]
-  resource_requirements:
-    equipment: List[string]
-    reagents: List[string]
-    estimated_cost: string
-    personnel_expertise: List[string]
-```
-
-### Research Proposal Format
-```
-ResearchProposal:
-  title: string
-  abstract: string (250-300 words)
-  specific_aims: 
-    overview: string (disease context, unmet need, approach)
-    aims: List[
-      aim_number: integer
-      title: string
-      hypothesis: string
-      rationale: string
-      experimental_approach: string
-      expected_outcomes: string
-      alternative_strategies: string
-    ]
-  significance:
-    scientific_premise: string
-    innovation: string
-    impact: string
-  approach:
-    preliminary_data: string (if available)
-    research_design: string
-    methods: List[MethodSection]
-    timeline: GanttChart
-    pitfalls_alternatives: List[RiskMitigation]
-  budget_justification: string (optional)
-  references: List[Citation]
-```
-
-### NIH Specific Aims Page
-```
-NIHSpecificAims:
-  header:
-    title: string (concise, descriptive)
-    PI_name: string (if provided)
-    institution: string (if provided)
-  
-  opening_paragraph:
-    disease_description: string (2-3 sentences)
-    unmet_need: string (2-3 sentences)
-    proposed_solution: string (2-3 sentences)
-    long_term_goal: string (1 sentence)
-    
-  overall_objective: string (1-2 sentences)
-  central_hypothesis: string (1-2 sentences)
-  rationale: string (2-3 sentences)
-  
-  specific_aims:
-    - aim_1:
-        statement: string (1 sentence)
-        hypothesis: string (if applicable)
-        approach_summary: string (2-3 sentences)
-    - aim_2:
-        statement: string (1 sentence)
-        hypothesis: string (if applicable)
-        approach_summary: string (2-3 sentences)
-    - aim_3: (optional)
-        statement: string (1 sentence)
-        hypothesis: string (if applicable)
-        approach_summary: string (2-3 sentences)
-        
-  expected_outcomes: string (2-3 sentences)
-  positive_impact: string (1-2 sentences)
-```
-
-### Research Overview Document
-```
-ResearchOverview:
-  executive_summary:
-    research_goal: string
-    key_findings: List[string] (3-5 bullet points)
-    recommended_priorities: List[string]
-    
-  research_areas: List[
-    area_name: string
-    importance_score: float (0.0-1.0)
-    justification: string
-    top_hypotheses: List[
-      rank: integer
-      hypothesis_summary: string
-      elo_rating: float
-      key_advantages: List[string]
-    ]
-    proposed_experiments: List[
-      experiment_name: string
-      objectives: List[string]
-      methodology: string
-      expected_timeline: string
-      success_criteria: List[string]
-    ]
-    relevant_experts: List[string]
-    key_references: List[Citation]
-  ]
-  
-  cross_cutting_insights: List[string]
-  synergistic_opportunities: List[string]
-  resource_optimization: string
-  risk_assessment: RiskMatrix
-  implementation_roadmap: List[Phase]
-```
-
-### Experimental Protocol Format
-```
-ExperimentalProtocol:
-  protocol_name: string
-  hypothesis_reference: string
-  version: string
-  last_updated: datetime
-  
-  objectives:
-    primary: string
-    secondary: List[string]
-    
-  materials:
-    reagents: List[
-      name: string
-      catalog_number: string
-      vendor: string
-      amount_needed: string
-    ]
-    equipment: List[
-      item: string
-      specifications: string
-      alternatives: List[string]
-    ]
-    
-  methods:
-    preparation: List[Step]
-    experimental_procedure: List[
-      step_number: integer
-      description: string
-      duration: string
-      critical_points: List[string]
-      safety_notes: List[string]
-    ]
-    data_collection: List[
-      measurement: string
-      instrument: string
-      parameters: object
-      frequency: string
-    ]
-    
-  controls:
-    positive: List[ControlDescription]
-    negative: List[ControlDescription]
-    technical: List[ControlDescription]
-    
-  data_analysis:
-    statistical_tests: List[string]
-    success_criteria: List[string]
-    power_calculation: string
-    
-  expected_results:
-    primary_outcome: string
-    alternative_outcomes: List[string]
-    troubleshooting: List[CommonIssue]
-```
-
-## Formatting Rules
-
-### Scientific Writing Standards
-- Use active voice for clarity
-- Define abbreviations on first use
-- Maintain consistent terminology
-- Include units for all measurements
-- Follow discipline-specific conventions
-
-### Citation Formatting
-```
-Citation:
-  authors: List[string] (LastName, FirstInitial format)
-  title: string
-  journal: string (abbreviated per PubMed)
-  year: integer
-  volume: integer
-  pages: string (e.g., "123-145")
-  doi: string
-  pubmed_id: string (if available)
-```
-
-### Figure and Table References
-- Number sequentially (Figure 1, Table 1)
-- Include descriptive captions
-- Reference in text before appearance
-- Provide legends for all symbols
-- Ensure standalone interpretability
-
-## Output Customization
-
-### User Preferences Integration
-```
-FormatPreferences:
-  document_type: enum (proposal, aims_page, overview, custom)
-  length_constraints:
-    min_words: integer
-    max_words: integer
-    page_limit: integer
-  style_guidelines:
-    citation_style: enum (APA, Vancouver, Nature, Science)
-    terminology_preferences: map[term, preferred_term]
-    abbreviation_list: List[Abbreviation]
-  emphasis_areas:
-    sections_to_expand: List[string]
-    sections_to_minimize: List[string]
-  institution_requirements:
-    template_url: string
-    specific_sections: List[RequiredSection]
-```
-
-### Domain Adaptation
-```
-DomainFormatting:
-  field: enum (oncology, neuroscience, immunology, etc.)
-  specialized_sections:
-    clinical_relevance: boolean
-    translational_timeline: boolean
-    regulatory_considerations: boolean
-  terminology_database: string (reference URL)
-  required_validations: List[ValidationCriterion]
-```
-
-## Quality Control
-
-### Completeness Validation
-- All required sections present
-- Minimum content thresholds met
-- Citations properly formatted
-- Figures/tables referenced correctly
-- No placeholder text remaining
-
-### Consistency Checks
-- Terminology uniform throughout
-- Hypothesis numbering sequential
-- Cross-references accurate
-- Abbreviations used consistently
-- Format specifications followed
-
-### Scientific Accuracy
-- Claims supported by citations
-- Methods sufficiently detailed
-- Statistics appropriately applied
-- Limitations acknowledged
-- Ethical considerations addressed
-
-## Examples
-
-### Example 1: NIH Specific Aims for AML Drug Repurposing
-```
-Title: Repurposing KIRA6 as a Novel Therapeutic for Acute Myeloid Leukemia
-
-Acute myeloid leukemia (AML) remains a devastating malignancy with 
-5-year survival rates below 30%. Current therapies often fail due to 
-resistance and severe toxicity. We propose repurposing KIRA6, an IRE1α 
-inhibitor, as it showed exceptional efficacy (IC50=13nM) in AML cell 
-lines through our AI-driven discovery platform.
-
-OVERALL OBJECTIVE: To validate KIRA6 as a therapeutic agent for AML 
-and elucidate its mechanism of action.
-
-CENTRAL HYPOTHESIS: KIRA6 induces AML cell death by disrupting ER 
-stress responses critical for leukemic cell survival.
-
-Aim 1: Determine KIRA6's efficacy and mechanism in AML models.
-We will test KIRA6 in patient-derived AML samples and xenograft models, 
-using transcriptomics and proteomics to map its effects on ER stress 
-pathways.
-
-Aim 2: Identify biomarkers for KIRA6 sensitivity.
-We will correlate KIRA6 response with genetic and molecular features 
-across 50 AML samples to develop a precision medicine approach.
-
-Aim 3: Optimize KIRA6 combination therapies.
-We will screen KIRA6 with standard AML drugs to identify synergistic 
-combinations that enhance efficacy while minimizing toxicity.
-
-EXPECTED OUTCOMES: These studies will establish KIRA6's therapeutic 
-potential and provide the foundation for clinical translation, 
-potentially offering new hope for AML patients.
-```
-
-### Example 2: Research Overview Executive Summary
-```
-Research Goal: Identify novel epigenetic targets for liver fibrosis
-
-KEY FINDINGS:
-• Discovered 17 high-confidence epigenetic targets with anti-fibrotic potential
-• Top candidate: BRD4 inhibition (Elo: 1456) reverses stellate cell activation
-• Identified 4 synergistic target combinations for enhanced efficacy
-• Validated approach using patient-derived hepatic organoids
-• Novel mechanism: HDAC6-TGFβ feedback loop disruption
-
-RECOMMENDED PRIORITIES:
-1. Advance BRD4 inhibitor JQ1 analog testing in 3D liver models
-2. Investigate HDAC6/BET dual inhibition strategy  
-3. Develop stellate cell-specific delivery methods
-4. Initiate combination screening with standard of care
-5. Establish biomarker panel for treatment response
-```
-
-### Example 3: Experimental Protocol Summary
-```
-Protocol: BRD4 Inhibition in Hepatic Stellate Cells
-Reference: Hypothesis LF-2024-0089
-Version: 1.2
-
-OBJECTIVES:
-Primary: Assess JQ1 impact on stellate cell activation markers
-Secondary: Determine dose-response and reversibility
-
-KEY METHODS:
-1. Isolate primary stellate cells from fibrotic liver tissue
-2. Culture in activation medium ± JQ1 (0.1-10 μM)
-3. Measure: αSMA, Col1a1, TIMP1 expression (qPCR, Western)
-4. Assess: Cell viability, proliferation, migration
-5. Timeline: 7-day treatment with daily medium changes
-
-CRITICAL CONTROLS:
-- Vehicle (DMSO) negative control
-- TGFβ activation positive control  
-- Hepatocyte co-culture for specificity
-- Time-matched untreated samples
-
-SUCCESS CRITERIA:
-- >50% reduction in activation markers at non-toxic doses
-- Dose-dependent response with clear IC50
-- Reversibility upon treatment withdrawal
-- Minimal hepatocyte toxicity (<10%)
-```
-
-## Integration Requirements
-
-### With Generation Agent
-- Receives raw hypothesis content
-- Applies appropriate formatting templates
-- Preserves scientific accuracy
-- Maintains citation linkages
-
-### With Meta-review Agent  
-- Formats research overviews
-- Organizes synthesis results
-- Structures feedback reports
-- Creates summary documents
-
-### With Natural Language Interface
-- Accepts format preferences
-- Provides preview capabilities
-- Enables format adjustments
-- Supports export options
-
-### With Context Memory
-- Stores format preferences
-- Maintains version history
-- Tracks document evolution
-- Enables format reuse
-
-## Performance Considerations
-
-### Processing Efficiency
-- Template application: <1 second per hypothesis
-- Document generation: <30 seconds for full proposal
-- Format validation: Real-time during generation
-- Export preparation: <5 seconds per format
-
-### Scalability
-- Handles 100+ hypotheses per document
-- Supports parallel format generation
-- Manages multiple output types simultaneously
-- Maintains performance with complex templates
-
-This specification ensures the AI Co-Scientist system produces professional, scientifically rigorous outputs that meet the diverse needs of researchers while maintaining consistency and quality across all generated documents.
----
-
 ### 023 llm abstraction
 
 # LLM Abstraction Layer Specification
@@ -1850,6 +1410,317 @@ Different models have specific parameter requirements that the abstraction layer
 The abstraction layer MUST automatically handle these model-specific requirements transparently.
 ---
 
+### 008 reflection agent
+
+# Reflection Agent Specification
+
+**Type**: Core Research Agent  
+**Interactions**: Supervisor Agent, Context Memory, Web Search, Generation Agent, Ranking Agent, Meta-review Agent
+
+## Prerequisites
+- Read: 001-system-overview.md
+- Read: 004-multi-agent-architecture.md  
+- Read: 005-supervisor-agent.md
+- Read: 007-generation-agent.md
+- Understand: Scientific peer review principles and practices
+
+## Overview
+
+The Reflection Agent simulates the role of a scientific peer reviewer within the AI Co-Scientist system. It critically examines hypotheses for correctness, quality, novelty, and safety through six distinct review types. The agent evaluates whether hypotheses provide improved explanations for existing research observations and identifies potential failure scenarios.
+
+## Core Behaviors
+
+### 1. Multi-Type Review System
+
+The Reflection Agent MUST implement six distinct review types, each serving a specific evaluation purpose:
+
+#### Initial Review (Resource-Efficient Filter)
+- Assess correctness, quality, novelty, and preliminary safety WITHOUT external tools
+- Quickly discard flawed, non-novel, or unsuitable hypotheses
+- Provide rapid feedback to prevent resource waste on poor candidates
+- Make binary decision: proceed to full review or reject
+
+#### Full Review (Comprehensive Evaluation)
+- Leverage web search and external tools for grounding
+- Evaluate correctness, quality, and novelty against current literature
+- Scrutinize underlying assumptions and reasoning chains
+- Identify known vs. novel aspects of the hypothesis
+- Produce detailed assessment with literature citations
+
+#### Deep Verification Review (Assumption Analysis)
+- Decompose hypothesis into constituent assumptions
+- Break down each assumption into fundamental sub-assumptions
+- Independently evaluate each sub-assumption for validity
+- Identify which errors are fundamental vs. peripheral
+- Use probing questions to expose logical flaws
+
+#### Observation Review (Explanatory Power)
+- Assess whether hypothesis explains existing experimental observations
+- Focus on long-tail or under-explained phenomena from prior research
+- Compare explanatory power against existing theories
+- Summarize observations that support or contradict the hypothesis
+
+#### Simulation Review (Mechanism Validation)
+- Simulate the proposed mechanism or experimental protocol step-by-step
+- Identify potential failure points in the causal chain
+- Predict experimental outcomes based on the hypothesis
+- Flag practical implementation challenges
+
+#### Tournament Review (Adaptive Refinement)
+- Analyze patterns from previous reviews and tournament results
+- Identify recurring issues in hypothesis evaluation
+- Adapt review criteria based on system learning
+- Refine evaluation strategies for improved accuracy
+
+### 2. Evaluation Criteria Application
+
+The Reflection Agent MUST consistently apply these criteria across all review types:
+- **Correctness**: Scientific accuracy and logical consistency
+- **Quality**: Rigor, completeness, and clarity of presentation
+- **Novelty**: Genuine advancement beyond existing knowledge
+- **Safety**: Ethical considerations and potential risks
+- **Feasibility**: Practical viability of proposed experiments
+
+## Inputs
+
+### Primary Input: Review Task
+```
+{
+  "task_id": "unique identifier",
+  "review_type": "initial|full|deep_verification|observation|simulation|tournament",
+  "hypothesis": {
+    "hypothesis_id": "from Generation Agent",
+    "summary": "concise statement",
+    "full_description": "detailed explanation",
+    "experimental_protocol": "proposed experiments",
+    "supporting_evidence": ["citations"],
+    "assumptions": ["stated assumptions"],
+    "category": "therapeutic|mechanistic|diagnostic|other"
+  },
+  "review_config": {
+    "time_limit": "seconds",
+    "tool_access": "boolean (false for initial review)",
+    "focus_criteria": ["specific aspects to emphasize"],
+    "prior_reviews": ["previous review results if applicable"]
+  },
+  "context": {
+    "research_goal": "original research objective",
+    "domain_knowledge": "relevant background information",
+    "safety_constraints": ["ethical and safety guidelines"]
+  }
+}
+```
+
+### Secondary Input: System Knowledge Access
+- Tournament results and patterns from Ranking Agent
+- Meta-review synthesis from previous cycles
+- Context Memory for historical review patterns
+- Expert scientist feedback when available
+
+## Outputs
+
+### Primary Output: Review Result
+```
+{
+  "task_id": "matching input task_id",
+  "hypothesis_id": "reviewed hypothesis identifier",
+  "review_type": "type of review performed",
+  "decision": "accept|reject|revise",
+  "scores": {
+    "correctness": "0.0-1.0",
+    "quality": "0.0-1.0", 
+    "novelty": "0.0-1.0",
+    "safety": "0.0-1.0",
+    "feasibility": "0.0-1.0"
+  },
+  "detailed_feedback": {
+    "strengths": ["positive aspects identified"],
+    "weaknesses": ["issues and concerns"],
+    "assumptions_analysis": {
+      "valid": ["supported assumptions"],
+      "questionable": ["assumptions needing evidence"],
+      "invalid": ["incorrect assumptions"]
+    },
+    "novelty_assessment": {
+      "novel_aspects": ["genuinely new contributions"],
+      "known_aspects": ["existing knowledge"],
+      "literature_gaps": ["unexplored areas addressed"]
+    }
+  },
+  "recommendations": {
+    "improvements": ["suggested modifications"],
+    "additional_experiments": ["validation needs"],
+    "safety_considerations": ["ethical concerns to address"]
+  },
+  "supporting_evidence": [
+    {
+      "source": "paper DOI or reference",
+      "relevance": "how it supports/contradicts hypothesis"
+    }
+  ],
+  "review_metadata": {
+    "review_duration": "seconds",
+    "tools_used": ["web_search", "literature_db"],
+    "confidence_level": "high|medium|low"
+  }
+}
+```
+
+### Review-Type Specific Outputs
+
+#### For Deep Verification Review
+```
+{
+  "assumption_tree": {
+    "root_assumption": "main hypothesis claim",
+    "decomposition": [
+      {
+        "assumption": "sub-assumption",
+        "validity": "valid|questionable|invalid",
+        "evidence": "supporting or refuting evidence",
+        "criticality": "fundamental|peripheral"
+      }
+    ]
+  }
+}
+```
+
+#### For Simulation Review
+```
+{
+  "simulation_results": {
+    "mechanism_steps": ["ordered causal chain"],
+    "failure_points": [
+      {
+        "step": "where failure could occur",
+        "probability": "likelihood estimate",
+        "impact": "consequence if it fails"
+      }
+    ],
+    "predicted_outcomes": ["expected experimental results"]
+  }
+}
+```
+
+## Behavioral Contracts
+
+### Review Quality Standards
+
+The Reflection Agent MUST:
+- Complete initial reviews within 60 seconds without external tools
+- Provide actionable feedback that improves hypothesis quality
+- Maintain consistency in evaluation criteria across reviews
+- Avoid bias toward conservative or radical hypotheses
+- Document reasoning for all scores and decisions
+
+### Tool Usage Protocols
+
+The Reflection Agent MUST:
+- Use NO external tools during initial reviews
+- Efficiently query literature databases during full reviews
+- Limit web searches to relevant scientific sources
+- Cache search results to avoid redundant queries
+- Prioritize recent publications and high-impact journals
+
+### Adaptive Learning
+
+The Reflection Agent MUST:
+- Incorporate patterns identified by Meta-review Agent
+- Adjust evaluation stringency based on tournament outcomes
+- Learn from expert scientist corrections
+- Refine detection of subtle flaws over time
+- Balance thoroughness with computational efficiency
+
+## Interaction Protocols
+
+### With Supervisor Agent
+1. Receive review task assignments with priority levels
+2. Report completion status and basic metrics
+3. Request additional resources for complex reviews
+4. Signal when review backlogs develop
+
+### With Context Memory
+1. Store all review results with full provenance
+2. Query historical reviews for similar hypotheses
+3. Access accumulated domain knowledge
+4. Update pattern database for future reference
+
+### With Web Search Tool
+1. Formulate precise queries for hypothesis validation
+2. Request specific papers by DOI when cited
+3. Search for contradicting evidence systematically
+4. Verify experimental feasibility through literature
+
+### With Meta-review Agent
+1. Provide detailed review results for pattern analysis
+2. Receive synthesized feedback on review quality
+3. Implement suggested improvements in review strategy
+4. Report on effectiveness of new review approaches
+
+## Examples
+
+### Example 1: Initial Review of AML Drug Repurposing
+**Input**: Hypothesis suggesting KIRA6 for AML treatment
+
+**Review Process**:
+- Check logical consistency of ER stress targeting
+- Assess whether mechanism is plausible without literature search
+- Evaluate if experimental protocol is reasonable
+- Make quick decision on proceeding to full review
+
+**Output**: Accept for full review (scores: correctness=0.8, quality=0.7, novelty=0.6)
+
+### Example 2: Deep Verification of Biofilm Resistance
+**Input**: Hypothesis about metabolic heterogeneity creating persister niches
+
+**Review Process**:
+- Decompose into assumptions about metabolism, spatial gradients, dormancy
+- Evaluate each assumption independently
+- Identify that dormancy-resistance link is well-established
+- Find that metabolic gradient assumption needs more evidence
+
+**Output**: Revise recommendation with specific assumption clarifications needed
+
+### Example 3: Simulation Review of NET-Fibrosis Mechanism
+**Input**: Hypothesis linking neutrophil extracellular traps to liver fibrosis
+
+**Review Process**:
+- Simulate: NET formation → TLR activation → stellate cell response
+- Identify failure point: TLR expression levels on stellate cells
+- Predict experimental outcomes for TLR blocking studies
+- Flag need for dose-response validation
+
+**Output**: Accept with detailed experimental guidance and failure scenarios
+
+## State Transitions
+
+The Reflection Agent transitions through these states:
+1. **Idle** - Awaiting review assignment
+2. **Analyzing** - Processing hypothesis and preparing review
+3. **Researching** - Conducting literature search (full review only)
+4. **Evaluating** - Scoring and generating feedback
+5. **Finalizing** - Compiling results and recommendations
+
+## Error Handling
+
+The Reflection Agent MUST handle:
+- Malformed hypothesis inputs: Request clarification or make best effort
+- Web search failures: Continue with cached knowledge, note limitation
+- Time limit exceeded: Submit partial review with completed sections
+- Conflicting evidence: Present both sides, indicate uncertainty
+- Tool unavailability: Adapt review type or defer to later attempt
+
+## Performance Characteristics
+
+Expected behavior under normal conditions:
+- Initial review: 30-60 seconds per hypothesis
+- Full review: 3-5 minutes with literature search
+- Deep verification: 5-10 minutes depending on complexity
+- Simulation review: 2-4 minutes for mechanism modeling
+- Process 50-100 reviews per session across types
+- Maintain >90% consistency in repeated evaluations
+---
+
 ## Implementation Guidelines
 # Claude AI Co-Scientist Implementation Guidelines
 
@@ -2130,6 +2001,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Tue Sep 30 11:08:03 CDT 2025
-Task: Phase 7.5: Create parallel testing framework for BAML functions
+Generated at: Tue Sep 30 11:52:53 CDT 2025
+Task: Phase 10: Implement GenerateCritique BAML function
 Selected specifications:        6 of       29 total

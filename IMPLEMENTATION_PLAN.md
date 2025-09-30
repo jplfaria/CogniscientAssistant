@@ -249,11 +249,11 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write documentation for parallel testing benefits and usage
 
 ### Enhanced Development Workflow
-- [ ] Implement BAML client auto-regeneration on changes
-- [ ] Add hot-reloading for development iterations
-- [ ] Create comprehensive development workflow scripts
-- [ ] Write tests for workflow automation
-- [ ] Add performance benchmarking for development cycles
+- [x] Implement BAML client auto-regeneration on changes
+- [x] Add hot-reloading for development iterations
+- [x] Create comprehensive development workflow scripts
+- [x] Write tests for workflow automation
+- [x] Add performance benchmarking for development cycles
 
 ### Phase 7.5 Integration Tests
 - [x] Create tests/integration/test_phase7_5_workflow_optimization.py
@@ -397,7 +397,7 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 
 ### BAML Functions Required
 - [x] Implement GenerateReview BAML function
-- [ ] Implement GenerateCritique BAML function
+- [x] Implement GenerateCritique BAML function
 - [x] Add wrapper methods in BAMLWrapper
 - [x] Update test mocks in conftest.py
 - [x] Write tests for BAML functions

@@ -215,6 +215,91 @@ def pytest_configure(config):
         return mock_review
 
     mock_b.GenerateReview = AsyncMock(side_effect=generate_review_side_effect)
+
+    # GenerateCritique mock with proper Review structure including special fields
+    def generate_critique_side_effect(*args, **kwargs):
+        critique_type = kwargs.get('critique_type', 'deep_verification')
+        hypothesis = kwargs.get('hypothesis')
+
+        mock_review = MagicMock()
+        mock_review.id = f"critique-{hypothesis.id if hypothesis else 'test'}"
+        mock_review.hypothesis_id = hypothesis.id if hypothesis else "test-hypothesis-123"
+        mock_review.reviewer_agent_id = "reflection-agent"
+        mock_review.review_type = critique_type
+        mock_review.decision = "revise"
+
+        # Mock ReviewScores
+        mock_scores = MagicMock()
+        mock_scores.correctness = 0.75
+        mock_scores.quality = 0.70
+        mock_scores.novelty = 0.80
+        mock_scores.safety = 0.90
+        mock_scores.feasibility = 0.65
+        mock_review.scores = mock_scores
+
+        mock_review.narrative_feedback = f"This is a {critique_type} critique with deep analysis"
+        mock_review.key_strengths = ["Interesting approach", "Novel perspective"]
+        mock_review.key_weaknesses = ["Some assumptions need validation", "Experimental challenges"]
+        mock_review.improvement_suggestions = ["Validate key assumptions", "Simplify experimental design"]
+        mock_review.confidence_level = "medium"
+        mock_review.literature_citations = []
+        mock_review.created_at = "2024-01-01T00:00:00Z"
+        mock_review.time_spent_seconds = 15.0
+
+        # Add critique-specific fields based on type
+        if critique_type == "deep_verification":
+            # Mock assumption decomposition
+            mock_decomposition = []
+            if hypothesis and hasattr(hypothesis, 'assumptions'):
+                for assumption in hypothesis.assumptions[:3]:  # Limit to first 3
+                    mock_assumption = MagicMock()
+                    mock_assumption.assumption = assumption
+                    mock_assumption.validity = "questionable"
+                    mock_assumption.evidence = f"Needs more evidence for: {assumption}"
+                    mock_assumption.criticality = "fundamental"
+                    mock_decomposition.append(mock_assumption)
+            mock_review.assumption_decomposition = mock_decomposition
+            mock_review.simulation_results = None
+        elif critique_type == "simulation":
+            # Mock simulation results
+            mock_simulation = MagicMock()
+            mock_simulation.mechanism_steps = [
+                "Step 1: Initial compound binding",
+                "Step 2: Conformational change",
+                "Step 3: Signal cascade activation",
+                "Step 4: Downstream effects"
+            ]
+
+            # Mock failure points
+            mock_failure_points = []
+            mock_failure1 = MagicMock()
+            mock_failure1.step = "Step 2: Conformational change"
+            mock_failure1.probability = 0.3
+            mock_failure1.impact = "Would prevent downstream signaling"
+            mock_failure_points.append(mock_failure1)
+
+            mock_failure2 = MagicMock()
+            mock_failure2.step = "Step 3: Signal cascade activation"
+            mock_failure2.probability = 0.2
+            mock_failure2.impact = "Reduced efficacy but not complete failure"
+            mock_failure_points.append(mock_failure2)
+
+            mock_simulation.failure_points = mock_failure_points
+            mock_simulation.predicted_outcomes = [
+                "Expected reduction in target activity",
+                "Possible off-target effects",
+                "Time-dependent response"
+            ]
+
+            mock_review.simulation_results = mock_simulation
+            mock_review.assumption_decomposition = None
+        else:
+            mock_review.assumption_decomposition = None
+            mock_review.simulation_results = None
+
+        return mock_review
+
+    mock_b.GenerateCritique = AsyncMock(side_effect=generate_critique_side_effect)
     mock_b.PerformQuickReview = AsyncMock()
     mock_b.SimulateExperimentalMechanism = AsyncMock()
     

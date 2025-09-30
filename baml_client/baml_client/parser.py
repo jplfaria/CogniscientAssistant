@@ -54,6 +54,12 @@ class LlmResponseParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="ExtractResearchPatterns", llm_response=llm_response, mode="request")
         return typing.cast(types.ResearchPatterns, result)
 
+    def GenerateCritique(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.Review:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateCritique", llm_response=llm_response, mode="request")
+        return typing.cast(types.Review, result)
+
     def GenerateHypothesis(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> types.Hypothesis:
@@ -115,6 +121,12 @@ class LlmStreamParser:
     ) -> stream_types.ResearchPatterns:
         result = self.__options.merge_options(baml_options).parse_response(function_name="ExtractResearchPatterns", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.ResearchPatterns, result)
+
+    def GenerateCritique(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.Review:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateCritique", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.Review, result)
 
     def GenerateHypothesis(
         self, llm_response: str, baml_options: BamlCallOptions = {},

@@ -30,6 +30,7 @@ dev = [
     "ruff>=0.6.0,<1.0",
     "black>=24.8.0,<25.0",
     "pre-commit>=3.8.0,<4.0",
+    "watchdog>=5.0.0,<6.0",  # File watching for BAML auto-regeneration
 ]
 
 [project.scripts]

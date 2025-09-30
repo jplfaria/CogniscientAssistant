@@ -17,6 +17,7 @@ scripts/
 Contains scripts that help with the development workflow:
 - `run-implementation-loop.sh` - Main implementation loop with quality gates
 - `view-loop-logs.sh` - Interactive viewer for implementation logs
+- `watch-baml.py` - Auto-regenerate BAML client on source changes (hot-reloading)
 
 ### testing/
 Contains scripts for testing and validation:
@@ -34,6 +35,9 @@ All scripts are executable. Run them from the project root:
 ```bash
 # Development workflow
 ./scripts/development/run-implementation-loop.sh
+
+# BAML hot-reloading (auto-regenerate client on changes)
+python scripts/development/watch-baml.py --verbose
 
 # Testing
 ./scripts/testing/run-baml-tests.sh

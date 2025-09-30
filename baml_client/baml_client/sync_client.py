@@ -161,6 +161,20 @@ class BamlSyncClient:
                 "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
             })
             return typing.cast(types.ResearchPatterns, result.cast_to(types, types, stream_types, False, __runtime__))
+    def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> types.Review:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.GenerateCritique(hypothesis=hypothesis,critique_type=critique_type,evaluation_criteria=evaluation_criteria,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="GenerateCritique", args={
+                "hypothesis": hypothesis,"critique_type": critique_type,"evaluation_criteria": evaluation_criteria,
+            })
+            return typing.cast(types.Review, result.cast_to(types, types, stream_types, False, __runtime__))
     def GenerateHypothesis(self, goal: str,constraints: typing.List[str],existing_hypotheses: typing.List["types.Hypothesis"],focus_area: typing.Optional[str],generation_method: str,
         baml_options: BamlCallOptions = {},
     ) -> types.Hypothesis:
@@ -286,6 +300,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.ResearchPatterns, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.Review, types.Review]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="GenerateCritique", args={
+            "hypothesis": hypothesis,"critique_type": critique_type,"evaluation_criteria": evaluation_criteria,
+        })
+        return baml_py.BamlSyncStream[stream_types.Review, types.Review](
+          result,
+          lambda x: typing.cast(stream_types.Review, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.Review, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def GenerateHypothesis(self, goal: str,constraints: typing.List[str],existing_hypotheses: typing.List["types.Hypothesis"],focus_area: typing.Optional[str],generation_method: str,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis]:
@@ -377,6 +403,13 @@ class BamlHttpRequestClient:
             "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
         }, mode="request")
         return result
+    def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateCritique", args={
+            "hypothesis": hypothesis,"critique_type": critique_type,"evaluation_criteria": evaluation_criteria,
+        }, mode="request")
+        return result
     def GenerateHypothesis(self, goal: str,constraints: typing.List[str],existing_hypotheses: typing.List["types.Hypothesis"],focus_area: typing.Optional[str],generation_method: str,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -446,6 +479,13 @@ class BamlHttpStreamRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="ExtractResearchPatterns", args={
             "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
+        }, mode="stream")
+        return result
+    def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateCritique", args={
+            "hypothesis": hypothesis,"critique_type": critique_type,"evaluation_criteria": evaluation_criteria,
         }, mode="stream")
         return result
     def GenerateHypothesis(self, goal: str,constraints: typing.List[str],existing_hypotheses: typing.List["types.Hypothesis"],focus_area: typing.Optional[str],generation_method: str,

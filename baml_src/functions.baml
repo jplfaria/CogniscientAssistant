@@ -227,6 +227,117 @@ function EvaluateHypothesis(
   "#
 }
 
+// Generate a critique of a hypothesis (for deep verification and simulation reviews)
+function GenerateCritique(
+  hypothesis: Hypothesis @description("The hypothesis to critique"),
+  critique_type: ReviewType @description("Type of critique: deep_verification or simulation"),
+  evaluation_criteria: string[] @description("Specific criteria to evaluate against")
+) -> Review {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are an expert scientific critic specializing in rigorous hypothesis evaluation.
+    You excel at decomposing hypotheses into their constituent assumptions and simulating experimental mechanisms.
+    You identify potential failure points and evaluate the validity of underlying reasoning.
+    You provide comprehensive critiques that help improve hypothesis quality through deep analysis.
+
+    {{ _.role("user") }}
+    Please perform a {{ critique_type }} critique of the following hypothesis:
+
+    Hypothesis ID: {{ hypothesis.id }}
+    Summary: {{ hypothesis.summary }}
+    Category: {{ hypothesis.category }}
+    Full Description: {{ hypothesis.full_description }}
+    Novelty Claim: {{ hypothesis.novelty_claim }}
+
+    Assumptions:
+    {% for assumption in hypothesis.assumptions %}
+    - {{ assumption }}
+    {% endfor %}
+
+    Reasoning: {{ hypothesis.reasoning }}
+
+    Experimental Protocol:
+    Objective: {{ hypothesis.experimental_protocol.objective }}
+    Methodology: {{ hypothesis.experimental_protocol.methodology }}
+    Required Resources: {{ hypothesis.experimental_protocol.required_resources | join(", ") }}
+    Timeline: {{ hypothesis.experimental_protocol.timeline }}
+
+    Evaluation Criteria:
+    {% for criterion in evaluation_criteria %}
+    - {{ criterion }}
+    {% endfor %}
+
+    {% if critique_type == "deep_verification" %}
+    Perform a DEEP VERIFICATION critique:
+
+    1. Decompose the hypothesis into its constituent assumptions
+    2. For each assumption, create sub-assumptions that must be true
+    3. Evaluate each assumption for:
+       - Validity: Is it valid, questionable, or invalid?
+       - Evidence: What supports or refutes this assumption?
+       - Criticality: Is it fundamental (core to hypothesis) or peripheral (nice to have)?
+
+    4. Identify which assumptions are well-supported vs. need more evidence
+    5. Determine if any invalid assumptions are fatal to the hypothesis
+    6. Provide probing questions that expose logical flaws
+
+    Return a Review with the assumption_decomposition field populated with:
+    - Each assumption evaluated
+    - Validity assessment (valid/questionable/invalid)
+    - Supporting or refuting evidence
+    - Criticality (fundamental/peripheral)
+
+    {% elif critique_type == "simulation" %}
+    Perform a SIMULATION critique:
+
+    1. Simulate the proposed mechanism or experimental protocol step-by-step
+    2. For each step in the causal chain, identify:
+       - What must happen for this step to succeed
+       - Probability of failure (0-1 scale)
+       - Impact if this step fails
+
+    3. Predict experimental outcomes based on the hypothesis
+    4. Flag practical implementation challenges
+    5. Identify dependencies between steps
+
+    Return a Review with the simulation_results field populated with:
+    - mechanism_steps: Ordered list of steps in the mechanism
+    - failure_points: List of steps with failure probability and impact
+    - predicted_outcomes: Expected experimental results
+    {% endif %}
+
+    Provide a comprehensive critique including:
+    1. Quantitative scores (0-1 scale) for:
+       - Correctness: Scientific accuracy and logical validity
+       - Quality: Rigor, completeness, and clarity
+       - Novelty: Genuine advancement beyond existing work
+       - Safety: Ethical considerations and risk assessment
+       - Feasibility: Practical viability and testability
+
+    2. Review decision: accept, reject, or revise
+
+    3. Narrative feedback: Detailed critique with specific concerns
+
+    4. Key strengths: Positive aspects identified (list 2-5 items)
+
+    5. Key weaknesses: Critical issues found (list 2-5 items)
+
+    6. Improvement suggestions: Specific actionable recommendations (list 2-5 items)
+
+    7. Confidence level: Your confidence in this critique (high, medium, or low)
+
+    {% if critique_type == "deep_verification" %}
+    8. Assumption decomposition: Complete analysis of each assumption
+    {% elif critique_type == "simulation" %}
+    8. Simulation results: Step-by-step mechanism analysis with failure points
+    {% endif %}
+
+    Respond in valid JSON format matching the Review schema with all required fields populated.
+  "#
+}
+
 // ============================================================================
 // Safety Check Functions
 // ============================================================================

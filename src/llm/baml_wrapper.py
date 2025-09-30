@@ -142,6 +142,49 @@ class BAMLWrapper:
             logger.error(f"Error generating review after retries: {e}")
             raise
 
+    async def generate_critique(
+        self,
+        hypothesis: Hypothesis,
+        critique_type: ReviewType,
+        evaluation_criteria: List[str],
+    ) -> Review:
+        """Generate a critique of a hypothesis.
+
+        Used for deep verification and simulation reviews that require
+        detailed analysis and decomposition.
+
+        Args:
+            hypothesis: The hypothesis to critique
+            critique_type: Type of critique (deep_verification or simulation)
+            evaluation_criteria: Specific criteria to evaluate against
+
+        Returns:
+            Review with detailed critique including assumption decomposition
+            or simulation results depending on critique type
+        """
+        async def _generate():
+            """Inner function for BAML call."""
+            return await self._client.GenerateCritique(
+                hypothesis=hypothesis,
+                critique_type=critique_type,
+                evaluation_criteria=evaluation_criteria,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _generate,
+                client_name="ProductionClient",
+                function_name="GenerateCritique"
+            )
+
+            logger.info(f"Generated {critique_type} critique for hypothesis {hypothesis.id}")
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating critique after retries: {e}")
+            raise
+
     async def evaluate_hypothesis(
         self,
         hypothesis: Hypothesis,
