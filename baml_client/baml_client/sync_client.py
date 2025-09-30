@@ -175,6 +175,20 @@ class BamlSyncClient:
                 "goal": goal,"constraints": constraints,"existing_hypotheses": existing_hypotheses,"focus_area": focus_area,"generation_method": generation_method,
             })
             return typing.cast(types.Hypothesis, result.cast_to(types, types, stream_types, False, __runtime__))
+    def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> types.Review:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.GenerateReview(hypothesis=hypothesis,review_type=review_type,evaluation_criteria=evaluation_criteria,literature_enabled=literature_enabled,tournament_context=tournament_context,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="GenerateReview", args={
+                "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"literature_enabled": literature_enabled,"tournament_context": tournament_context,
+            })
+            return typing.cast(types.Review, result.cast_to(types, types, stream_types, False, __runtime__))
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> types.ParsedResearchGoal:
@@ -284,6 +298,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.Hypothesis, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.Review, types.Review]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="GenerateReview", args={
+            "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"literature_enabled": literature_enabled,"tournament_context": tournament_context,
+        })
+        return baml_py.BamlSyncStream[stream_types.Review, types.Review](
+          result,
+          lambda x: typing.cast(stream_types.Review, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.Review, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlSyncStream[stream_types.ParsedResearchGoal, types.ParsedResearchGoal]:
@@ -358,6 +384,13 @@ class BamlHttpRequestClient:
             "goal": goal,"constraints": constraints,"existing_hypotheses": existing_hypotheses,"focus_area": focus_area,"generation_method": generation_method,
         }, mode="request")
         return result
+    def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateReview", args={
+            "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"literature_enabled": literature_enabled,"tournament_context": tournament_context,
+        }, mode="request")
+        return result
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -420,6 +453,13 @@ class BamlHttpStreamRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateHypothesis", args={
             "goal": goal,"constraints": constraints,"existing_hypotheses": existing_hypotheses,"focus_area": focus_area,"generation_method": generation_method,
+        }, mode="stream")
+        return result
+    def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateReview", args={
+            "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"literature_enabled": literature_enabled,"tournament_context": tournament_context,
         }, mode="stream")
         return result
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,

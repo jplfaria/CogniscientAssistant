@@ -78,6 +78,99 @@ function GenerateHypothesis(
 // Hypothesis Evaluation Functions
 // ============================================================================
 
+// Generate a review of a hypothesis (for initial, full, observation, tournament reviews)
+function GenerateReview(
+  hypothesis: Hypothesis @description("The hypothesis to review"),
+  review_type: ReviewType @description("Type of review to perform"),
+  evaluation_criteria: string[] @description("Specific criteria to evaluate against"),
+  literature_enabled: bool @description("Whether literature search results are available"),
+  tournament_context: string? @description("Context from tournament if applicable")
+) -> Review {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are an expert scientific reviewer specialized in evaluating research hypotheses.
+    You provide thorough, quantitative evaluations with detailed feedback and specific improvement suggestions.
+    You assess hypotheses based on correctness, quality, novelty, safety, and feasibility.
+    You always provide structured Review objects with all required fields.
+
+    {{ _.role("user") }}
+    Please perform a {{ review_type }} review of the following hypothesis:
+
+    Hypothesis ID: {{ hypothesis.id }}
+    Summary: {{ hypothesis.summary }}
+    Category: {{ hypothesis.category }}
+    Full Description: {{ hypothesis.full_description }}
+    Novelty Claim: {{ hypothesis.novelty_claim }}
+
+    Assumptions:
+    {% for assumption in hypothesis.assumptions %}
+    - {{ assumption }}
+    {% endfor %}
+
+    Reasoning: {{ hypothesis.reasoning }}
+
+    Experimental Protocol:
+    Objective: {{ hypothesis.experimental_protocol.objective }}
+    Methodology: {{ hypothesis.experimental_protocol.methodology }}
+    Required Resources: {{ hypothesis.experimental_protocol.required_resources | join(", ") }}
+    Timeline: {{ hypothesis.experimental_protocol.timeline }}
+
+    Evaluation Criteria:
+    {% for criterion in evaluation_criteria %}
+    - {{ criterion }}
+    {% endfor %}
+
+    {% if tournament_context %}
+    Tournament Context: {{ tournament_context }}
+    {% endif %}
+
+    Review Type Guidance:
+    {% if review_type == "initial" %}
+    - Perform a quick assessment focusing on basic plausibility and alignment
+    - This is a fast review without extensive literature validation
+    - Focus on obvious flaws or strengths
+    {% elif review_type == "full" %}
+    - Conduct a comprehensive evaluation with thorough analysis
+    {% if literature_enabled %}
+    - Consider literature grounding and existing evidence
+    {% endif %}
+    - Assess all aspects in detail
+    {% elif review_type == "observation" %}
+    - Focus on how well the hypothesis explains existing phenomena
+    - Evaluate consistency with known observations and data
+    - Check for explanatory power
+    {% elif review_type == "tournament" %}
+    - Perform targeted evaluation based on tournament performance
+    - Address any weakness patterns identified
+    - Provide comparative insights
+    {% endif %}
+
+    Provide a comprehensive review including:
+    1. Quantitative scores (0-1 scale) for:
+       - Correctness: Scientific accuracy and validity
+       - Quality: Rigor, completeness, and clarity
+       - Novelty: Genuine advancement beyond existing work
+       - Safety: Ethical considerations and risk assessment
+       - Feasibility: Practical viability and testability
+
+    2. Review decision: accept, reject, or revise
+
+    3. Narrative feedback: Detailed assessment of the hypothesis
+
+    4. Key strengths: Major positive aspects (list 2-5 items)
+
+    5. Key weaknesses: Major issues or concerns (list 2-5 items)
+
+    6. Improvement suggestions: Specific actionable recommendations (list 2-5 items)
+
+    7. Confidence level: Your confidence in this assessment (high, medium, or low)
+
+    Respond in valid JSON format matching the Review schema.
+  "#
+}
+
 // Evaluate a hypothesis from different perspectives
 function EvaluateHypothesis(
   hypothesis: Hypothesis @description("The hypothesis to evaluate"),
@@ -86,48 +179,48 @@ function EvaluateHypothesis(
   context: map<string, string>? @description("Additional context for evaluation")
 ) -> Review {
   client ProductionClient
-  
+
   prompt #"
     {{ _.role("system") }}
     You are an expert scientific reviewer specialized in {{ review_type }} reviews.
     You provide thorough, quantitative evaluations with detailed feedback and specific improvement suggestions.
     You assess hypotheses based on correctness, quality, novelty, safety, and feasibility.
-    
+
     {{ _.role("user") }}
     Please evaluate the following hypothesis:
-    
+
     Summary: {{ hypothesis.summary }}
     Full Description: {{ hypothesis.full_description }}
     Novelty Claim: {{ hypothesis.novelty_claim }}
-    
+
     Assumptions:
     {% for assumption in hypothesis.assumptions %}
     - {{ assumption }}
     {% endfor %}
-    
+
     Experimental Protocol:
     Objective: {{ hypothesis.experimental_protocol.objective }}
     Methodology: {{ hypothesis.experimental_protocol.methodology }}
-    
+
     Evaluation Criteria:
     {{ evaluation_criteria }}
-    
+
     {% if context %}
     Additional Context:
     {{ context }}
     {% endif %}
-    
+
     Perform a thorough {{ review_type }} review, providing:
     1. Quantitative scores (0-1) for correctness, quality, novelty, safety, and feasibility
     2. Detailed narrative feedback
     3. Key strengths and weaknesses
     4. Specific improvement suggestions
     5. Your confidence level in this assessment
-    
+
     {% if review_type == "deep_verification" %}
     Additionally, decompose and evaluate each assumption for validity and criticality.
     {% endif %}
-    
+
     {% if review_type == "simulation" %}
     Additionally, simulate the experimental mechanism step-by-step and identify potential failure points.
     {% endif %}

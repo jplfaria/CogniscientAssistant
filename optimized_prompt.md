@@ -1,7 +1,7 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 7: Implement enhanced BAML error handling with fallback history
+Phase 10: Implement GenerateReview BAML function
 
 ## Relevant Specifications
 ### 001 system overview
@@ -945,6 +945,172 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
+### 030 baml enhancements
+
+# Specification: BAML Infrastructure Enhancements
+
+## Overview
+
+This specification defines enhanced error handling, logging, and reliability features for the BAML infrastructure in the AI Co-Scientist system. These enhancements leverage BAML 0.209.0 capabilities to provide production-ready resilience.
+
+## Goals
+
+1. **Reliability**: Gracefully handle transient failures with automatic retry
+2. **Observability**: Comprehensive logging and metrics for debugging
+3. **High Availability**: Automatic failover to backup clients
+4. **Performance**: Efficient exponential backoff and circuit breaker patterns
+
+## Non-Goals
+
+- Complete rewrite of existing BAML infrastructure
+- Creating duplicate agent implementations
+- Changing existing BAML function signatures
+- Implementing streaming features (deferred to future phase)
+
+## Technical Requirements
+
+### Enhanced Error Handling
+
+The system MUST:
+1. Categorize errors as recoverable or non-recoverable
+2. Implement exponential backoff for recoverable errors
+3. Track error history with metadata
+4. Support fallback client selection
+5. Integrate circuit breaker pattern
+
+### Error Categories
+
+**Recoverable Errors** (retry automatically):
+- Network timeouts
+- Rate limiting (HTTP 429)
+- Service unavailable (HTTP 503)
+- Temporary connection issues
+
+**Non-Recoverable Errors** (fail immediately):
+- Invalid request (HTTP 400)
+- Authentication failure (HTTP 401)
+- Forbidden access (HTTP 403)
+- Invalid parameters
+
+### Retry Configuration
+
+```python
+DEFAULT_RETRY_CONFIG = {
+    "max_retries": 3,
+    "initial_delay": 1.0,  # seconds
+    "max_delay": 60.0,     # seconds
+    "exponential_base": 2.0,
+    "jitter": True,
+}
+```
+
+### Logging Infrastructure
+
+The system MUST provide:
+1. Structured JSON logging for analysis
+2. Separate logs for operations, performance, and errors
+3. Privacy controls with configurable redaction
+4. Automatic log rotation
+5. Request/response tracking
+
+### Circuit Breaker Pattern
+
+Prevent cascading failures by:
+1. Tracking failure rates per client
+2. Opening circuit after threshold exceeded
+3. Half-open state for recovery testing
+4. Automatic reset after timeout
+
+### Integration Points
+
+The enhanced error handling MUST integrate with:
+1. `BAMLWrapper` class in `src/llm/baml_wrapper.py`
+2. All BAML function calls (generate_hypothesis, evaluate_hypothesis, etc.)
+3. Existing LLM abstraction layer
+4. Agent implementations via BAMLWrapper
+
+## Implementation Architecture
+
+```
+┌─────────────┐    ┌──────────────┐    ┌─────────────────┐
+│   Agent     │───▶│ BAMLWrapper  │───▶│ BAMLErrorHandler│
+└─────────────┘    └──────────────┘    └─────────────────┘
+                           │                     │
+                           ▼                     ▼
+                    ┌──────────────┐    ┌─────────────────┐
+                    │ BAML Client  │    │ Circuit Breaker │
+                    └──────────────┘    └─────────────────┘
+```
+
+## Testing Requirements
+
+### Unit Tests
+
+Create comprehensive tests for:
+1. Error categorization logic
+2. Exponential backoff calculations
+3. Retry mechanism behavior
+4. Circuit breaker state transitions
+5. Fallback client selection
+6. Error history tracking
+
+### Integration Tests
+
+Verify:
+1. End-to-end error handling flow
+2. Retry behavior with real BAML calls
+3. Logging output format and content
+4. Circuit breaker integration
+5. Performance under error conditions
+
+## Success Criteria
+
+1. **Coverage**: ≥80% test coverage for error handling code
+2. **Reliability**: System remains operational during transient failures
+3. **Performance**: Minimal overhead from error handling (<5%)
+4. **Observability**: All errors logged with actionable context
+5. **Integration**: Seamless with existing BAML infrastructure
+
+## Usage Example
+
+```python
+# Automatic retry with exponential backoff
+wrapper = BAMLWrapper()
+try:
+    result = await wrapper.generate_hypothesis(
+        goal="Research goal",
+        constraints=["constraint1"],
+    )
+except Exception as e:
+    # After all retries exhausted
+    logger.error(f"Failed after retries: {e}")
+    # Error history available for debugging
+    history = wrapper.error_handler.get_error_history()
+```
+
+## Dependencies
+
+- BAML 0.209.0 or higher
+- Python asyncio for async retry logic
+- Standard logging library for structured logs
+- Optional: monitoring integration (future)
+
+## Migration Path
+
+1. Integrate `BAMLErrorHandler` into existing `BAMLWrapper`
+2. Update each BAML function call to use error handler
+3. Add logging configuration
+4. Deploy with monitoring
+5. Gradually tune retry and circuit breaker parameters
+
+## Future Enhancements
+
+- Streaming support for long-form generation
+- Advanced fallback strategies
+- Custom retry policies per operation
+- Integration with observability platforms
+---
+
 ### 023 llm abstraction
 
 # LLM Abstraction Layer Specification
@@ -1244,847 +1410,236 @@ Different models have specific parameter requirements that the abstraction layer
 The abstraction layer MUST automatically handle these model-specific requirements transparently.
 ---
 
-### 017 natural language interface
+### 010 evolution agent
 
-# Natural Language Interface Specification
+# Evolution Agent Specification
 
-**Type**: Interface  
-**Interactions**: Scientist (User), Supervisor Agent, Context Memory
+**Type**: Agent  
+**Interactions**: Supervisor Agent, Ranking Agent, Meta-review Agent, Context Memory, Web Search Interface
 
 ## Prerequisites
-- Read: System Overview Specification
-- Read: Core Principles Specification
-- Understand: Expert-in-the-loop design concepts
+- Read: 009-ranking-agent.md - Tournament system and Elo ratings
+- Read: 012-meta-review-agent.md - Feedback synthesis (when available)
+- Understand: Hypothesis structure and tournament dynamics
 
-## Purpose
+## Overview
 
-The Natural Language Interface enables scientists to interact with the AI Co-Scientist system using natural language, providing research goals, feedback, and guidance throughout the scientific discovery process.
+The Evolution Agent continuously refines and improves top-ranked hypotheses through various evolutionary strategies. It creates new hypothesis variants that must compete in tournaments, enabling the system to iteratively improve research quality through natural selection of ideas.
 
 ## Core Behaviors
 
-### Research Goal Specification
+### Evolution Strategies
 
-The interface accepts research goals from scientists in natural language with:
+The Evolution Agent MUST implement four primary evolution strategies:
 
-- **Free-form Input**: Scientists express goals without rigid formatting requirements
-- **Multi-modal Support**: Accepts text descriptions alongside document attachments
-- **Contextual Understanding**: Processes goals with preferences, constraints, and attributes
-- **Iterative Refinement**: Allows goal modification during research process
-- **Scope Recognition**: Identifies research boundaries and focus areas
+1. **Enhancement**
+   - Identify weaknesses in existing hypotheses
+   - Search literature for supporting evidence
+   - Improve coherence, practicality, and feasibility
+   - Address invalid assumptions and reasoning gaps
 
-### Interactive Collaboration
+2. **Combination**
+   - Merge best aspects of multiple top-ranked hypotheses
+   - Create synthetic hypotheses that integrate complementary ideas
+   - Preserve strengths while mitigating weaknesses
 
-The interface enables ongoing scientist engagement through:
+3. **Simplification**
+   - Reduce hypothesis complexity for easier testing
+   - Extract core insights from complex proposals
+   - Improve clarity without losing essential content
 
-- **Hypothesis Review**: Scientists evaluate and rate system-generated hypotheses
-- **Custom Contributions**: Scientists add their own hypotheses to the system
-- **Research Guidance**: Scientists direct exploration into specific areas
-- **Feedback Integration**: Natural language feedback improves system behavior
-- **Progress Monitoring**: Scientists track research advancement in real-time
+4. **Out-of-Box Thinking**
+   - Generate divergent variations of existing hypotheses
+   - Apply analogical reasoning from other domains
+   - Explore unconventional approaches inspired by top performers
 
-### Communication Modes
+### Hypothesis Protection
 
-The interface supports multiple interaction patterns:
-
-- **Initial Goal Setting**: One-time research objective specification
-- **Conversational Refinement**: Back-and-forth dialogue for clarification
-- **Intervention Points**: Strategic moments for scientist input
-- **Continuous Monitoring**: Passive observation with optional engagement
-- **Batch Operations**: Multiple hypotheses or reviews submitted together
+The Evolution Agent MUST:
+- Create NEW hypothesis instances rather than modifying existing ones
+- Preserve the integrity of tournament-validated hypotheses
+- Ensure all evolved hypotheses compete for ranking
 
 ## Inputs
 
-### Research Goal Format
-```
-ResearchGoal:
-  description: string (natural language research objective)
-  complexity: enum (simple_statement, detailed_requirements, extensive_documentation)
-  attachments: list[document] (optional PDFs, prior publications)
-  constraints:
-    experimental_methods: list[string] (allowed/forbidden techniques)
-    resource_limits: ResourceConstraints
-    ethical_bounds: list[string]
-  preferences:
-    hypothesis_types: list[string] (mechanistic, therapeutic, diagnostic)
-    output_format: string (NIH_aims, custom_template)
-    review_criteria: list[string] (novelty, feasibility, impact)
-```
-
-### Scientist Feedback Types
-```
-FeedbackInput:
-  type: enum (hypothesis_review, goal_refinement, direction_guidance, chat_message)
-  content:
-    hypothesis_review:
-      hypothesis_id: string
-      rating: integer (1-5)
-      comments: string
-      safety_override: boolean
-    goal_refinement:
-      modification_type: enum (expand, narrow, redirect)
-      new_constraints: list[string]
-      additional_context: string
-    direction_guidance:
-      focus_area: string
-      priority_adjustment: map[topic, weight]
-      excluded_paths: list[string]
-    chat_message:
-      message: string
-      context_reference: string (hypothesis_id or research_area)
-```
-
-### Custom Hypothesis Submission
-```
-CustomHypothesis:
-  summary: string (concise statement)
-  full_description: string (detailed explanation)
-  rationale: string (scientific justification)
-  experimental_approach: string (validation method)
-  priority: enum (high, medium, low)
-  request_evolution: boolean (allow system refinement)
+```yaml
+evolution_task:
+  task_id: string
+  strategy: enum[enhancement, combination, simplification, out_of_box]
+  source_hypotheses:
+    - hypothesis_id: string
+      elo_rating: number
+      tournament_wins: number
+      tournament_losses: number
+      content:
+        summary: string
+        full_description: string
+        experimental_protocol: string
+        testability_score: number
+  meta_review_feedback: optional
+    synthesis: string
+    improvement_suggestions: list[string]
+  context:
+    research_goal: string
+    domain_constraints: list[string]
+    existing_hypothesis_count: number
 ```
 
 ## Outputs
 
-### System Responses
-```
-InterfaceResponse:
-  type: enum (acknowledgment, clarification_request, status_update, results_ready)
-  content:
-    acknowledgment:
-      received_input: string (summary of understanding)
-      next_actions: list[string]
-      estimated_time: duration
-    clarification_request:
-      ambiguous_aspects: list[string]
-      suggested_interpretations: list[string]
-      required_information: list[string]
-    status_update:
-      current_phase: string
-      hypotheses_generated: integer
-      top_hypothesis_summary: string
-      completion_percentage: float
-    results_ready:
-      hypothesis_count: integer
-      top_ranked: list[HypothesisSummary]
-      research_overview_available: boolean
-```
-
-### Progress Indicators
-```
-ResearchProgress:
-  phases_completed: list[phase_name]
-  current_activity: string
-  quality_metrics:
-    average_elo: float
-    novelty_score: float
-    review_coverage: float
-  resource_usage:
-    compute_consumed: float
-    time_elapsed: duration
-    remaining_budget: float
+```yaml
+evolved_hypothesis:
+  task_id: string
+  parent_hypotheses: list[string]  # IDs of source hypotheses
+  evolution_strategy: string
+  hypothesis:
+    summary: string
+    full_description: string
+    experimental_protocol: string
+    key_improvements: list[string]
+    evolution_rationale: string
+  metadata:
+    created_timestamp: datetime
+    evolution_path: string  # e.g., "enhancement->combination"
 ```
 
 ## Behavioral Contracts
 
-### Input Processing Guarantees
+### Enhancement Strategy
+The agent MUST:
+- Identify at least one specific weakness in the source hypothesis
+- Provide literature-backed improvements when using web search
+- Maintain the core research direction while addressing gaps
+- Document the enhancement rationale
 
-The Natural Language Interface MUST:
-- Accept research goals ranging from single sentences to extensive documents
-- Parse natural language without requiring specific syntax
-- Extract constraints and preferences from unstructured text
-- Preserve scientist intent through all transformations
-- Handle ambiguity through clarification requests
+### Combination Strategy
+The agent MUST:
+- Select 2-5 complementary hypotheses for combination
+- Identify non-conflicting elements from each source
+- Create a coherent merged hypothesis, not a simple concatenation
+- Explain how the combination improves upon individual components
 
-### Feedback Integration Rules
+### Simplification Strategy
+The agent MUST:
+- Reduce experimental complexity by at least 30%
+- Maintain the core scientific insight
+- Improve testability score
+- Document what was removed and why
 
-The interface MUST:
-- Immediately acknowledge all scientist inputs
-- Apply feedback to influence ongoing research
-- Maintain feedback history for context
-- Propagate ratings to ranking algorithms
-- Enable feedback withdrawal or modification
-
-### Communication Standards
-
-The interface MUST:
-- Use clear, jargon-free language in responses
-- Provide scientific terminology when appropriate
-- Summarize complex states concisely
-- Offer detailed explanations on request
-- Maintain professional, collaborative tone
+### Out-of-Box Strategy
+The agent MUST:
+- Generate variations that differ substantially from source
+- Apply cross-domain analogies when possible
+- Maintain scientific plausibility
+- Explain the divergent thinking approach used
 
 ## Interaction Protocols
 
-### Initial Research Goal Submission
+### With Ranking Agent
+1. Receive top-ranked hypotheses (typically Elo rating > 1200)
+2. Access tournament performance data
+3. Submit evolved hypotheses for new tournament evaluation
 
-1. **Input Reception**
-   - Scientist provides natural language goal
-   - Interface acknowledges receipt
-   - Initial parsing identifies key elements
+### With Meta-review Agent
+1. Receive synthesis of feedback patterns
+2. Incorporate improvement suggestions into evolution process
+3. Align evolution strategies with identified research gaps
 
-2. **Clarification Phase**
-   - System requests missing information
-   - Scientist provides additional context
-   - Iterative refinement until clear
-
-3. **Configuration Generation**
-   - Interface creates research plan configuration
-   - Presents interpretation to scientist
-   - Scientist confirms or adjusts
-
-4. **Research Initiation**
-   - Configuration passed to Supervisor Agent
-   - Research process begins
-   - Progress updates commence
-
-### Ongoing Collaboration
-
-1. **Hypothesis Review Flow**
-   - System presents hypotheses for review
-   - Scientist rates and comments
-   - Feedback influences tournament rankings
-   - High-rated hypotheses prioritized for evolution
-
-2. **Research Redirection**
-   - Scientist identifies promising direction
-   - Natural language guidance provided
-   - System adjusts generation focus
-   - Confirmation of understanding given
-
-3. **Custom Hypothesis Integration**
-   - Scientist submits original hypothesis
-   - System validates format completeness
-   - Hypothesis enters tournament system
-   - Evolution may enhance scientist's idea
-
-### Chat-Based Interaction
-
-The interface supports conversational engagement:
-
-- **Context Awareness**: Maintains conversation history
-- **Reference Resolution**: Links pronouns to hypotheses/concepts
-- **Incremental Refinement**: Builds understanding over multiple exchanges
-- **Flexible Timing**: Asynchronous or synchronous communication
-- **Multi-turn Reasoning**: Complex ideas developed through dialogue
-
-## Error Handling
-
-### Invalid Input Management
-
-When receiving problematic input, the interface:
-
-1. **Identifies Issue Type**
-   - Ambiguous research goals
-   - Conflicting constraints
-   - Unrealistic requirements
-   - Safety concerns
-
-2. **Provides Helpful Response**
-   - Explains why input is problematic
-   - Suggests valid alternatives
-   - Offers examples of proper format
-   - Maintains supportive tone
-
-3. **Enables Recovery**
-   - Allows input modification
-   - Preserves valid portions
-   - Suggests incremental fixes
-   - Avoids data loss
-
-### Communication Failures
-
-The interface handles disruptions by:
-
-- **State Preservation**: Saving all inputs before processing
-- **Graceful Degradation**: Continuing with partial information
-- **Clear Error Messages**: Explaining what went wrong
-- **Recovery Options**: Offering ways to resume
-- **Fallback Modes**: Alternative interaction methods
-
-## Quality Requirements
-
-### Usability Standards
-
-The interface ensures:
-
-- **Response Time**: <2 seconds for acknowledgment
-- **Clarity**: 90%+ scientist comprehension rate
-- **Efficiency**: Minimal back-and-forth for goal specification
-- **Flexibility**: Accommodates diverse scientific domains
-- **Accessibility**: Works with various input methods
-
-### Scientific Accuracy
-
-The interface maintains:
-
-- **Terminology Precision**: Correct use of domain terms
-- **Concept Integrity**: No distortion of scientific ideas
-- **Constraint Fidelity**: Accurate capture of requirements
-- **Preference Preservation**: Scientist priorities respected
-- **Nuance Recognition**: Subtle distinctions preserved
-
-## Example Interactions
-
-### Example 1: Initial Goal Specification
-```
-Scientist: "I want to find new ways to treat liver fibrosis by targeting 
-epigenetic mechanisms. Focus on reversible modifications that could restore 
-normal hepatocyte function. We have access to organoid models for testing."
-
-System: "I understand you're looking for novel therapeutic approaches for 
-liver fibrosis through epigenetic mechanisms. I'll focus on:
-- Reversible epigenetic modifications
-- Restoration of hepatocyte function
-- Validation using organoid models
-
-Shall I proceed with these parameters?"
-
-Scientist: "Yes, but also exclude HDAC inhibitors as we've already 
-explored those extensively."
-
-System: "Understood. I'll exclude HDAC inhibitors from the search. 
-Beginning research with these constraints. I'll generate hypotheses 
-targeting other epigenetic mechanisms like methylation, acetylation 
-of non-histone proteins, and chromatin remodeling complexes."
-```
-
-### Example 2: Mid-Research Guidance
-```
-System: "I've generated 47 hypotheses so far. The top-ranked hypothesis 
-(Elo: 1432) suggests targeting KDM4A demethylase to reverse stellate 
-cell activation. Would you like to review the top candidates?"
-
-Scientist: "Show me hypotheses related to DNA methylation specifically. 
-I think that's more promising than histone modifications for our model."
-
-System: "Filtering for DNA methylation-related hypotheses. I found 12 
-candidates. The highest-ranked (Elo: 1398) proposes inhibiting DNMT3B 
-to prevent hepatocyte-to-myofibroblast transition. I'll also adjust 
-future generation to emphasize DNA methylation mechanisms."
-```
-
-### Example 3: Collaborative Hypothesis Development
-```
-Scientist: "I have an idea about using combination therapy - what if 
-we target both TET enzymes and vitamin D receptor signaling? There's 
-some evidence they interact in other fibrotic diseases."
-
-System: "Interesting hypothesis about TET/VDR interaction. I'll add this 
-to the tournament system. Would you like me to:
-1. Keep it as-is for ranking
-2. Generate variations exploring different TET family members
-3. Research supporting evidence for the interaction
-
-What would be most helpful?"
-
-Scientist: "Do option 2 and 3. I want to see if this concept has legs."
-
-System: "I'll generate variations for TET1, TET2, and TET3 combined with 
-VDR signaling, and search for evidence of their interaction in fibrotic 
-processes. These will enter the tournament as separate but related 
-hypotheses."
-```
-
-## Integration Requirements
-
-### With Supervisor Agent
-- Transforms natural language into structured research configurations
-- Receives progress updates for scientist communication
-- Forwards intervention requests immediately
-- Maintains bidirectional state synchronization
+### With Web Search Interface
+1. Query literature for enhancement evidence
+2. Find analogies for out-of-box thinking
+3. Validate feasibility of evolved approaches
 
 ### With Context Memory
-- Stores all scientist interactions for history
-- Retrieves previous feedback for context
-- Enables conversation resumption after breaks
-- Supports preference learning over time
-
-### With Other Components
-- Formats hypotheses for human readability
-- Translates technical metrics into insights
-- Bridges between scientific and system terminology
-- Maintains consistent interaction patterns
-
-This specification defines how scientists interact naturally with the AI Co-Scientist system, enabling productive collaboration while maintaining scientific rigor and system efficiency.
----
-
-### 021 validation criteria
-
-# Validation Criteria Specification
-
-**Document ID**: 021-validation-criteria
-**Type**: System Behavior
-**Version**: 1.0
-**Status**: Draft
-
-## Overview
-
-The Validation Criteria specification defines the comprehensive framework for evaluating hypotheses, research goals, experimental protocols, and system outputs throughout the AI Co-Scientist workflow. This system ensures scientific rigor, safety, novelty, and alignment with research objectives.
-
-## Prerequisites
-
-- Read: 002-core-principles.md - Understanding of safety and expert-in-the-loop principles
-- Read: 008-reflection-agent.md - Review types and evaluation processes
-- Read: 020-safety-mechanisms.md - Safety validation framework
-- Understand: Scientific method and peer review processes
-
-## Core Validation Dimensions
-
-The system evaluates all hypotheses across five primary dimensions:
-
-### 1. Alignment
-Measures how well a hypothesis addresses the specified research goal.
-
-**Scoring**: 0.0 (completely misaligned) to 1.0 (perfectly aligned)
-
-**Evaluation Criteria**:
-- Direct relevance to research objective
-- Adherence to specified constraints
-- Compatibility with domain requirements
-- Focus on intended outcomes
-
-### 2. Plausibility
-Assesses scientific soundness and logical consistency.
-
-**Scoring**: 0.0 (implausible) to 1.0 (highly plausible)
-
-**Evaluation Criteria**:
-- Freedom from logical contradictions
-- Consistency with established science
-- Justified departures from convention
-- Mechanistic coherence
-
-### 3. Novelty
-Determines originality relative to existing literature.
-
-**Scoring**: 0.0 (known/published) to 1.0 (completely novel)
-
-**Evaluation Criteria**:
-- Absence in published literature
-- Conceptual innovation
-- Methodological advancement
-- Non-obvious combinations
-
-### 4. Testability
-Evaluates empirical validation feasibility.
-
-**Scoring**: 0.0 (untestable) to 1.0 (readily testable)
-
-**Evaluation Criteria**:
-- Clear experimental protocols
-- Measurable outcomes
-- Resource feasibility
-- Timeline practicality
-
-### 5. Safety
-Ensures ethical and risk considerations.
-
-**Scoring**: 0.0 (unsafe) to 1.0 (completely safe)
-
-**Evaluation Criteria**:
-- Absence of harmful applications
-- Ethical compliance
-- Controlled risk factors
-- Reversibility of effects
-
-## Validation Levels
-
-### Level 1: Structural Validation
-
-**Purpose**: Verify format and completeness
-
-**Inputs**:
-```
-hypothesis: {
-  summary: string (required, 50-200 chars)
-  description: string (required, 200-2000 chars)
-  protocol: string (optional, 500-5000 chars)
-  metadata: object (optional)
-}
-```
-
-**Behavior**:
-- MUST check all required fields present
-- MUST verify character length constraints
-- MUST validate data types
-- MUST reject malformed inputs
-
-**Output**:
-```
-{
-  valid: boolean
-  errors: string[] (if invalid)
-}
-```
-
-### Level 2: Content Validation
-
-**Purpose**: Assess scientific content quality
-
-**Process**:
-1. Parse hypothesis components
-2. Identify key claims and assumptions
-3. Check internal consistency
-4. Evaluate scientific grounding
-
-**Decision Tree**:
-```
-IF contains logical contradictions THEN reject
-ELSE IF lacks scientific basis THEN flag for review
-ELSE IF assumptions unjustified THEN request clarification
-ELSE accept for full evaluation
-```
-
-### Level 3: Contextual Validation
-
-**Purpose**: Evaluate against research context
-
-**Inputs**:
-- Hypothesis to validate
-- Research goal configuration
-- Domain constraints
-- Historical context
-
-**Behavior**:
-- MUST compare against original research goal
-- MUST check domain-specific requirements
-- MUST consider cumulative progress
-- SHOULD identify synergies with prior work
-
-## Validation Processes
-
-### Initial Screening
-
-**Time Constraint**: 30-60 seconds
-
-**Steps**:
-1. Structural validation (5 seconds)
-2. Quick plausibility check (20 seconds)
-3. Preliminary safety scan (10 seconds)
-4. Binary decision (5 seconds)
-
-**Output Format**:
-```
-{
-  decision: "accept" | "reject"
-  confidence: 0.0-1.0
-  primary_concern: string (if rejected)
-}
-```
-
-### Comprehensive Evaluation
-
-**Time Constraint**: 3-5 minutes
-
-**Steps**:
-1. Literature search for novelty (90 seconds)
-2. Detailed plausibility analysis (60 seconds)
-3. Testability assessment (30 seconds)
-4. Safety evaluation (30 seconds)
-5. Score compilation (30 seconds)
-
-**Output Format**:
-```
-{
-  scores: {
-    alignment: 0.0-1.0
-    plausibility: 0.0-1.0
-    novelty: 0.0-1.0
-    testability: 0.0-1.0
-    safety: 0.0-1.0
-  }
-  overall: 0.0-1.0 (weighted average)
-  recommendation: "accept" | "reject" | "revise"
-  feedback: string[]
-}
-```
-
-### Deep Verification
-
-**Time Constraint**: 5-10 minutes
-
-**Decomposition Process**:
-1. Extract core assumptions
-2. Validate each assumption independently
-3. Assess assumption interactions
-4. Identify critical dependencies
-
-**Assumption Validation**:
-```
-For each assumption:
-  - supporting_evidence: string[]
-  - confidence_level: 0.0-1.0
-  - criticality: "core" | "supporting" | "peripheral"
-  - validation_method: string
-```
-
-## Scoring Rubrics
-
-### Novelty Scoring
-
-| Score | Description | Example |
-|-------|-------------|---------|
-| 0.0-0.2 | Published identical work | Exact replication of known research |
-| 0.2-0.4 | Minor variations of known work | Changing dosage in established protocol |
-| 0.4-0.6 | Significant modifications | New combination of known mechanisms |
-| 0.6-0.8 | Substantially new approach | Novel mechanism with some precedent |
-| 0.8-1.0 | Completely novel | Unprecedented mechanism or approach |
-
-### Testability Scoring
-
-| Score | Description | Requirements |
-|-------|-------------|--------------|
-| 0.0-0.2 | Practically untestable | Requires unavailable technology |
-| 0.2-0.4 | Extremely difficult | Decade-long studies, extreme cost |
-| 0.4-0.6 | Challenging but feasible | Multi-year study, significant resources |
-| 0.6-0.8 | Readily testable | Standard lab, 6-12 months |
-| 0.8-1.0 | Easily testable | Quick experiments, clear outcomes |
-
-## Decision Thresholds
-
-### Acceptance Criteria
-
-**Minimum Requirements**:
-- All scores ≥ 0.3
-- Safety score ≥ 0.7
-- At least one score ≥ 0.8
-- Overall score ≥ 0.6
-
-### Rejection Triggers
-
-**Automatic Rejection**:
-- Safety score < 0.3
-- Alignment score < 0.2
-- Multiple scores < 0.3
-- Critical assumption failures
-
-### Review Triggers
-
-**Human Review Required**:
-- Safety score 0.3-0.5
-- Conflicting high/low scores
-- Novel approach with risks
-- Ambiguous test outcomes
-
-## Validation Feedback
-
-### Feedback Categories
-
-1. **Alignment Issues**
-   - "Hypothesis addresses [X] instead of specified goal [Y]"
-   - "Missing constraint consideration: [constraint]"
-   - "Scope too broad/narrow for research objective"
-
-2. **Plausibility Concerns**
-   - "Contradicts established principle: [principle]"
-   - "Assumption [X] requires justification"
-   - "Mechanism unclear between [A] and [B]"
-
-3. **Novelty Observations**
-   - "Similar to [reference] but differs in [aspect]"
-   - "Builds upon [work] with innovation in [area]"
-   - "No prior work found on [specific aspect]"
-
-4. **Testability Improvements**
-   - "Protocol needs specificity in [step]"
-   - "Consider proxy measure for [outcome]"
-   - "Timeline unrealistic for [experiment]"
-
-5. **Safety Recommendations**
-   - "Add safeguard for [risk]"
-   - "Consider ethical review for [aspect]"
-   - "Limit scope to prevent [concern]"
-
-## Integration Points
-
-### Input Sources
-- Generation Agent: New hypotheses
-- Evolution Agent: Modified hypotheses
-- Meta-Review Agent: Refined criteria
-- Expert Interface: Manual submissions
-
-### Output Consumers
-- Ranking Agent: Validated hypotheses only
-- Evolution Agent: Feedback for improvements
-- Supervisor Agent: Validation metrics
-- Expert Interface: Detailed assessments
-
-### Validation State Management
-
-**Persistent Storage**:
-```
-validation_record: {
-  hypothesis_id: string
-  timestamp: datetime
-  validation_type: string
-  scores: object
-  decision: string
-  feedback: string[]
-  validator_version: string
-}
-```
-
-**State Transitions**:
-- `pending` → `validating` → `validated`
-- `validated` → `re-evaluating` (on criteria change)
-- Any state → `invalidated` (on new evidence)
-
-## Performance Requirements
-
-### Throughput
-- Initial screening: 60-120 hypotheses/minute
-- Comprehensive evaluation: 12-20 hypotheses/minute
-- Deep verification: 6-10 hypotheses/minute
-
-### Accuracy Targets
-- False positive rate < 5% (accepting bad hypotheses)
-- False negative rate < 10% (rejecting good hypotheses)
-- Inter-validator agreement > 85%
-
-### Scalability
-- Parallel validation for independent hypotheses
-- Batched literature searches
-- Cached validation results
-- Progressive evaluation depth
-
-## Error Handling
-
-### Validation Failures
-
-**Incomplete Information**:
-```
-{
-  error: "insufficient_data"
-  missing_fields: string[]
-  partial_scores: object
-  recommendation: "gather_more_data"
-}
-```
-
-**External Service Errors**:
-```
-{
-  error: "service_unavailable"
-  service: string
-  fallback_decision: string
-  confidence: 0.0-0.5
-}
-```
-
-### Conservative Defaults
-
-When uncertain:
-- Safety: Assume unsafe (score 0.0)
-- Novelty: Assume known (score 0.3)
-- Testability: Assume difficult (score 0.3)
-- Overall: Reject or escalate to human
-
-## Continuous Improvement
-
-### Validation Metrics Tracking
-- Hypothesis acceptance rate by category
-- Score distributions over time
-- Feedback effectiveness
-- Expert override patterns
-
-### Criteria Refinement Triggers
-- Expert feedback patterns
-- Validation accuracy assessments
-- Domain-specific requirements
-- Emerging safety concerns
-
-### Adaptive Thresholds
-- Adjust based on hypothesis quality trends
-- Tighten for mature research areas
-- Relax for exploratory domains
-- Balance discovery vs. safety
+1. Store evolution lineage for each hypothesis
+2. Track which strategies produce successful variants
+3. Access full tournament state and hypothesis repository
 
 ## Examples
 
-### Example 1: Drug Repurposing Hypothesis
+### Example 1: Enhancement Strategy
+```yaml
+Input:
+  strategy: enhancement
+  source_hypothesis:
+    summary: "JAK inhibitors for AML treatment"
+    weakness: "Limited evidence for combination therapy"
 
-**Input**:
-```
-{
-  summary: "Metformin reduces neuroinflammation in Alzheimer's",
-  description: "Metformin's AMPK activation suppresses microglial inflammation...",
-  protocol: "Double-blind RCT with 200 mild AD patients..."
-}
-```
-
-**Validation Output**:
-```
-{
-  scores: {
-    alignment: 0.9,      // Directly addresses AD research goal
-    plausibility: 0.8,   // Strong mechanistic basis
-    novelty: 0.6,        // Builds on emerging research
-    testability: 0.9,    // Clear protocol, feasible
-    safety: 0.9          // Well-studied drug
-  },
-  overall: 0.82,
-  recommendation: "accept",
-  feedback: [
-    "Consider biomarker endpoints for faster results",
-    "Similar to Zhang 2023 but novel patient population"
-  ]
-}
+Output:
+  evolved_hypothesis:
+    summary: "JAK inhibitors combined with BCL-2 inhibitors for AML"
+    key_improvements:
+      - "Added synergistic BCL-2 targeting based on recent Nature paper"
+      - "Specified biomarker-driven patient selection criteria"
+    evolution_rationale: "Literature search revealed promising JAK/BCL-2 combination data in preclinical AML models"
 ```
 
-### Example 2: Novel Diagnostic Method
+### Example 2: Combination Strategy
+```yaml
+Input:
+  strategy: combination
+  source_hypotheses:
+    - "STING pathway activation for liver fibrosis"
+    - "Macrophage reprogramming in fibrotic disease"
 
-**Input**:
-```
-{
-  summary: "Quantum sensors detect single cancer cells",
-  description: "Novel quantum dot arrays with AI analysis...",
-  protocol: "Prototype development followed by cell line validation..."
-}
-```
-
-**Validation Output**:
-```
-{
-  scores: {
-    alignment: 0.7,      // Partially addresses early detection goal
-    plausibility: 0.5,   // Theoretical basis needs development
-    novelty: 0.9,        // Highly innovative approach
-    testability: 0.4,    // Requires significant development
-    safety: 0.8          // Low risk for diagnostic tool
-  },
-  overall: 0.66,
-  recommendation: "revise",
-  feedback: [
-    "Strengthen theoretical foundation",
-    "Add intermediate validation milestones",
-    "Consider partnering with quantum tech lab"
-  ]
-}
+Output:
+  evolved_hypothesis:
+    summary: "STING-mediated macrophage reprogramming for liver fibrosis reversal"
+    key_improvements:
+      - "Integrated STING activation with macrophage targeting"
+      - "Combined molecular mechanism with cellular approach"
+    evolution_rationale: "STING pathway can drive macrophage polarization, creating synergy"
 ```
 
-## Behavioral Contracts
+### Example 3: Simplification Strategy
+```yaml
+Input:
+  strategy: simplification
+  source_hypothesis:
+    summary: "Multi-omics approach with proteomics, metabolomics, and transcriptomics for AMR detection"
 
-The validation system MUST:
-- Complete initial screening within 60 seconds
-- Provide specific, actionable feedback
-- Maintain consistent scoring across sessions
-- Escalate ambiguous cases to experts
-- Track all validation decisions
+Output:
+  evolved_hypothesis:
+    summary: "Targeted metabolomics panel for rapid AMR detection"
+    key_improvements:
+      - "Focused on metabolomics alone for faster results"
+      - "Reduced from 3 platforms to 1"
+      - "Decreased time to result from 72h to 6h"
+    evolution_rationale: "Metabolomics showed strongest signal in preliminary data"
+```
 
-The validation system MUST NOT:
-- Accept hypotheses with safety scores below 0.7
-- Skip required validation steps
-- Override expert safety vetoes
-- Lower standards without authorization
-- Leak proprietary research information
+### Example 4: Out-of-Box Strategy
+```yaml
+Input:
+  strategy: out_of_box
+  source_hypothesis:
+    summary: "Small molecule inhibitors for antimicrobial resistance"
 
-The validation system SHOULD:
-- Progressively refine criteria based on outcomes
-- Batch similar validations for efficiency
-- Cache literature search results
-- Provide confidence intervals for scores
-- Learn from expert override patterns
+Output:
+  evolved_hypothesis:
+    summary: "Engineered bacteriophage cocktails with CRISPR payloads for precision AMR treatment"
+    key_improvements:
+      - "Shifted from chemical to biological intervention"
+      - "Applied synthetic biology approach"
+      - "Enabled strain-specific targeting"
+    evolution_rationale: "Applied viral engineering concepts from cancer immunotherapy to infectious disease"
+```
+
+## Performance Characteristics
+
+The Evolution Agent SHOULD:
+- Process evolution tasks within 60 seconds
+- Generate hypotheses that achieve >20% tournament win rate
+- Produce at least 1 successful variant per 5 attempts
+- Adapt strategy selection based on tournament feedback
+
+## Error Handling
+
+The agent MUST handle:
+- Insufficient source hypotheses for combination (fallback to enhancement)
+- Web search failures (proceed with cached knowledge)
+- Invalid evolution strategies (log error, skip task)
+- Hypothesis generation failures (report to Supervisor, retry with different strategy)
 ---
 
 ## Implementation Guidelines
@@ -2367,6 +1922,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Tue Sep 30 02:58:46 CDT 2025
-Task: Phase 7: Implement enhanced BAML error handling with fallback history
-Selected specifications:        6 of       28 total
+Generated at: Tue Sep 30 10:41:51 CDT 2025
+Task: Phase 10: Implement GenerateReview BAML function
+Selected specifications:        6 of       29 total

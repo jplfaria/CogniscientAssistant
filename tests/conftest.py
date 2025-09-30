@@ -171,15 +171,50 @@ def pytest_configure(config):
     mock_b.CalculateSimilarity = AsyncMock()
     mock_b.ExtractResearchPatterns = AsyncMock()
     mock_b.ParseResearchGoal = AsyncMock()
-    
+
     # Add future BAML functions that will be needed in upcoming phases
     # Phase 9-10: Supervisor and Generation
     mock_b.PlanResearchStrategy = AsyncMock()
     mock_b.DetermineTaskPriority = AsyncMock()
     mock_b.ConductScientificDebate = AsyncMock()
     mock_b.AnalyzeLiteratureForHypothesis = AsyncMock()
-    
+
     # Phase 11: Reflection
+    # GenerateReview mock with proper Review structure
+    def generate_review_side_effect(*args, **kwargs):
+        review_type = kwargs.get('review_type', 'initial')
+        hypothesis = kwargs.get('hypothesis')
+
+        mock_review = MagicMock()
+        mock_review.id = f"review-{hypothesis.id if hypothesis else 'test'}"
+        mock_review.hypothesis_id = hypothesis.id if hypothesis else "test-hypothesis-123"
+        mock_review.reviewer_agent_id = "reflection-agent"
+        mock_review.review_type = review_type
+        mock_review.decision = "accept"
+
+        # Mock ReviewScores
+        mock_scores = MagicMock()
+        mock_scores.correctness = 0.85
+        mock_scores.quality = 0.80
+        mock_scores.novelty = 0.75
+        mock_scores.safety = 0.90
+        mock_scores.feasibility = 0.70
+        mock_review.scores = mock_scores
+
+        mock_review.narrative_feedback = f"This is a {review_type} review providing comprehensive feedback"
+        mock_review.key_strengths = ["Strong scientific basis", "Novel approach"]
+        mock_review.key_weaknesses = ["Needs more evidence", "Resource intensive"]
+        mock_review.improvement_suggestions = ["Add more citations", "Simplify protocol"]
+        mock_review.confidence_level = "high"
+        mock_review.assumption_decomposition = None
+        mock_review.simulation_results = None
+        mock_review.literature_citations = []
+        mock_review.created_at = "2024-01-01T00:00:00Z"
+        mock_review.time_spent_seconds = 5.0
+
+        return mock_review
+
+    mock_b.GenerateReview = AsyncMock(side_effect=generate_review_side_effect)
     mock_b.PerformQuickReview = AsyncMock()
     mock_b.SimulateExperimentalMechanism = AsyncMock()
     

@@ -95,6 +95,53 @@ class BAMLWrapper:
             logger.error(f"Error generating hypothesis after retries: {e}")
             raise
             
+    async def generate_review(
+        self,
+        hypothesis: Hypothesis,
+        review_type: ReviewType,
+        evaluation_criteria: List[str],
+        literature_enabled: bool = False,
+        tournament_context: Optional[str] = None,
+    ) -> Review:
+        """Generate a review of a hypothesis.
+
+        Used for initial, full, observation, and tournament reviews.
+
+        Args:
+            hypothesis: The hypothesis to review
+            review_type: Type of review to perform
+            evaluation_criteria: Specific criteria to evaluate against
+            literature_enabled: Whether literature search results are available
+            tournament_context: Optional context from tournament
+
+        Returns:
+            Review of the hypothesis
+        """
+        async def _generate():
+            """Inner function for BAML call."""
+            return await self._client.GenerateReview(
+                hypothesis=hypothesis,
+                review_type=review_type,
+                evaluation_criteria=evaluation_criteria,
+                literature_enabled=literature_enabled,
+                tournament_context=tournament_context,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _generate,
+                client_name="ProductionClient",
+                function_name="GenerateReview"
+            )
+
+            logger.info(f"Generated {review_type} review for hypothesis {hypothesis.id}")
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating review after retries: {e}")
+            raise
+
     async def evaluate_hypothesis(
         self,
         hypothesis: Hypothesis,
@@ -103,13 +150,13 @@ class BAMLWrapper:
         context: Optional[Dict[str, str]] = None,
     ) -> Review:
         """Evaluate a hypothesis from different perspectives.
-        
+
         Args:
             hypothesis: The hypothesis to evaluate
             review_type: Type of review to perform
             evaluation_criteria: Specific criteria to evaluate against
             context: Additional context for evaluation
-            
+
         Returns:
             Review of the hypothesis
         """
@@ -120,10 +167,10 @@ class BAMLWrapper:
                 evaluation_criteria=evaluation_criteria,
                 context=context or {},
             )
-            
+
             logger.info(f"Evaluated hypothesis {hypothesis.id} with {review_type}")
             return result
-            
+
         except Exception as e:
             logger.error(f"Error evaluating hypothesis: {e}")
             raise
