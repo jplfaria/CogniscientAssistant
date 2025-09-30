@@ -111,6 +111,30 @@
     ],
     "description": "BAML infrastructure must be properly configured with correct role formatting and enhanced error handling"
   },
+  "phase_7_5": {
+    "name": "Development Workflow Optimization",
+    "must_pass": [
+      "test_parallel_execution_faster_than_sequential",
+      "test_parallel_tests_produce_same_results",
+      "test_baml_tests_parallel_execution",
+      "test_parallel_marker_filtering",
+      "test_performance_measurement_script_exists",
+      "test_performance_script_help",
+      "test_performance_script_execution",
+      "test_pytest_xdist_configuration",
+      "test_test_suite_completes_in_reasonable_time",
+      "test_pytest_configuration_valid",
+      "test_parallel_test_isolation",
+      "test_baml_client_directory_exists",
+      "test_baml_source_directory_exists",
+      "test_baml_client_importable",
+      "test_parallel_testing_framework_complete",
+      "test_performance_metrics_available",
+      "test_workflow_optimization_benefits"
+    ],
+    "may_fail": [],
+    "description": "Parallel testing framework and workflow optimization must provide measurable benefits"
+  },
   "phase_8": {
     "name": "Argo Gateway Integration",
     "must_pass": [

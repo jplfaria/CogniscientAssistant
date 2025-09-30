@@ -1,0 +1,41 @@
+{
+  "test_pattern": "tests/unit/test_baml*.py",
+  "timestamp": "2025-09-30 11:16:15",
+  "runs": [
+    {
+      "configuration": "sequential",
+      "workers": 0,
+      "total_tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 0.18521499633789062,
+      "tests_per_second": 0.0,
+      "speedup_factor": 1.0
+    },
+    {
+      "configuration": "parallel-2w",
+      "workers": 2,
+      "total_tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 0.43430304527282715,
+      "tests_per_second": 0.0,
+      "speedup_factor": 0.42646488058019355
+    },
+    {
+      "configuration": "parallel-4w",
+      "workers": 4,
+      "total_tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 0.5206997394561768,
+      "tests_per_second": 0.0,
+      "speedup_factor": 0.3557040311395791
+    }
+  ],
+  "best_configuration": "sequential",
+  "max_speedup": 1.0
+}
