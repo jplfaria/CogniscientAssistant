@@ -143,51 +143,55 @@ detect_implementation_phase() {
     fi
     
     # Check phases in order - return the first one with uncompleted tasks
-    for phase in $(seq 1 17); do
+    # Note: Phase 7.5 exists, so we need to handle it specially
+    for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18; do
         # Get the phase header pattern
-        case $phase in
-            1) pattern="## Phase 1: Project Setup" ;;
+        case $phase_num in
+            1) pattern="## Phase 1: Project Setup and Structure" ;;
             2) pattern="## Phase 2: Core Data Models" ;;
-            3) pattern="## Phase 3: Task Queue" ;;
-            4) pattern="## Phase 4: Context Memory" ;;
+            3) pattern="## Phase 3: Task Queue Implementation" ;;
+            4) pattern="## Phase 4: Context Memory Implementation" ;;
             5) pattern="## Phase 5: Safety Framework" ;;
-            6) pattern="## Phase 6: LLM Abstraction" ;;
-            7) pattern="## Phase 7: BAML Infrastructure" ;;
-            8) pattern="## Phase 8: Supervisor Agent" ;;
-            9) pattern="## Phase 9: Generation Agent" ;;
-            10) pattern="## Phase 10: Reflection Agent" ;;
-            11) pattern="## Phase 11: Ranking Agent" ;;
-            12) pattern="## Phase 12: Evolution Agent" ;;
-            13) pattern="## Phase 13: Proximity Agent" ;;
-            14) pattern="## Phase 14: Meta-Review Agent" ;;
-            15) pattern="## Phase 15: Natural Language" ;;
-            16) pattern="## Phase 16: Integration" ;;
-            17) pattern="## Phase 17: Final Validation" ;;
+            6) pattern="## Phase 6: LLM Abstraction Layer" ;;
+            7) pattern="## Phase 7: BAML Infrastructure Setup" ;;
+            7.5) pattern="## Phase 7.5: Development Workflow Optimization" ;;
+            8) pattern="## Phase 8: Argo Gateway Integration" ;;
+            9) pattern="## Phase 9: Supervisor Agent" ;;
+            10) pattern="## Phase 10: Generation Agent" ;;
+            11) pattern="## Phase 11: Reflection Agent" ;;
+            12) pattern="## Phase 12: Ranking Agent" ;;
+            13) pattern="## Phase 13: Evolution Agent" ;;
+            14) pattern="## Phase 14: Proximity Agent" ;;
+            15) pattern="## Phase 15: Meta-Review Agent" ;;
+            16) pattern="## Phase 16: Natural Language Interface" ;;
+            17) pattern="## Phase 17: Integration and Polish" ;;
+            18) pattern="## Phase 18: Final Validation" ;;
         esac
         
         # Check if this phase has uncompleted tasks
         if grep -A30 "$pattern" IMPLEMENTATION_PLAN.md | grep -q "^\- \[ \]"; then
-            echo "$phase"
+            echo "$phase_num"
             return
         fi
     done
-    
+
     # If we get here, all phases are complete or no phases found
-    echo "17"  # Assume final phase if all complete
+    echo "18"  # Assume final phase if all complete
 }
 
 extract_current_task() {
     # Extract detailed task description for context scoring
     echo "🔍 Extracting current task details..." >&2
 
-    for phase in $(seq 1 17); do
-        pattern="## Phase $phase:"
+    # Check phases in the same order as find_current_phase
+    for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18; do
+        pattern="## Phase $phase_num:"
 
         # Find first unchecked task in this phase
         unchecked_task=$(grep -A50 "$pattern" IMPLEMENTATION_PLAN.md | grep -m1 "^\- \[ \]" | sed 's/^- \[ \] //')
 
         if [ ! -z "$unchecked_task" ]; then
-            echo "Phase $phase: $unchecked_task"
+            echo "Phase $phase_num: $unchecked_task"
             return 0
         fi
     done
