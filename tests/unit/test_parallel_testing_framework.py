@@ -13,19 +13,19 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
 
 from measure_test_performance import (
     PerformanceReport,
-    TestRunMetrics,
+    RunMetrics,
     calculate_speedups,
     generate_report,
     run_pytest,
 )
 
 
-class TestTestRunMetrics:
-    """Test TestRunMetrics dataclass."""
+class TestRunMetricsClass:
+    """Test RunMetrics dataclass."""
 
     def test_metrics_creation(self):
-        """Test creating TestRunMetrics instance."""
-        metrics = TestRunMetrics(
+        """Test creating RunMetrics instance."""
+        metrics = RunMetrics(
             configuration="parallel-4w",
             workers=4,
             total_tests=100,
@@ -54,7 +54,7 @@ class TestSpeedupCalculation:
     def test_calculate_speedups_with_baseline(self):
         """Test speedup calculation relative to sequential baseline."""
         runs = [
-            TestRunMetrics(
+            RunMetrics(
                 configuration="sequential",
                 workers=0,
                 total_tests=100,
@@ -65,7 +65,7 @@ class TestSpeedupCalculation:
                 tests_per_second=2.5,
                 speedup_factor=1.0,
             ),
-            TestRunMetrics(
+            RunMetrics(
                 configuration="parallel-2w",
                 workers=2,
                 total_tests=100,
@@ -76,7 +76,7 @@ class TestSpeedupCalculation:
                 tests_per_second=5.0,
                 speedup_factor=1.0,
             ),
-            TestRunMetrics(
+            RunMetrics(
                 configuration="parallel-4w",
                 workers=4,
                 total_tests=100,
@@ -103,7 +103,7 @@ class TestSpeedupCalculation:
     def test_calculate_speedups_without_baseline(self):
         """Test speedup calculation when no sequential baseline exists."""
         runs = [
-            TestRunMetrics(
+            RunMetrics(
                 configuration="parallel-2w",
                 workers=2,
                 total_tests=100,
@@ -128,7 +128,7 @@ class TestPerformanceReport:
     def test_generate_report(self, tmp_path):
         """Test generating and saving performance report."""
         runs = [
-            TestRunMetrics(
+            RunMetrics(
                 configuration="sequential",
                 workers=0,
                 total_tests=100,
@@ -139,7 +139,7 @@ class TestPerformanceReport:
                 tests_per_second=2.5,
                 speedup_factor=1.0,
             ),
-            TestRunMetrics(
+            RunMetrics(
                 configuration="parallel-4w",
                 workers=4,
                 total_tests=100,
@@ -282,7 +282,7 @@ class TestPerformanceScriptUsage:
     def test_performance_script_execution(self, mock_run_pytest, tmp_path):
         """Test that the performance script can execute successfully."""
         # Mock run_pytest to avoid actual test execution
-        mock_run_pytest.return_value = TestRunMetrics(
+        mock_run_pytest.return_value = RunMetrics(
             configuration="sequential",
             workers=0,
             total_tests=10,
@@ -340,7 +340,7 @@ class TestParallelTestingSafety:
 
     def test_tests_per_second_calculation(self):
         """Test that tests per second is calculated correctly."""
-        metrics = TestRunMetrics(
+        metrics = RunMetrics(
             configuration="test",
             workers=0,
             total_tests=100,

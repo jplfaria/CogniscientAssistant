@@ -22,7 +22,7 @@ from typing import List
 
 
 @dataclass
-class TestRunMetrics:
+class RunMetrics:
     """Metrics for a single test run."""
 
     configuration: str
@@ -42,12 +42,12 @@ class PerformanceReport:
 
     test_pattern: str
     timestamp: str
-    runs: List[TestRunMetrics]
+    runs: List[RunMetrics]
     best_configuration: str
     max_speedup: float
 
 
-def run_pytest(test_pattern: str, workers: int = 0) -> TestRunMetrics:
+def run_pytest(test_pattern: str, workers: int = 0) -> RunMetrics:
     """Run pytest with specified configuration and collect metrics.
 
     Args:
@@ -55,7 +55,7 @@ def run_pytest(test_pattern: str, workers: int = 0) -> TestRunMetrics:
         workers: Number of workers (0 = sequential)
 
     Returns:
-        TestRunMetrics with timing and result data
+        RunMetrics with timing and result data
     """
     config_name = "sequential" if workers == 0 else f"parallel-{workers}w"
     cmd = ["pytest", test_pattern, "-v", "--tb=no", "-q"]
@@ -104,7 +104,7 @@ def run_pytest(test_pattern: str, workers: int = 0) -> TestRunMetrics:
     print(f"Tests: {total_tests} ({passed} passed, {failed} failed, {skipped} skipped)")
     print(f"Rate: {tests_per_second:.2f} tests/sec")
 
-    return TestRunMetrics(
+    return RunMetrics(
         configuration=config_name,
         workers=workers,
         total_tests=total_tests,
@@ -117,7 +117,7 @@ def run_pytest(test_pattern: str, workers: int = 0) -> TestRunMetrics:
     )
 
 
-def calculate_speedups(runs: List[TestRunMetrics]) -> List[TestRunMetrics]:
+def calculate_speedups(runs: List[RunMetrics]) -> List[RunMetrics]:
     """Calculate speedup factors relative to sequential baseline.
 
     Args:
@@ -140,7 +140,7 @@ def calculate_speedups(runs: List[TestRunMetrics]) -> List[TestRunMetrics]:
 
 
 def generate_report(
-    test_pattern: str, runs: List[TestRunMetrics], output_file: Path
+    test_pattern: str, runs: List[RunMetrics], output_file: Path
 ) -> PerformanceReport:
     """Generate and save performance report.
 
@@ -242,7 +242,7 @@ def main() -> None:
     print(f"  Worker counts: {worker_counts}")
     print(f"  Runs per config: {args.runs}")
 
-    all_runs: List[TestRunMetrics] = []
+    all_runs: List[RunMetrics] = []
 
     # Run each configuration
     for workers in worker_counts:
