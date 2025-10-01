@@ -389,7 +389,7 @@ function PerformSafetyCheck(
 // Hypothesis Comparison Functions
 // ============================================================================
 
-// Compare two hypotheses for ranking
+// Compare two hypotheses for ranking (single-turn comparison)
 function CompareHypotheses(
   hypothesis1: Hypothesis @description("First hypothesis"),
   hypothesis2: Hypothesis @description("Second hypothesis"),
@@ -397,40 +397,164 @@ function CompareHypotheses(
   debate_context: string? @description("Context from ongoing debate if applicable")
 ) -> ComparisonResult {
   client ProductionClient
-  
+
   prompt #"
     {{ _.role("system") }}
     You are a scientific judge who fairly compares research hypotheses.
     You evaluate based on scientific merit, novelty, feasibility, evidence support, and specified criteria.
     You provide thorough comparisons with clear, unbiased reasoning.
-    
+
     {{ _.role("user") }}
     Please compare these two hypotheses:
-    
+
     Hypothesis 1 (ID: {{ hypothesis1.id }}):
     {{ hypothesis1.summary }}
     Novelty: {{ hypothesis1.novelty_claim }}
-    
+
     Hypothesis 2 (ID: {{ hypothesis2.id }}):
     {{ hypothesis2.summary }}
     Novelty: {{ hypothesis2.novelty_claim }}
-    
+
     Comparison Criteria:
     {{ comparison_criteria }}
-    
+
     {% if debate_context %}
     Debate Context:
     {{ debate_context }}
     {% endif %}
-    
+
     Compare these hypotheses and determine which is superior based on:
     1. Scientific merit and rigor
     2. Novelty and potential impact
     3. Feasibility and testability
     4. Evidence support
     5. The specified comparison criteria
-    
+
     Provide a fair, thorough comparison with clear reasoning.
+  "#
+}
+
+// Generate comparison reasoning through multi-turn scientific debate
+// Used for top-tier hypotheses (Elo > 1400) requiring deeper analysis
+function GenerateComparisonReasoning(
+  hypothesis1: Hypothesis @description("First hypothesis"),
+  hypothesis2: Hypothesis @description("Second hypothesis"),
+  comparison_criteria: string[] @description("Criteria for comparison"),
+  debate_round: int @description("Debate round number (1-4)"),
+  previous_arguments: string[] @description("Arguments from previous rounds")
+) -> ComparisonResult {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a scientific debater conducting a rigorous, multi-turn comparison of research hypotheses.
+    You engage in structured scientific argumentation with evidence-based claims.
+    You maintain objectivity and fairness while thoroughly examining differentiating factors.
+    Your analysis follows a structured debate format:
+    - Round 1: Opening statements highlighting key innovations
+    - Round 2: Cross-examination of feasibility and safety
+    - Round 3: Evidence presentation from literature and reasoning
+    - Round 4: Final arguments on clinical/scientific impact
+
+    {{ _.role("user") }}
+    Conduct Round {{ debate_round }} of a scientific debate comparing these hypotheses:
+
+    Hypothesis 1 (ID: {{ hypothesis1.id }}):
+    Summary: {{ hypothesis1.summary }}
+    Category: {{ hypothesis1.category }}
+    Full Description: {{ hypothesis1.full_description }}
+    Novelty Claim: {{ hypothesis1.novelty_claim }}
+
+    Key Assumptions:
+    {% for assumption in hypothesis1.assumptions %}
+    - {{ assumption }}
+    {% endfor %}
+
+    Experimental Protocol:
+    Objective: {{ hypothesis1.experimental_protocol.objective }}
+    Methodology: {{ hypothesis1.experimental_protocol.methodology }}
+    Timeline: {{ hypothesis1.experimental_protocol.timeline }}
+
+    Hypothesis 2 (ID: {{ hypothesis2.id }}):
+    Summary: {{ hypothesis2.summary }}
+    Category: {{ hypothesis2.category }}
+    Full Description: {{ hypothesis2.full_description }}
+    Novelty Claim: {{ hypothesis2.novelty_claim }}
+
+    Key Assumptions:
+    {% for assumption in hypothesis2.assumptions %}
+    - {{ assumption }}
+    {% endfor %}
+
+    Experimental Protocol:
+    Objective: {{ hypothesis2.experimental_protocol.objective }}
+    Methodology: {{ hypothesis2.experimental_protocol.methodology }}
+    Timeline: {{ hypothesis2.experimental_protocol.timeline }}
+
+    Comparison Criteria:
+    {% for criterion in comparison_criteria %}
+    - {{ criterion }}
+    {% endfor %}
+
+    {% if previous_arguments %}
+    Previous Debate Rounds:
+    {% for i in range(previous_arguments | length) %}
+    Round {{ i + 1 }}: {{ previous_arguments[i] }}
+    {% endfor %}
+    {% endif %}
+
+    Round {{ debate_round }} Focus:
+    {% if debate_round == 1 %}
+    Opening Statements:
+    - Present the key innovations and strengths of each hypothesis
+    - Highlight what makes each hypothesis scientifically significant
+    - Set the stage for detailed comparison
+    - Avoid premature judgment - establish both sides fairly
+    {% elif debate_round == 2 %}
+    Cross-Examination:
+    - Critically examine the feasibility of each approach
+    - Assess safety considerations and potential risks
+    - Challenge assumptions and identify weaknesses
+    - Question the practicality of experimental protocols
+    {% elif debate_round == 3 %}
+    Evidence Presentation:
+    - Present supporting evidence for each hypothesis
+    - Reference the reasoning and experimental protocols
+    - Compare the strength of assumptions
+    - Evaluate the scientific grounding
+    {% elif debate_round == 4 %}
+    Final Arguments:
+    - Synthesize all previous discussion points
+    - Evaluate overall scientific and practical impact
+    - Make definitive determination of the superior hypothesis
+    - Provide comprehensive reasoning for the decision
+    - Identify the decisive factors that determined the winner
+    {% endif %}
+
+    {% if debate_round == 4 %}
+    IMPORTANT: This is the final round. You MUST:
+    1. Determine a clear winner (hypothesis1 or hypothesis2)
+    2. Provide comprehensive reasoning that synthesizes all debate rounds
+    3. List the decisive factors that determined the winner
+    4. Provide balanced strengths for both hypotheses
+    {% endif %}
+
+    Evaluate based on:
+    1. Scientific merit and rigor
+    2. Novelty and potential impact
+    3. Feasibility and testability
+    4. Evidence support and assumptions validity
+    5. Safety and ethical considerations
+    6. The specified comparison criteria
+
+    Provide your Round {{ debate_round }} analysis in the ComparisonResult format.
+    {% if debate_round < 4 %}
+    Note: Do not make a final determination yet - focus on this round's objectives.
+    Set winner_id to the ID of whichever hypothesis currently appears stronger,
+    but keep confidence moderate (0.5-0.7) to reflect ongoing debate.
+    {% else %}
+    Make your final determination with high confidence (0.8-1.0).
+    {% endif %}
   "#
 }
 

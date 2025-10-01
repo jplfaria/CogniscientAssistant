@@ -120,23 +120,76 @@ class TestBAMLWrapper:
     
     @pytest.mark.asyncio
     async def test_compare_hypotheses(self, baml_wrapper, mock_hypothesis):
-        """Test hypothesis comparison."""
+        """Test hypothesis comparison (single-turn)."""
         mock_result = MagicMock(spec=ComparisonResult,
                                winner_id="hyp_001",
                                confidence=0.85,
                                reasoning="Better evidence")
         with patch.object(baml_wrapper._client, 'CompareHypotheses',
                          new_callable=AsyncMock, return_value=mock_result):
-            
+
             hypothesis2 = MagicMock(spec=Hypothesis, id="hyp_002")
             result = await baml_wrapper.compare_hypotheses(
                 hypothesis1=mock_hypothesis,
                 hypothesis2=hypothesis2,
                 comparison_criteria=["Evidence quality"]
             )
-            
+
             assert result.winner_id == "hyp_001"
             assert result.confidence == 0.85
+
+    @pytest.mark.asyncio
+    async def test_generate_comparison_reasoning(self, baml_wrapper, mock_hypothesis):
+        """Test multi-turn debate comparison reasoning."""
+        mock_result = MagicMock(spec=ComparisonResult,
+                               winner_id="hyp_001",
+                               confidence=0.6,
+                               reasoning="Round 1 opening statements")
+
+        async def mock_generate():
+            return mock_result
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            hypothesis2 = MagicMock(spec=Hypothesis, id="hyp_002")
+            result = await baml_wrapper.generate_comparison_reasoning(
+                hypothesis1=mock_hypothesis,
+                hypothesis2=hypothesis2,
+                comparison_criteria=["Scientific merit", "Feasibility"],
+                debate_round=1,
+                previous_arguments=[]
+            )
+
+            assert result.winner_id == "hyp_001"
+            assert result.confidence == 0.6
+            assert "Round 1" in result.reasoning
+
+    @pytest.mark.asyncio
+    async def test_generate_comparison_reasoning_final_round(self, baml_wrapper, mock_hypothesis):
+        """Test final round of multi-turn debate has higher confidence."""
+        mock_result = MagicMock(spec=ComparisonResult,
+                               winner_id="hyp_002",
+                               confidence=0.9,
+                               reasoning="Round 4 final determination",
+                               decisive_factors=["Safety profile", "Feasibility"])
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            hypothesis2 = MagicMock(spec=Hypothesis, id="hyp_002")
+            result = await baml_wrapper.generate_comparison_reasoning(
+                hypothesis1=mock_hypothesis,
+                hypothesis2=hypothesis2,
+                comparison_criteria=["Safety", "Impact"],
+                debate_round=4,
+                previous_arguments=["Round 1", "Round 2", "Round 3"]
+            )
+
+            assert result.winner_id == "hyp_002"
+            assert result.confidence >= 0.8  # Final round should have high confidence
+            assert "Round 4" in result.reasoning
+            assert len(result.decisive_factors) > 0
     
     @pytest.mark.asyncio
     async def test_enhance_hypothesis(self, baml_wrapper, mock_hypothesis):

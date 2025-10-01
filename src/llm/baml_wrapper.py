@@ -258,14 +258,14 @@ class BAMLWrapper:
         comparison_criteria: List[str],
         debate_context: Optional[str] = None,
     ) -> ComparisonResult:
-        """Compare two hypotheses for ranking.
-        
+        """Compare two hypotheses for ranking (single-turn).
+
         Args:
             hypothesis1: First hypothesis
             hypothesis2: Second hypothesis
             comparison_criteria: Criteria for comparison
             debate_context: Optional context from ongoing debate
-            
+
         Returns:
             Comparison result with winner and reasoning
         """
@@ -276,12 +276,67 @@ class BAMLWrapper:
                 comparison_criteria=comparison_criteria,
                 debate_context=debate_context,
             )
-            
+
             logger.info(f"Compared {hypothesis1.id} vs {hypothesis2.id}: winner={result.winner_id}")
             return result
-            
+
         except Exception as e:
             logger.error(f"Error comparing hypotheses: {e}")
+            raise
+
+    async def generate_comparison_reasoning(
+        self,
+        hypothesis1: Hypothesis,
+        hypothesis2: Hypothesis,
+        comparison_criteria: List[str],
+        debate_round: int,
+        previous_arguments: List[str],
+    ) -> ComparisonResult:
+        """Generate comparison reasoning through multi-turn debate.
+
+        Used for top-tier hypotheses (Elo > 1400) requiring deeper analysis.
+        Conducts structured scientific debates across 4 rounds:
+        - Round 1: Opening statements
+        - Round 2: Cross-examination
+        - Round 3: Evidence presentation
+        - Round 4: Final arguments
+
+        Args:
+            hypothesis1: First hypothesis
+            hypothesis2: Second hypothesis
+            comparison_criteria: Criteria for comparison
+            debate_round: Current debate round (1-4)
+            previous_arguments: Arguments from previous rounds
+
+        Returns:
+            Comparison result with debate reasoning
+        """
+        async def _generate():
+            """Inner function for BAML call."""
+            return await self._client.GenerateComparisonReasoning(
+                hypothesis1=hypothesis1,
+                hypothesis2=hypothesis2,
+                comparison_criteria=comparison_criteria,
+                debate_round=debate_round,
+                previous_arguments=previous_arguments,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _generate,
+                client_name="ProductionClient",
+                function_name="GenerateComparisonReasoning"
+            )
+
+            logger.info(
+                f"Generated comparison reasoning round {debate_round} for "
+                f"{hypothesis1.id} vs {hypothesis2.id}: winner={result.winner_id}"
+            )
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating comparison reasoning: {e}")
             raise
             
     async def enhance_hypothesis(

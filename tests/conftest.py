@@ -302,7 +302,30 @@ def pytest_configure(config):
     mock_b.GenerateCritique = AsyncMock(side_effect=generate_critique_side_effect)
     mock_b.PerformQuickReview = AsyncMock()
     mock_b.SimulateExperimentalMechanism = AsyncMock()
-    
+
+    # Phase 12: Ranking - Multi-turn debate comparison
+    def generate_comparison_reasoning_side_effect(*args, **kwargs):
+        """Mock for multi-turn debate comparison."""
+        hypothesis1 = kwargs.get('hypothesis1')
+        hypothesis2 = kwargs.get('hypothesis2')
+        debate_round = kwargs.get('debate_round', 1)
+
+        mock_result = MagicMock()
+        # Winner alternates or based on some logic
+        mock_result.winner_id = hypothesis1.id if debate_round % 2 == 0 else hypothesis2.id
+        mock_result.confidence = 0.6 if debate_round < 4 else 0.85
+        mock_result.reasoning = f"Round {debate_round} debate reasoning comparing the hypotheses"
+        mock_result.strengths_h1 = ["Strong experimental design", "Novel mechanism"]
+        mock_result.strengths_h2 = ["Better safety profile", "More feasible timeline"]
+        mock_result.decisive_factors = [
+            "Experimental feasibility",
+            "Safety considerations",
+            "Scientific impact"
+        ]
+        return mock_result
+
+    mock_b.GenerateComparisonReasoning = AsyncMock(side_effect=generate_comparison_reasoning_side_effect)
+
     # Phase 15: Meta-Review
     mock_b.GenerateAgentFeedback = AsyncMock()
     mock_b.FormatResearchOverview = AsyncMock()

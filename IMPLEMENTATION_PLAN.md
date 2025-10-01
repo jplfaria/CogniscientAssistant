@@ -434,19 +434,19 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Implement test_review_quality_metrics (may_fail)
 
 ### Real LLM Tests
-- [ ] Create tests/integration/test_phase11_reflection_real.py
-- [ ] Implement test_critique_quality with @pytest.mark.real_llm
-- [ ] Implement test_review_thoroughness with @pytest.mark.real_llm
-- [ ] Verify behavioral expectations with actual models
-- [ ] Keep token usage minimal (<100 per test)
+- [x] Create tests/integration/test_phase11_reflection_real.py
+- [x] Implement test_critique_quality with @pytest.mark.real_llm
+- [x] Implement test_review_thoroughness with @pytest.mark.real_llm
+- [x] Verify behavioral expectations with actual models
+- [x] Keep token usage minimal (<100 per test)
 
 ## Phase 12: Ranking Agent
 
 ### BAML Functions Required
-- [ ] Implement GenerateComparisonReasoning BAML function
-- [ ] Add wrapper methods in BAMLWrapper
-- [ ] Update test mocks in conftest.py
-- [ ] Write tests for BAML functions
+- [x] Implement GenerateComparisonReasoning BAML function
+- [x] Add wrapper methods in BAMLWrapper
+- [x] Update test mocks in conftest.py
+- [x] Write tests for BAML functions
 
 ### Agent Structure
 - [ ] Create RankingAgent class

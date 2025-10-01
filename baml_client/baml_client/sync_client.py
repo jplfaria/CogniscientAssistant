@@ -161,6 +161,20 @@ class BamlSyncClient:
                 "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
             })
             return typing.cast(types.ResearchPatterns, result.cast_to(types, types, stream_types, False, __runtime__))
+    def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> types.ComparisonResult:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.GenerateComparisonReasoning(hypothesis1=hypothesis1,hypothesis2=hypothesis2,comparison_criteria=comparison_criteria,debate_round=debate_round,previous_arguments=previous_arguments,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="GenerateComparisonReasoning", args={
+                "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"comparison_criteria": comparison_criteria,"debate_round": debate_round,"previous_arguments": previous_arguments,
+            })
+            return typing.cast(types.ComparisonResult, result.cast_to(types, types, stream_types, False, __runtime__))
     def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],
         baml_options: BamlCallOptions = {},
     ) -> types.Review:
@@ -300,6 +314,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.ResearchPatterns, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.ComparisonResult, types.ComparisonResult]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="GenerateComparisonReasoning", args={
+            "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"comparison_criteria": comparison_criteria,"debate_round": debate_round,"previous_arguments": previous_arguments,
+        })
+        return baml_py.BamlSyncStream[stream_types.ComparisonResult, types.ComparisonResult](
+          result,
+          lambda x: typing.cast(stream_types.ComparisonResult, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.ComparisonResult, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlSyncStream[stream_types.Review, types.Review]:
@@ -403,6 +429,13 @@ class BamlHttpRequestClient:
             "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
         }, mode="request")
         return result
+    def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateComparisonReasoning", args={
+            "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"comparison_criteria": comparison_criteria,"debate_round": debate_round,"previous_arguments": previous_arguments,
+        }, mode="request")
+        return result
     def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -479,6 +512,13 @@ class BamlHttpStreamRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="ExtractResearchPatterns", args={
             "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
+        }, mode="stream")
+        return result
+    def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateComparisonReasoning", args={
+            "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"comparison_criteria": comparison_criteria,"debate_round": debate_round,"previous_arguments": previous_arguments,
         }, mode="stream")
         return result
     def GenerateCritique(self, hypothesis: types.Hypothesis,critique_type: types.ReviewType,evaluation_criteria: typing.List[str],

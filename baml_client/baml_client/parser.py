@@ -54,6 +54,12 @@ class LlmResponseParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="ExtractResearchPatterns", llm_response=llm_response, mode="request")
         return typing.cast(types.ResearchPatterns, result)
 
+    def GenerateComparisonReasoning(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.ComparisonResult:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateComparisonReasoning", llm_response=llm_response, mode="request")
+        return typing.cast(types.ComparisonResult, result)
+
     def GenerateCritique(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> types.Review:
@@ -121,6 +127,12 @@ class LlmStreamParser:
     ) -> stream_types.ResearchPatterns:
         result = self.__options.merge_options(baml_options).parse_response(function_name="ExtractResearchPatterns", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.ResearchPatterns, result)
+
+    def GenerateComparisonReasoning(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.ComparisonResult:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateComparisonReasoning", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.ComparisonResult, result)
 
     def GenerateCritique(
         self, llm_response: str, baml_options: BamlCallOptions = {},
