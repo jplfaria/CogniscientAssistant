@@ -233,7 +233,8 @@
     ],
     "real_llm_tests": [
       "test_comparison_reasoning",
-      "test_ranking_consistency"
+      "test_ranking_consistency",
+      "test_multi_turn_debate_quality"
     ],
     "must_use_baml": [
       "compare_hypotheses",

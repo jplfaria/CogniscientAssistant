@@ -449,29 +449,29 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests for BAML functions
 
 ### Agent Structure
-- [ ] Create RankingAgent class
-- [ ] Implement Elo rating system
-- [ ] Write tests for Elo calculations
+- [x] Create RankingAgent class
+- [x] Implement Elo rating system
+- [x] Write tests for Elo calculations
 
 ### Tournament System
-- [ ] Implement pairwise comparison (uses CompareHypotheses + GenerateComparisonReasoning)
-- [ ] Write tests for comparisons
-- [ ] Add multi-turn debates (uses GenerateComparisonReasoning)
-- [ ] Write tests for debates
-- [ ] Implement convergence detection
-- [ ] Write tests for convergence
+- [x] Implement pairwise comparison (uses CompareHypotheses + GenerateComparisonReasoning)
+- [x] Write tests for comparisons
+- [x] Add multi-turn debates (uses GenerateComparisonReasoning)
+- [x] Write tests for debates
+- [x] Implement convergence detection
+- [x] Write tests for convergence
 
 ### Phase 12 Integration Tests
-- [ ] Create tests/integration/test_phase12_ranking_agent.py
-- [ ] Implement test_ranking_agent_initialization
-- [ ] Implement test_elo_rating_calculations
-- [ ] Implement test_pairwise_comparison
-- [ ] Implement test_multi_turn_debates
-- [ ] Implement test_convergence_detection
-- [ ] Implement test_tournament_fairness
-- [ ] Implement test_ranking_stability
-- [ ] Implement test_large_scale_tournament (may_fail)
-- [ ] Implement test_ranking_performance (may_fail)
+- [x] Create tests/integration/test_phase12_ranking_agent.py
+- [x] Implement test_ranking_agent_initialization
+- [x] Implement test_elo_rating_calculations
+- [x] Implement test_pairwise_comparison
+- [x] Implement test_multi_turn_debates
+- [x] Implement test_convergence_detection
+- [x] Implement test_tournament_fairness
+- [x] Implement test_ranking_stability
+- [x] Implement test_large_scale_tournament (xpass - actually works)
+- [x] Implement test_ranking_performance (xpass - actually works)
 
 ### Real LLM Tests
 - [ ] Create tests/integration/test_phase12_ranking_real.py
