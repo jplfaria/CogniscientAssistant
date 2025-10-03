@@ -104,12 +104,15 @@
       "test_baml_streaming_support"
     ],
     "real_llm_tests": [
+      "test_baml_with_real_models",
+      "test_o3_reasoning_in_baml",
       "test_baml_role_formatting_all_models",
       "test_baml_structured_output_parsing",
       "test_baml_function_chaining",
-      "test_baml_error_recovery_with_real_llm"
+      "test_baml_error_recovery_with_real_llm",
+      "test_model_specific_parameters"
     ],
-    "description": "BAML infrastructure must be properly configured with correct role formatting and enhanced error handling"
+    "description": "BAML infrastructure with enhanced error handling (retry, circuit breakers, fallback), role formatting for Claude/Gemini compatibility, model-specific parameter handling, and production reliability features"
   },
   "phase_7_5": {
     "name": "Development Workflow Optimization",
