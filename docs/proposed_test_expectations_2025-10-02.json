@@ -1,0 +1,209 @@
+{
+  "_metadata": {
+    "version": "2.0",
+    "date": "2025-10-02",
+    "changes": "Updated based on Phase 2 comprehensive review - aligned with Phase 7 enhancements, added Phases 13-15 real LLM tests"
+  },
+  "phase_7": {
+    "name": "BAML Infrastructure Setup",
+    "must_pass": [
+      "test_baml_schema_compilation",
+      "test_baml_client_connectivity",
+      "test_baml_mock_responses",
+      "test_enhanced_error_handling",
+      "test_baml_logging_configuration",
+      "test_retry_mechanisms",
+      "test_fallback_client_selection",
+      "test_circuit_breaker_integration"
+    ],
+    "may_fail": [
+      "test_baml_streaming_support"
+    ],
+    "real_llm_tests": [
+      "test_baml_with_real_models",
+      "test_o3_reasoning_in_baml",
+      "test_baml_role_formatting_all_models",
+      "test_baml_structured_output_parsing",
+      "test_baml_function_chaining",
+      "test_baml_error_recovery_with_real_llm",
+      "test_model_specific_parameters"
+    ],
+    "description": "BAML infrastructure with enhanced error handling (retry, circuit breakers, fallback), role formatting for Claude/Gemini compatibility, and production reliability features. Phase 7 enhancements include BAMLErrorHandler, logging infrastructure, circuit breaker pattern, and model-specific parameter handling."
+  },
+  "phase_9": {
+    "name": "Supervisor Agent",
+    "must_pass": [
+      "test_full_task_lifecycle",
+      "test_supervisor_task_creation",
+      "test_supervisor_orchestration"
+    ],
+    "may_fail": [
+      "test_full_research_cycle"
+    ],
+    "real_llm_tests": [
+      "test_task_decomposition_quality",
+      "test_o3_reasoning_visibility"
+    ],
+    "nice_to_have_real_llm_tests": [
+      "test_agent_weight_adaptation_real",
+      "test_termination_detection_reasoning"
+    ],
+    "description": "Supervisor must create and intelligently manage tasks. Real LLM tests validate o3 reasoning for task decomposition and orchestration decision-making."
+  },
+  "phase_10": {
+    "name": "Generation Agent",
+    "must_pass": [
+      "test_full_task_lifecycle",
+      "test_supervisor_orchestration",
+      "test_hypothesis_generation"
+    ],
+    "may_fail": [
+      "test_hypothesis_reflection",
+      "test_ranking_tournament"
+    ],
+    "real_llm_tests": [
+      "test_hypothesis_creativity",
+      "test_hypothesis_scientific_validity",
+      "test_generation_adaptation_to_constraints"
+    ],
+    "nice_to_have_real_llm_tests": [
+      "test_debate_synthesis_quality",
+      "test_literature_gap_identification",
+      "test_iterative_assumptions_decomposition"
+    ],
+    "must_use_baml": [
+      "generate_from_literature",
+      "generate_from_debate",
+      "generate_from_assumptions",
+      "generate_from_feedback"
+    ],
+    "description": "Hypothesis generation must function with all four generation strategies. Real LLM tests validate creativity with o3, scientific validity with Claude, and constraint adaptation."
+  },
+  "phase_11": {
+    "name": "Reflection Agent",
+    "must_pass": [
+      "test_hypothesis_generation",
+      "test_hypothesis_reflection",
+      "test_review_types"
+    ],
+    "may_fail": [
+      "test_ranking_tournament"
+    ],
+    "real_llm_tests": [
+      "test_critique_quality",
+      "test_review_thoroughness",
+      "test_review_scientific_reasoning"
+    ],
+    "nice_to_have_real_llm_tests": [
+      "test_tournament_review_adaptation",
+      "test_observation_explanatory_power_depth",
+      "test_deep_verification_criticality_assessment"
+    ],
+    "must_use_baml": [
+      "generate_review",
+      "generate_critique"
+    ],
+    "description": "Review system must work correctly with six review types. Real LLM tests validate critique quality, review type differentiation, and scientific reasoning depth."
+  },
+  "phase_12": {
+    "name": "Ranking Agent",
+    "must_pass": [
+      "test_hypothesis_generation",
+      "test_hypothesis_reflection",
+      "test_ranking_tournament",
+      "test_elo_calculations"
+    ],
+    "may_fail": [
+      "test_evolution_enhancement"
+    ],
+    "real_llm_tests": [
+      "test_comparison_reasoning",
+      "test_ranking_consistency",
+      "test_multi_turn_debate_quality"
+    ],
+    "nice_to_have_real_llm_tests": [
+      "test_bias_mitigation_effectiveness",
+      "test_proximity_aware_match_priority",
+      "test_tournament_convergence_detection"
+    ],
+    "must_use_baml": [
+      "compare_hypotheses",
+      "generate_comparison_reasoning"
+    ],
+    "description": "Tournament ranking system must work with Elo ratings and multi-turn debates. Real LLM tests validate comparison reasoning quality, ranking consistency, and debate sophistication."
+  },
+  "phase_13": {
+    "name": "Evolution Agent",
+    "must_pass": [
+      "test_hypothesis_generation",
+      "test_ranking_tournament",
+      "test_evolution_enhancement",
+      "test_evolution_strategies"
+    ],
+    "may_fail": [
+      "test_proximity_clustering"
+    ],
+    "real_llm_tests": [
+      "test_enhancement_literature_integration",
+      "test_combination_coherence",
+      "test_simplification_core_preservation",
+      "test_out_of_box_analogical_reasoning"
+    ],
+    "nice_to_have_real_llm_tests": [
+      "test_evolution_tournament_performance"
+    ],
+    "must_use_baml": [
+      "evolve_hypothesis",
+      "crossover_hypotheses",
+      "mutate_hypothesis"
+    ],
+    "description": "Hypothesis evolution must function with all four strategies. CRITICAL: All 4 real LLM tests are MUST-HAVE to validate creative evolution behaviors (weakness identification, synthesis coherence, essence extraction, cross-domain analogies) that cannot be mocked."
+  },
+  "phase_14": {
+    "name": "Proximity Agent",
+    "must_pass": [
+      "test_hypothesis_generation",
+      "test_similarity_calculations",
+      "test_proximity_clustering"
+    ],
+    "may_fail": [
+      "test_meta_review"
+    ],
+    "real_llm_tests": [],
+    "nice_to_have_real_llm_tests": [
+      "test_semantic_similarity_quality",
+      "test_cluster_theme_identification",
+      "test_outlier_detection_reasoning"
+    ],
+    "must_use_baml": [],
+    "implementation_note": "Proximity Agent may use embedding-based similarity (vector space) instead of LLM reasoning. Real LLM tests are NICE-TO-HAVE only if agent uses LLM for similarity assessment. Consider implementing with sentence-transformers or similar embedding models for efficiency.",
+    "description": "Similarity and clustering must work. NOTE: This agent is more computational than creative - consider embedding-based approach instead of LLM calls for efficiency."
+  },
+  "phase_15": {
+    "name": "Meta-Review Agent",
+    "must_pass": [
+      "test_full_research_cycle",
+      "test_meta_review_synthesis",
+      "test_pattern_extraction"
+    ],
+    "may_fail": [
+      "test_cli_integration"
+    ],
+    "real_llm_tests": [
+      "test_pattern_synthesis_quality",
+      "test_agent_specific_feedback_quality",
+      "test_research_overview_coherence"
+    ],
+    "nice_to_have_real_llm_tests": [
+      "test_nih_specific_aims_format",
+      "test_research_contact_identification",
+      "test_feedback_actionability"
+    ],
+    "must_use_baml": [
+      "synthesize_findings",
+      "extract_patterns",
+      "generate_insights"
+    ],
+    "description": "Meta-review synthesis must function to enable self-improvement. CRITICAL: All 3 real LLM tests are MUST-HAVE to validate pattern synthesis, agent-specific feedback, and research overview coherence - these are key to system's continuous improvement capability."
+  }
+}

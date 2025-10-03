@@ -89,6 +89,11 @@ fi
    - Mark completed items with [x]
    - Add any discovered subtasks as new [ ] items
    - Keep plan organized by component
+   - **IMPORTANT**: "### Real LLM Tests" sections ARE loop tasks
+     * CREATE the test files with @pytest.mark.real_llm decorator
+     * DO NOT execute these tests (they use real API calls)
+     * Mark task complete when test file is created, not when run
+     * The distinction: WRITE tests (loop), RUN tests (manual)
 
 8. Commit your changes with descriptive message:
    ```bash

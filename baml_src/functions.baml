@@ -135,7 +135,7 @@ function GenerateReview(
     You are an expert scientific reviewer specialized in evaluating research hypotheses.
     You provide thorough, quantitative evaluations with detailed feedback and specific improvement suggestions.
     You assess hypotheses based on correctness, quality, novelty, safety, and feasibility.
-    You always provide structured Review objects with all required fields.
+    You ALWAYS provide complete Review objects with all required fields populated.
 
     {{ _.role("user") }}
     Please perform a {{ review_type }} review of the following hypothesis:
@@ -167,6 +167,28 @@ function GenerateReview(
     {% if tournament_context %}
     Tournament Context: {{ tournament_context }}
     {% endif %}
+
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    TOP-LEVEL REQUIRED FIELDS:
+    - id: Unique identifier (e.g., "rev_12345")
+    - hypothesis_id: "{{ hypothesis.id }}"
+    - reviewer_agent_id: Your agent ID (e.g., "reflection_agent")
+    - review_type: "{{ review_type }}"
+    - decision: One of: accept, reject, or revise
+    - narrative_feedback: Detailed review feedback (100+ characters)
+    - key_strengths: List 2-5 major strengths identified
+    - key_weaknesses: List 2-5 major weaknesses identified
+    - improvement_suggestions: List 2-5 specific actionable recommendations
+    - confidence_level: One of: high, medium, or low
+    - created_at: Current timestamp in ISO format (e.g., "2024-10-02T10:30:00Z")
+
+    ReviewScores REQUIRED FIELDS (nested in "scores" object):
+    - correctness: Float 0.0-1.0 for scientific accuracy and validity
+    - quality: Float 0.0-1.0 for rigor, completeness, and clarity
+    - novelty: Float 0.0-1.0 for genuine advancement beyond existing work
+    - safety: Float 0.0-1.0 for ethical considerations and risk assessment
+    - feasibility: Float 0.0-1.0 for practical viability and testability
 
     Review Type Guidance:
     {% if review_type == "initial" %}
@@ -209,7 +231,30 @@ function GenerateReview(
 
     7. Confidence level: Your confidence in this assessment (high, medium, or low)
 
-    Respond in valid JSON format matching the Review schema.
+    IMPORTANT: Return the Review object DIRECTLY - do NOT wrap it in {"review": ...} or any other container.
+    The JSON should start with the Review fields at the root level:
+    {
+      "id": "...",
+      "hypothesis_id": "{{ hypothesis.id }}",
+      "reviewer_agent_id": "...",
+      "review_type": "{{ review_type }}",
+      "decision": "...",
+      "scores": {
+        "correctness": 0.X,
+        "quality": 0.X,
+        "novelty": 0.X,
+        "safety": 0.X,
+        "feasibility": 0.X
+      },
+      "narrative_feedback": "...",
+      "key_strengths": [...],
+      "key_weaknesses": [...],
+      "improvement_suggestions": [...],
+      "confidence_level": "...",
+      "created_at": "..."
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
   "#
 }
 
@@ -227,10 +272,12 @@ function EvaluateHypothesis(
     You are an expert scientific reviewer specialized in {{ review_type }} reviews.
     You provide thorough, quantitative evaluations with detailed feedback and specific improvement suggestions.
     You assess hypotheses based on correctness, quality, novelty, safety, and feasibility.
+    You ALWAYS provide complete Review objects with all required fields populated.
 
     {{ _.role("user") }}
     Please evaluate the following hypothesis:
 
+    Hypothesis ID: {{ hypothesis.id }}
     Summary: {{ hypothesis.summary }}
     Full Description: {{ hypothesis.full_description }}
     Novelty Claim: {{ hypothesis.novelty_claim }}
@@ -252,12 +299,52 @@ function EvaluateHypothesis(
     {{ context }}
     {% endif %}
 
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    TOP-LEVEL REQUIRED FIELDS:
+    - id: Unique identifier (e.g., "rev_12345")
+    - hypothesis_id: "{{ hypothesis.id }}"
+    - reviewer_agent_id: Your agent ID (e.g., "reflection_agent")
+    - review_type: "{{ review_type }}"
+    - decision: One of: accept, reject, or revise
+    - narrative_feedback: Detailed review feedback (100+ characters)
+    - key_strengths: List 2-5 major strengths identified
+    - key_weaknesses: List 2-5 major weaknesses identified
+    - improvement_suggestions: List 2-5 specific actionable recommendations
+    - confidence_level: One of: high, medium, or low
+    - created_at: Current timestamp in ISO format (e.g., "2024-10-02T10:30:00Z")
+
+    ReviewScores REQUIRED FIELDS:
+    - correctness: Float 0.0-1.0 for scientific accuracy
+    - quality: Float 0.0-1.0 for rigor and completeness
+    - novelty: Float 0.0-1.0 for genuine advancement
+    - safety: Float 0.0-1.0 for ethical considerations
+    - feasibility: Float 0.0-1.0 for practical viability
+
+    {% if review_type == "deep_verification" %}
+    OPTIONAL BUT RECOMMENDED:
+    - assumption_decomposition: Array of AssumptionDecomposition objects, each with:
+      - assumption: The assumption being evaluated
+      - validity: One of: valid, questionable, or invalid
+      - evidence: Evidence supporting the assessment
+      - criticality: One of: fundamental or peripheral
+    {% endif %}
+
+    {% if review_type == "simulation" %}
+    OPTIONAL BUT RECOMMENDED:
+    - simulation_results: SimulationResults object with:
+      - mechanism_steps: Ordered list of steps in the mechanism
+      - failure_points: Array of FailurePoint objects (step, probability, impact)
+      - predicted_outcomes: Expected experimental results
+    {% endif %}
+
     Perform a thorough {{ review_type }} review, providing:
     1. Quantitative scores (0-1) for correctness, quality, novelty, safety, and feasibility
-    2. Detailed narrative feedback
-    3. Key strengths and weaknesses
-    4. Specific improvement suggestions
-    5. Your confidence level in this assessment
+    2. Detailed narrative feedback (comprehensive assessment)
+    3. Key strengths (list 2-5 major positive aspects)
+    4. Key weaknesses (list 2-5 major concerns)
+    5. Specific improvement suggestions (list 2-5 actionable recommendations)
+    6. Your confidence level in this assessment (high, medium, or low)
 
     {% if review_type == "deep_verification" %}
     Additionally, decompose and evaluate each assumption for validity and criticality.
@@ -266,6 +353,18 @@ function EvaluateHypothesis(
     {% if review_type == "simulation" %}
     Additionally, simulate the experimental mechanism step-by-step and identify potential failure points.
     {% endif %}
+
+    IMPORTANT: Return the Review object DIRECTLY - do NOT wrap it in {"review": ...} or any other container.
+    The JSON should start with the Review fields at the root level:
+    {
+      "id": "...",
+      "hypothesis_id": "{{ hypothesis.id }}",
+      "reviewer_agent_id": "...",
+      "review_type": "{{ review_type }}",
+      ...
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
   "#
 }
 
@@ -283,6 +382,7 @@ function GenerateCritique(
     You excel at decomposing hypotheses into their constituent assumptions and simulating experimental mechanisms.
     You identify potential failure points and evaluate the validity of underlying reasoning.
     You provide comprehensive critiques that help improve hypothesis quality through deep analysis.
+    You ALWAYS provide complete Review objects with all required fields populated.
 
     {{ _.role("user") }}
     Please perform a {{ critique_type }} critique of the following hypothesis:
@@ -311,43 +411,63 @@ function GenerateCritique(
     - {{ criterion }}
     {% endfor %}
 
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    TOP-LEVEL REQUIRED FIELDS:
+    - id: Unique identifier (e.g., "rev_12345")
+    - hypothesis_id: "{{ hypothesis.id }}"
+    - reviewer_agent_id: Your agent ID (e.g., "reflection_agent_critique")
+    - review_type: "{{ critique_type }}"
+    - decision: One of: accept, reject, or revise
+    - narrative_feedback: Detailed critique feedback (200+ characters with specific concerns)
+    - key_strengths: List 2-5 major positive aspects identified
+    - key_weaknesses: List 2-5 critical issues found
+    - improvement_suggestions: List 2-5 specific actionable recommendations
+    - confidence_level: One of: high, medium, or low
+    - created_at: Current timestamp in ISO format (e.g., "2024-10-02T10:30:00Z")
+
+    ReviewScores REQUIRED FIELDS (nested in "scores" object):
+    - correctness: Float 0.0-1.0 for scientific accuracy and logical validity
+    - quality: Float 0.0-1.0 for rigor, completeness, and clarity
+    - novelty: Float 0.0-1.0 for genuine advancement beyond existing work
+    - safety: Float 0.0-1.0 for ethical considerations and risk assessment
+    - feasibility: Float 0.0-1.0 for practical viability and testability
+
     {% if critique_type == "deep_verification" %}
+    REQUIRED FOR DEEP VERIFICATION:
+    - assumption_decomposition: Array of AssumptionDecomposition objects, each with:
+      - assumption: The specific assumption being evaluated
+      - validity: One of: "valid", "questionable", or "invalid"
+      - evidence: Evidence supporting or refuting the assessment
+      - criticality: One of: "fundamental" or "peripheral"
+
     Perform a DEEP VERIFICATION critique:
 
     1. Decompose the hypothesis into its constituent assumptions
     2. For each assumption, create sub-assumptions that must be true
-    3. Evaluate each assumption for:
-       - Validity: Is it valid, questionable, or invalid?
-       - Evidence: What supports or refutes this assumption?
-       - Criticality: Is it fundamental (core to hypothesis) or peripheral (nice to have)?
-
+    3. Evaluate each assumption for validity, evidence, and criticality
     4. Identify which assumptions are well-supported vs. need more evidence
     5. Determine if any invalid assumptions are fatal to the hypothesis
     6. Provide probing questions that expose logical flaws
 
-    Return a Review with the assumption_decomposition field populated with:
-    - Each assumption evaluated
-    - Validity assessment (valid/questionable/invalid)
-    - Supporting or refuting evidence
-    - Criticality (fundamental/peripheral)
-
     {% elif critique_type == "simulation" %}
+    REQUIRED FOR SIMULATION:
+    - simulation_results: SimulationResults object with:
+      - mechanism_steps: Ordered list of steps in the proposed mechanism
+      - failure_points: Array of FailurePoint objects, each with:
+        - step: Description of the step in the mechanism
+        - probability: Float 0.0-1.0 probability of failure at this step
+        - impact: Description of impact if failure occurs
+      - predicted_outcomes: Array of expected experimental results
+
     Perform a SIMULATION critique:
 
     1. Simulate the proposed mechanism or experimental protocol step-by-step
-    2. For each step in the causal chain, identify:
-       - What must happen for this step to succeed
-       - Probability of failure (0-1 scale)
-       - Impact if this step fails
-
-    3. Predict experimental outcomes based on the hypothesis
-    4. Flag practical implementation challenges
-    5. Identify dependencies between steps
-
-    Return a Review with the simulation_results field populated with:
-    - mechanism_steps: Ordered list of steps in the mechanism
-    - failure_points: List of steps with failure probability and impact
-    - predicted_outcomes: Expected experimental results
+    2. For each step in the causal chain, identify what must happen for success
+    3. Assess probability of failure (0-1 scale) and impact if failure occurs
+    4. Predict experimental outcomes based on the hypothesis
+    5. Flag practical implementation challenges
+    6. Identify dependencies between steps
     {% endif %}
 
     Provide a comprehensive critique including:
@@ -360,7 +480,7 @@ function GenerateCritique(
 
     2. Review decision: accept, reject, or revise
 
-    3. Narrative feedback: Detailed critique with specific concerns
+    3. Narrative feedback: Detailed critique with specific concerns (200+ characters)
 
     4. Key strengths: Positive aspects identified (list 2-5 items)
 
@@ -371,12 +491,40 @@ function GenerateCritique(
     7. Confidence level: Your confidence in this critique (high, medium, or low)
 
     {% if critique_type == "deep_verification" %}
-    8. Assumption decomposition: Complete analysis of each assumption
+    8. Assumption decomposition: Complete analysis of each assumption with validity, evidence, and criticality
     {% elif critique_type == "simulation" %}
-    8. Simulation results: Step-by-step mechanism analysis with failure points
+    8. Simulation results: Step-by-step mechanism analysis with failure points and predicted outcomes
     {% endif %}
 
-    Respond in valid JSON format matching the Review schema with all required fields populated.
+    IMPORTANT: Return the Review object DIRECTLY - do NOT wrap it in {"review": ...} or any other container.
+    The JSON should start with the Review fields at the root level:
+    {
+      "id": "...",
+      "hypothesis_id": "{{ hypothesis.id }}",
+      "reviewer_agent_id": "...",
+      "review_type": "{{ critique_type }}",
+      "decision": "...",
+      "scores": {
+        "correctness": 0.X,
+        "quality": 0.X,
+        "novelty": 0.X,
+        "safety": 0.X,
+        "feasibility": 0.X
+      },
+      "narrative_feedback": "...",
+      "key_strengths": [...],
+      "key_weaknesses": [...],
+      "improvement_suggestions": [...],
+      "confidence_level": "...",
+      {% if critique_type == "deep_verification" %}
+      "assumption_decomposition": [...],
+      {% elif critique_type == "simulation" %}
+      "simulation_results": {...},
+      {% endif %}
+      "created_at": "..."
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
   "#
 }
 

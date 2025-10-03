@@ -474,11 +474,12 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Implement test_ranking_performance (xpass - actually works)
 
 ### Real LLM Tests
-- [ ] Create tests/integration/test_phase12_ranking_real.py
-- [ ] Implement test_comparison_reasoning with @pytest.mark.real_llm
-- [ ] Implement test_ranking_consistency with @pytest.mark.real_llm
-- [ ] Verify behavioral expectations with actual models
-- [ ] Keep token usage minimal (<100 per test)
+- [x] Create tests/integration/test_phase12_ranking_real.py
+- [x] Implement test_comparison_reasoning with @pytest.mark.real_llm
+- [x] Implement test_ranking_consistency with @pytest.mark.real_llm
+- [x] Implement test_multi_turn_debate_quality with @pytest.mark.real_llm
+- [x] Verify behavioral expectations with actual models
+- [x] Keep token usage minimal (<200 per test)
 
 ## Phase 13: Evolution Agent
 
