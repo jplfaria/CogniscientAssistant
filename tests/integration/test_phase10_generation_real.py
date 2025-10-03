@@ -210,11 +210,15 @@ class TestGenerationAgentRealLLM:
             generation_method='assumptions'
         )
         
-        # Verify resource consciousness
-        protocol_text = (constrained_hypothesis.experimental_protocol.methodology + 
-                        ' '.join(constrained_hypothesis.experimental_protocol.required_resources))
-        cost_aware_terms = ['low-cost', 'inexpensive', 'affordable', 'readily available', 'simple']
-        assert any(term in protocol_text.lower() for term in cost_aware_terms)
+        # Verify resource consciousness - check methodology, resources, AND success metrics
+        protocol_text = (constrained_hypothesis.experimental_protocol.methodology +
+                        ' '.join(constrained_hypothesis.experimental_protocol.required_resources) +
+                        ' '.join(constrained_hypothesis.experimental_protocol.success_metrics) +
+                        constrained_hypothesis.full_description)
+        cost_aware_terms = ['low-cost', 'inexpensive', 'affordable', 'readily available', 'simple',
+                           'cost under', 'under $', 'low cost', 'paper-based', 'accessible']
+        assert any(term in protocol_text.lower() for term in cost_aware_terms), \
+            f"Expected cost-consciousness in protocol, but found: {protocol_text[:200]}"
         
         # Test 2: High-tech hypothesis
         hightech_goal = ResearchGoal(

@@ -741,31 +741,11 @@ class GenerationAgent:
         # Get existing hypotheses
         existing = await self.context_memory.get('hypotheses') or []
         
-        # Convert hypothesis to serializable dict
-        hypothesis_dict = {
-            'id': str(hypothesis.id),
-            'summary': hypothesis.summary,
-            'full_description': hypothesis.full_description,
-            'category': hypothesis.category.value,
-            'assumptions': hypothesis.assumptions,
-            'novelty_claim': hypothesis.novelty_claim,
-            'supporting_evidence': hypothesis.supporting_evidence,
-            'generation_method': hypothesis.generation_method,
-            'confidence_score': hypothesis.confidence_score,
-            'experimental_protocol': {
-                'objective': hypothesis.experimental_protocol.objective,
-                'methodology': hypothesis.experimental_protocol.methodology,
-                'success_metrics': hypothesis.experimental_protocol.success_metrics,
-                'required_resources': hypothesis.experimental_protocol.required_resources,
-                'timeline': hypothesis.experimental_protocol.timeline,
-                'potential_challenges': hypothesis.experimental_protocol.potential_challenges,
-                'safety_considerations': hypothesis.experimental_protocol.safety_considerations
-            },
-            'created_at': hypothesis.created_at.isoformat(),
-            'elo_rating': hypothesis.elo_rating,
-            'review_count': hypothesis.review_count,
-            'evolution_count': hypothesis.evolution_count
-        }
+        # Convert hypothesis to serializable dict using Pydantic's built-in serialization
+        hypothesis_dict = hypothesis.model_dump(mode='json')
+        # Ensure ID and created_at are strings
+        hypothesis_dict['id'] = str(hypothesis.id)
+        hypothesis_dict['created_at'] = hypothesis.created_at.isoformat()
         
         existing.append(hypothesis_dict)
         
