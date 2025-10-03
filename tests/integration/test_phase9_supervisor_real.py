@@ -19,7 +19,7 @@ from src.llm.provider_registry import ProviderRegistry
 async def test_task_decomposition_quality():
     """Verify Supervisor decomposes tasks intelligently."""
     # Initialize components
-    task_queue = TaskQueue(QueueConfig(capacity=100))
+    task_queue = TaskQueue(QueueConfig(max_queue_size=100))
     memory = ContextMemory()
     
     # Use real Argo provider
@@ -87,7 +87,7 @@ async def test_task_decomposition_quality():
 async def test_o3_reasoning_visibility():
     """Test that o3 model shows clear reasoning steps in Supervisor decisions."""
     # Initialize components
-    task_queue = TaskQueue(QueueConfig(capacity=100))
+    task_queue = TaskQueue(QueueConfig(max_queue_size=100))
     memory = ContextMemory()
     
     # Use real Argo provider
