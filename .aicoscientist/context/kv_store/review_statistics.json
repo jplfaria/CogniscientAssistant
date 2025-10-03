@@ -1,4 +1,8 @@
 {
-  "total_reviews": 1,
-  "initial_count": 1
+  "total_reviews": 23,
+  "initial_count": 6,
+  "deep_verification_count": 7,
+  "simulation_count": 5,
+  "observation_count": 4,
+  "full_count": 1
 }
