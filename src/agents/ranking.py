@@ -256,6 +256,52 @@ class RankingAgent:
 
         return winner_new_elo, loser_new_elo
 
+    def _convert_to_baml_hypothesis(self, hypothesis: Hypothesis):
+        """Convert our Hypothesis model to BAML Hypothesis format."""
+        from baml_client.baml_client.types import Hypothesis as BAMLHypothesis, ExperimentalProtocol, Citation
+
+        # Convert experimental protocol
+        protocol = ExperimentalProtocol(
+            objective=hypothesis.experimental_protocol.objective,
+            methodology=hypothesis.experimental_protocol.methodology,
+            required_resources=hypothesis.experimental_protocol.required_resources,
+            timeline=hypothesis.experimental_protocol.timeline,
+            success_metrics=hypothesis.experimental_protocol.success_metrics,
+            potential_challenges=hypothesis.experimental_protocol.potential_challenges,
+            safety_considerations=hypothesis.experimental_protocol.safety_considerations
+        )
+
+        # Convert citations
+        citations = [
+            Citation(
+                authors=citation.authors,
+                title=citation.title,
+                journal=citation.journal,
+                year=citation.year,
+                doi=citation.doi,
+                url=citation.url
+            )
+            for citation in hypothesis.supporting_evidence
+        ]
+
+        return BAMLHypothesis(
+            id=str(hypothesis.id),
+            summary=hypothesis.summary,
+            category=hypothesis.category.value,  # Convert enum to string
+            full_description=hypothesis.full_description,
+            novelty_claim=hypothesis.novelty_claim,
+            assumptions=hypothesis.assumptions,
+            reasoning=hypothesis.full_description,  # Use full description as reasoning
+            experimental_protocol=protocol,
+            supporting_evidence=citations,
+            confidence_score=hypothesis.confidence_score,
+            generation_method=hypothesis.generation_method,
+            created_at=hypothesis.created_at.isoformat(),  # Convert datetime to ISO string
+            elo_rating=hypothesis.elo_rating,
+            review_count=hypothesis.review_count,
+            evolution_count=hypothesis.evolution_count
+        )
+
     async def compare_hypotheses(
         self,
         hypothesis1: Hypothesis,
@@ -278,10 +324,14 @@ class RankingAgent:
         """
         comparison_criteria = comparison_criteria or self.DEFAULT_CRITERIA.copy()
 
+        # Convert hypotheses to BAML format
+        baml_hyp1 = self._convert_to_baml_hypothesis(hypothesis1)
+        baml_hyp2 = self._convert_to_baml_hypothesis(hypothesis2)
+
         # Use BAML to compare hypotheses
         result = await self.baml_wrapper.compare_hypotheses(
-            hypothesis1=hypothesis1,
-            hypothesis2=hypothesis2,
+            hypothesis1=baml_hyp1,
+            hypothesis2=baml_hyp2,
             comparison_criteria=comparison_criteria,
             debate_context=debate_context
         )
@@ -343,6 +393,10 @@ class RankingAgent:
         """
         comparison_criteria = comparison_criteria or self.DEFAULT_CRITERIA.copy()
 
+        # Convert hypotheses to BAML format
+        baml_hyp1 = self._convert_to_baml_hypothesis(hypothesis1)
+        baml_hyp2 = self._convert_to_baml_hypothesis(hypothesis2)
+
         # Track debate rounds
         debate_rounds: List[Dict[str, Any]] = []
         previous_arguments: List[str] = []
@@ -350,8 +404,8 @@ class RankingAgent:
         # Conduct each round of debate
         for round_num in range(1, self.debate_rounds + 1):
             result = await self.baml_wrapper.generate_comparison_reasoning(
-                hypothesis1=hypothesis1,
-                hypothesis2=hypothesis2,
+                hypothesis1=baml_hyp1,
+                hypothesis2=baml_hyp2,
                 comparison_criteria=comparison_criteria,
                 debate_round=round_num,
                 previous_arguments=previous_arguments
