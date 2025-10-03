@@ -172,7 +172,7 @@ class ReflectionAgent:
             # Call BAML GenerateReview function
             baml_review = await self.baml_wrapper.generate_review(
                 hypothesis=baml_hypothesis,
-                review_type='initial',  # String for BAML
+                review_type='Initial',  # String for BAML (PascalCase)
                 evaluation_criteria=evaluation_criteria,
                 literature_enabled=False,  # Initial review doesn't use literature
                 tournament_context=None
@@ -260,7 +260,7 @@ class ReflectionAgent:
             # Call BAML GenerateCritique function for deep analysis
             baml_review = await self.baml_wrapper.generate_critique(
                 hypothesis=baml_hypothesis,
-                critique_type='deep_verification',  # String for BAML
+                critique_type='DeepVerification',  # String for BAML (PascalCase)
                 evaluation_criteria=evaluation_criteria
             )
 
@@ -357,7 +357,7 @@ class ReflectionAgent:
             # Call BAML GenerateCritique function for simulation
             baml_review = await self.baml_wrapper.generate_critique(
                 hypothesis=baml_hypothesis,
-                critique_type='simulation',  # String for BAML
+                critique_type='Simulation',  # String for BAML (PascalCase)
                 evaluation_criteria=evaluation_criteria
             )
 
