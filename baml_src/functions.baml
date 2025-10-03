@@ -92,7 +92,16 @@ function GenerateHypothesis(
       }
     ]
 
-    Respond in valid JSON format matching the Hypothesis schema.
+    IMPORTANT: Return the Hypothesis object DIRECTLY - do NOT wrap it in {"hypothesis": ...} or any other container.
+    The JSON should start with the Hypothesis fields at the root level:
+    {
+      "id": "...",
+      "summary": "...",
+      "category": "...",
+      "full_description": "...",
+      ...
+    }
+
     Do NOT leave any arrays empty - provide meaningful content for all required fields.
   "#
 }
@@ -650,6 +659,8 @@ function EnhanceHypothesis(
 
     Do NOT return incomplete fields or empty arrays.
     The enhanced hypothesis must be fully specified and scientifically rigorous.
+
+    IMPORTANT: Return the Hypothesis object DIRECTLY at the root level - do NOT wrap it in {"hypothesis": ...} or any other container.
   "#
 }
 
