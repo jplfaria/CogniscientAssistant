@@ -49,19 +49,29 @@ function GenerateHypothesis(
 
     CRITICAL: You MUST provide ALL required fields with appropriate detail:
 
-    Experimental Protocol Requirements:
-    - success_metrics: Provide 3-5 measurable, quantifiable outcomes
-    - potential_challenges: Identify 2-4 specific anticipated challenges or obstacles
-    - safety_considerations: List 2-3 concrete safety protocols or ethical considerations
-    - required_resources: List 3+ specific resources needed (equipment, materials, expertise)
-
-    Supporting Evidence Requirements:
-    - supporting_evidence: Provide at least 2 relevant citations with complete information
-
-    Other Requirements:
+    TOP-LEVEL REQUIRED FIELDS:
+    - id: Unique identifier (e.g., "hyp_12345")
+    - summary: One-sentence concise description
+    - category: One of: Mechanistic, Therapeutic, Diagnostic, Biomarker, Methodology, Other
+    - full_description: Comprehensive description (200+ characters)
+    - novelty_claim: What makes this hypothesis novel (30+ characters)
     - assumptions: List 3+ key assumptions with scientific detail
-    - reasoning: Provide detailed reasoning (100+ characters)
-    - full_description: Provide comprehensive description (200+ characters)
+    - reasoning: Detailed reasoning process (100+ characters)
+    - confidence_score: Float between 0.0 and 1.0 (e.g., 0.75)
+    - generation_method: Must be "{{ generation_method }}"
+    - created_at: Current timestamp in ISO format (e.g., "2024-10-02T10:30:00Z")
+
+    Experimental Protocol REQUIRED FIELDS:
+    - objective: Main experimental objective
+    - methodology: Detailed methodology description
+    - timeline: Expected timeline (e.g., "18 months")
+    - success_metrics: 3-5 measurable, quantifiable outcomes
+    - potential_challenges: 2-4 specific anticipated challenges
+    - safety_considerations: 2-3 concrete safety protocols
+    - required_resources: 3+ specific resources needed
+
+    Supporting Evidence REQUIRED:
+    - supporting_evidence: At least 2 relevant citations with complete information (authors, title, journal, year, doi, url)
 
     Example for experimental_protocol:
     {
