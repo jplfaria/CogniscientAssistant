@@ -27,6 +27,7 @@ from src.core.task_queue import TaskQueue
 from src.core.context_memory import ContextMemory
 from src.llm.base import LLMProvider
 from src.llm.baml_wrapper import BAMLWrapper
+from src.utils.baml_converters import python_hypothesis_to_baml
 
 logger = logging.getLogger(__name__)
 
@@ -166,7 +167,7 @@ class ReflectionAgent:
 
         try:
             # Convert our Hypothesis to BAML Hypothesis format
-            baml_hypothesis = self._convert_to_baml_hypothesis(hypothesis)
+            baml_hypothesis = python_hypothesis_to_baml(hypothesis)
 
             # Call BAML GenerateReview function
             baml_review = await self.baml_wrapper.generate_review(
@@ -211,7 +212,7 @@ class ReflectionAgent:
 
         try:
             # Convert our Hypothesis to BAML Hypothesis format
-            baml_hypothesis = self._convert_to_baml_hypothesis(hypothesis)
+            baml_hypothesis = python_hypothesis_to_baml(hypothesis)
 
             # Call BAML GenerateReview function
             baml_review = await self.baml_wrapper.generate_review(
@@ -254,7 +255,7 @@ class ReflectionAgent:
 
         try:
             # Convert our Hypothesis to BAML Hypothesis format
-            baml_hypothesis = self._convert_to_baml_hypothesis(hypothesis)
+            baml_hypothesis = python_hypothesis_to_baml(hypothesis)
 
             # Call BAML GenerateCritique function for deep analysis
             baml_review = await self.baml_wrapper.generate_critique(
@@ -308,7 +309,7 @@ class ReflectionAgent:
 
         try:
             # Convert our Hypothesis to BAML Hypothesis format
-            baml_hypothesis = self._convert_to_baml_hypothesis(hypothesis)
+            baml_hypothesis = python_hypothesis_to_baml(hypothesis)
 
             # Call BAML GenerateReview function with observation focus
             baml_review = await self.baml_wrapper.generate_review(
@@ -351,7 +352,7 @@ class ReflectionAgent:
 
         try:
             # Convert our Hypothesis to BAML Hypothesis format
-            baml_hypothesis = self._convert_to_baml_hypothesis(hypothesis)
+            baml_hypothesis = python_hypothesis_to_baml(hypothesis)
 
             # Call BAML GenerateCritique function for simulation
             baml_review = await self.baml_wrapper.generate_critique(
@@ -415,7 +416,7 @@ class ReflectionAgent:
 
         try:
             # Convert our Hypothesis to BAML Hypothesis format
-            baml_hypothesis = self._convert_to_baml_hypothesis(hypothesis)
+            baml_hypothesis = python_hypothesis_to_baml(hypothesis)
 
             # Call BAML GenerateReview function with tournament context
             baml_review = await self.baml_wrapper.generate_review(
@@ -442,51 +443,6 @@ class ReflectionAgent:
 
     # Helper methods
 
-    def _convert_to_baml_hypothesis(self, hypothesis: Hypothesis):
-        """Convert our Hypothesis model to BAML Hypothesis format."""
-        from baml_client.baml_client.types import Hypothesis as BAMLHypothesis, ExperimentalProtocol, Citation
-
-        # Convert experimental protocol
-        protocol = ExperimentalProtocol(
-            objective=hypothesis.experimental_protocol.objective,
-            methodology=hypothesis.experimental_protocol.methodology,
-            required_resources=hypothesis.experimental_protocol.required_resources,
-            timeline=hypothesis.experimental_protocol.timeline,
-            success_metrics=hypothesis.experimental_protocol.success_metrics,
-            potential_challenges=hypothesis.experimental_protocol.potential_challenges,
-            safety_considerations=hypothesis.experimental_protocol.safety_considerations
-        )
-
-        # Convert citations
-        citations = [
-            Citation(
-                authors=citation.authors,
-                title=citation.title,
-                journal=citation.journal,
-                year=citation.year,
-                doi=citation.doi,
-                url=citation.url
-            )
-            for citation in hypothesis.supporting_evidence
-        ]
-
-        return BAMLHypothesis(
-            id=str(hypothesis.id),
-            summary=hypothesis.summary,
-            category=hypothesis.category.value,
-            full_description=hypothesis.full_description,
-            novelty_claim=hypothesis.novelty_claim,
-            assumptions=hypothesis.assumptions,
-            reasoning=hypothesis.full_description,  # Use full description as reasoning
-            experimental_protocol=protocol,
-            supporting_evidence=citations,
-            confidence_score=hypothesis.confidence_score,
-            generation_method=hypothesis.generation_method,
-            created_at=hypothesis.created_at.isoformat(),
-            elo_rating=hypothesis.elo_rating,
-            review_count=hypothesis.review_count,
-            evolution_count=hypothesis.evolution_count
-        )
 
     def _convert_from_baml_review(self, baml_review, hypothesis_id, review_type: ReviewType):
         """Convert BAML Review to our Review model."""
