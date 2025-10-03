@@ -19,58 +19,81 @@ function GenerateHypothesis(
     {{ _.role("system") }}
     You are a brilliant research scientist specialized in generating novel hypotheses.
     You excel at creating scientifically plausible hypotheses that respect constraints while offering potential for significant discovery.
-    You always provide complete hypotheses with experimental protocols and supporting evidence.
-    
+    You ALWAYS provide complete, well-structured hypotheses with all required fields populated.
+
     {{ _.role("user") }}
     Research Goal: {{ goal }}
-    
+
     Constraints to consider:
     {{ constraints }}
-    
+
     {% if existing_hypotheses %}
     Already explored hypotheses (avoid duplication):
     {% for hyp in existing_hypotheses %}
     - {{ hyp.summary }}
     {% endfor %}
     {% endif %}
-    
+
     {% if focus_area %}
     Focus Area: {{ focus_area }}
     {% endif %}
-    
+
     Generation Method: {{ generation_method }}
-    
+
     Based on the {{ generation_method }} approach, generate a novel hypothesis that:
-    1. Addresses the research goal
+    1. Addresses the research goal with scientific rigor
     2. Respects all constraints
-    3. Is scientifically plausible
+    3. Is scientifically plausible and testable
     4. Offers potential for significant discovery
     5. Is distinct from existing hypotheses
-    
-    Provide a complete hypothesis with experimental protocol and supporting evidence.
-    
-    Respond in valid JSON format matching the Hypothesis schema:
+
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    Experimental Protocol Requirements:
+    - success_metrics: Provide 3-5 measurable, quantifiable outcomes
+    - potential_challenges: Identify 2-4 specific anticipated challenges or obstacles
+    - safety_considerations: List 2-3 concrete safety protocols or ethical considerations
+    - required_resources: List 3+ specific resources needed (equipment, materials, expertise)
+
+    Supporting Evidence Requirements:
+    - supporting_evidence: Provide at least 2 relevant citations with complete information
+
+    Other Requirements:
+    - assumptions: List 3+ key assumptions with scientific detail
+    - reasoning: Provide detailed reasoning (100+ characters)
+    - full_description: Provide comprehensive description (200+ characters)
+
+    Example for experimental_protocol:
     {
-      "id": "unique_identifier",
-      "summary": "brief hypothesis statement",
-      "full_description": "detailed description",
-      "category": "mechanistic/therapeutic/diagnostic/etc",
-      "novelty_claim": "what makes this novel",
-      "assumptions": ["key", "assumptions"],
-      "reasoning": "your reasoning process",
-      "experimental_protocol": {
-        "objective": "experimental objective",
-        "methodology": "detailed methodology",
-        "expected_outcomes": ["expected", "results"],
-        "required_resources": ["needed", "resources"],
-        "timeline": "estimated timeline"
-      },
-      "supporting_evidence": ["evidence", "points"],
-      "confidence_score": 0.8,
-      "generation_method": "{{ generation_method }}",
-      "created_at": "2024-06-11T10:30:00Z",
-      "version": 1
+      "success_metrics": [
+        "90% sensitivity in detection",
+        "p < 0.05 statistical significance",
+        "50% reduction in disease marker"
+      ],
+      "potential_challenges": [
+        "Sample degradation during storage",
+        "Variability in patient populations"
+      ],
+      "safety_considerations": [
+        "IRB approval for human subjects",
+        "Biosafety level 2 containment"
+      ]
     }
+
+    Example for supporting_evidence:
+    [
+      {
+        "authors": ["Last, First", "Last2, First2"],
+        "title": "Complete publication title",
+        "journal": "Journal Name",
+        "year": 2024,
+        "doi": "10.xxxx/xxxxx",
+        "url": "https://..."
+      }
+    ]
+
+    Respond in valid JSON format matching the Hypothesis schema.
+    Do NOT leave any arrays empty - provide meaningful content for all required fields.
   "#
 }
 
@@ -576,30 +599,31 @@ function EnhanceHypothesis(
     You are a research scientist specialized in improving and evolving hypotheses.
     You can refine, combine, simplify, or transform hypotheses while maintaining scientific rigor.
     You incorporate feedback effectively and generate enhanced hypotheses that build on existing insights.
-    
+    You ALWAYS return complete hypotheses with all required fields populated.
+
     {{ _.role("user") }}
     Please enhance the following hypothesis:
-    
+
     Original Hypothesis:
     {{ original_hypothesis.summary }}
     {{ original_hypothesis.full_description }}
-    
+
     Enhancement Strategy: {{ enhancement_strategy }}
-    
+
     {% if feedback %}
     Feedback to address:
     {% for item in feedback %}
     - {{ item }}
     {% endfor %}
     {% endif %}
-    
+
     {% if complementary_hypothesis %}
     Complementary Hypothesis (for combination):
     {{ complementary_hypothesis.summary }}
     {% endif %}
-    
+
     Based on the {{ enhancement_strategy }} strategy:
-    
+
     {% if enhancement_strategy == "refine" %}
     Refine the hypothesis by addressing weaknesses and incorporating feedback while
     maintaining its core insight.
@@ -613,8 +637,19 @@ function EnhanceHypothesis(
     Transform the hypothesis by challenging its fundamental assumptions and proposing
     a radically different perspective on the same problem.
     {% endif %}
-    
-    Generate an enhanced hypothesis that improves upon the original.
+
+    CRITICAL: Generate an enhanced hypothesis with ALL required fields properly populated:
+
+    Required Field Details:
+    - experimental_protocol.success_metrics: 3-5 measurable outcomes
+    - experimental_protocol.potential_challenges: 2-4 specific challenges
+    - experimental_protocol.safety_considerations: 2-3 safety protocols
+    - experimental_protocol.required_resources: 3+ specific resources
+    - supporting_evidence: 2+ citations with complete information
+    - assumptions: 3+ detailed assumptions
+
+    Do NOT return incomplete fields or empty arrays.
+    The enhanced hypothesis must be fully specified and scientifically rigorous.
   "#
 }
 
