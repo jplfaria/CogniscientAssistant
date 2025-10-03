@@ -20,17 +20,17 @@ async def test_task_decomposition_quality():
     """Verify Supervisor decomposes tasks intelligently."""
     # Initialize components (max_queue_size must be >= sum of priority quotas: 10000)
     task_queue = TaskQueue(QueueConfig(max_queue_size=10000))
-    memory = ContextMemory()
-    
+    context_memory = ContextMemory()
+
     # Use real Argo provider
     argo_provider = ArgoLLMProvider()
     registry = ProviderRegistry()
     registry.register_provider("argo", argo_provider)
-    
+
     # Create supervisor with real LLM
     supervisor = SupervisorAgent(
         task_queue=task_queue,
-        memory=memory,
+        context_memory=context_memory,
         llm_provider=argo_provider
     )
     
@@ -88,17 +88,17 @@ async def test_o3_reasoning_visibility():
     """Test that o3 model shows clear reasoning steps in Supervisor decisions."""
     # Initialize components (max_queue_size must be >= sum of priority quotas: 10000)
     task_queue = TaskQueue(QueueConfig(max_queue_size=10000))
-    memory = ContextMemory()
-    
+    context_memory = ContextMemory()
+
     # Use real Argo provider
     argo_provider = ArgoLLMProvider()
     registry = ProviderRegistry()
     registry.register_provider("argo", argo_provider)
-    
+
     # Create supervisor
     supervisor = SupervisorAgent(
         task_queue=task_queue,
-        memory=memory,
+        context_memory=context_memory,
         llm_provider=argo_provider
     )
     
