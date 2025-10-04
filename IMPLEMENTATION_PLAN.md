@@ -521,7 +521,8 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [ ] Create tests/integration/test_phase13_evolution_real.py
 - [ ] Implement test_enhancement_creativity with @pytest.mark.real_llm
 - [ ] Implement test_evolution_coherence with @pytest.mark.real_llm
-- [ ] Verify behavioral expectations with actual models
+- [ ] Implement test_evolution_strategy_effectiveness with @pytest.mark.real_llm
+- [ ] Verify behavioral expectations with actual models (4 strategies: refine, combine, simplify, paradigm_shift)
 - [ ] Keep token usage minimal (<100 per test)
 
 ## Phase 14: Proximity Agent
@@ -558,7 +559,8 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [ ] Implement test_similarity_understanding with @pytest.mark.real_llm
 - [ ] Implement test_cluster_coherence with @pytest.mark.real_llm
 - [ ] Verify behavioral expectations with actual models
-- [ ] Keep token usage minimal (<100 per test)
+- [ ] Keep token usage minimal (<50 per test - primarily uses embeddings, not LLM)
+- [ ] Note: Proximity Agent uses embeddings for similarity calculation; LLM only for cluster summaries
 
 ## Phase 15: Meta-Review Agent
 
@@ -597,8 +599,10 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [ ] Create tests/integration/test_phase15_meta_review_real.py
 - [ ] Implement test_synthesis_quality with @pytest.mark.real_llm
 - [ ] Implement test_pattern_identification with @pytest.mark.real_llm
-- [ ] Verify behavioral expectations with actual models
-- [ ] Keep token usage minimal (<100 per test)
+- [ ] Implement test_cross_hypothesis_insights with @pytest.mark.real_llm
+- [ ] Verify behavioral expectations with actual models (synthesis across multiple reviews)
+- [ ] Keep token usage minimal (<150 per test - synthesizes multiple inputs)
+- [ ] Note: Meta-Review has highest resource allocation (40.0 compute, 600s timeout)
 
 ## Phase 16: Natural Language Interface
 

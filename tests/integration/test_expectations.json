@@ -174,11 +174,14 @@
       "test_full_research_cycle"
     ],
     "real_llm_tests": [
-      "test_task_decomposition_quality",
-      "test_orchestration_decision_making",
-      "test_resource_aware_scheduling"
+      "test_research_goal_decomposition",
+      "test_supervisor_task_creation",
+      "test_supervisor_agent_selection",
+      "test_supervisor_task_distribution",
+      "test_supervisor_resource_allocation"
     ],
-    "description": "Supervisor must create and intelligently manage tasks"
+    "notes": "Supervisor orchestrates all agents through weighted selection (generation: 30%, reflection: 20%, ranking: 15%, evolution: 15%, proximity: 10%, meta-review: 10%). Already prepared for Phases 13-15 with task mappings, parameter generation, and resource allocations.",
+    "description": "Supervisor must create and intelligently manage tasks with weighted agent selection"
   },
   "phase_10": {
     "name": "Generation Agent",
@@ -258,14 +261,16 @@
     ],
     "real_llm_tests": [
       "test_enhancement_creativity",
-      "test_evolution_coherence"
+      "test_evolution_coherence",
+      "test_evolution_strategy_effectiveness"
     ],
     "must_use_baml": [
       "evolve_hypothesis",
       "crossover_hypotheses",
       "mutate_hypothesis"
     ],
-    "description": "Hypothesis evolution must function"
+    "notes": "Evolution Agent enhances existing hypotheses through 4 strategies: refine, combine, simplify, paradigm_shift. Supervisor allocates medium compute resources (25.0) with longer timeout (240s) for thoughtful enhancement. Receives top-performing hypotheses from Ranking Agent.",
+    "description": "Hypothesis evolution and enhancement must function"
   },
   "phase_14": {
     "name": "Proximity Agent",
@@ -285,7 +290,8 @@
       "calculate_semantic_similarity",
       "generate_cluster_summary"
     ],
-    "description": "Similarity and clustering must work"
+    "notes": "Proximity Agent primarily uses embeddings for similarity calculation, with minimal LLM usage for cluster summaries. Supervisor allocates lower compute resources (10.0 vs 30.0 for Generation) reflecting this.",
+    "description": "Similarity and clustering must work with embedding-based similarity"
   },
   "phase_15": {
     "name": "Meta-Review Agent",
@@ -299,14 +305,16 @@
     ],
     "real_llm_tests": [
       "test_synthesis_quality",
-      "test_pattern_identification"
+      "test_pattern_identification",
+      "test_cross_hypothesis_insights"
     ],
     "must_use_baml": [
       "synthesize_findings",
       "extract_patterns",
       "generate_insights"
     ],
-    "description": "Meta-review synthesis must function"
+    "notes": "Meta-Review Agent synthesizes findings across multiple hypotheses and reviews. Supervisor allocates highest compute resources (40.0) with longest timeout (600s) reflecting complexity of synthesizing multiple reviews. Focus areas: methodology, assumptions, themes.",
+    "description": "Meta-review synthesis and pattern extraction must function"
   },
   "phase_16": {
     "name": "Natural Language Interface",
