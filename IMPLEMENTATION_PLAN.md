@@ -527,21 +527,39 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 
 ## Phase 14: Proximity Agent
 
+**CRITICAL PREREQUISITE:** This phase uses embeddings (not LLM calls) for similarity calculation.
+
+### Embedding Infrastructure (MUST DO FIRST)
+- [x] Verify Argo supports embeddings endpoint (`/v1/embeddings`) - ✅ CONFIRMED WORKING
+- [ ] Create EmbeddingService class (src/llm/embedding_service.py)
+  - [ ] Implement `embed_hypothesis()` method (uses OpenAI text-embedding-3-small via Argo)
+  - [ ] Implement `cosine_similarity()` method (numpy math)
+  - [ ] Implement `batch_similarity()` method (parallel embedding generation)
+  - [ ] Add in-memory caching with Context Memory persistence
+  - [ ] Write unit tests for EmbeddingService
+- [ ] Update ArgoLLMProvider to support embeddings endpoint
+  - [ ] Add `get_embedding()` method
+  - [ ] Add batch embedding support
+  - [ ] Write tests for embedding generation
+
 ### BAML Functions Required
-- [ ] Implement CalculateSemanticSimilarity BAML function (enhanced version of existing CalculateSimilarity)
 - [ ] Implement GenerateClusterSummary BAML function
-- [ ] Add wrapper methods in BAMLWrapper
+  - NOTE: This is the ONLY LLM-based function - similarity uses embeddings
+  - Token budget: <50 per cluster summary
+- [ ] Add wrapper method in BAMLWrapper
 - [ ] Update test mocks in conftest.py
-- [ ] Write tests for BAML functions
+- [ ] Write tests for BAML function
 
 ### Agent Structure
 - [ ] Create ProximityAgent class
+  - [ ] Inject EmbeddingService dependency
+  - [ ] Inject BAMLWrapper for cluster summaries only
 - [ ] Write tests for initialization
 
 ### Similarity Calculation
-- [ ] Implement semantic similarity (uses CalculateSemanticSimilarity)
+- [ ] Implement embedding-based similarity (uses EmbeddingService, NOT BAML)
 - [ ] Write tests for similarity
-- [ ] Add clustering logic (uses GenerateClusterSummary)
+- [ ] Add clustering logic (uses embeddings + GenerateClusterSummary for themes)
 - [ ] Write tests for clustering
 
 ### Phase 14 Integration Tests

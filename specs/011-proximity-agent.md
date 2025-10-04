@@ -229,10 +229,57 @@ Output:
   - Graph density: 0.189 → 0.194
 ```
 
+## Technical Implementation
+
+### Embedding-Based Similarity Calculation
+
+The Proximity Agent uses **embedding-based similarity calculation** rather than LLM reasoning for computational efficiency and scalability.
+
+**Why Embeddings:**
+- Computational efficiency: O(n) embedding calls vs O(n²) LLM calls
+- Scalability: 50 hypotheses = 50 embeddings + fast math vs 1,225 LLM calls
+- Consistency: Deterministic similarity scores
+- Speed: ~5 seconds for 50 hypotheses vs hours with LLM comparisons
+
+**Embedding Service:**
+- Model: OpenAI `text-embedding-3-small` (1536 dimensions)
+- Access: Via Argo Gateway proxy at `http://localhost:8000/v1/embeddings`
+- Endpoint: POST to `/v1/resource/embed/` with model `v3small`
+- Fallback: Local sentence-transformers if Argo unavailable
+
+**Similarity Calculation:**
+```python
+# Get embeddings for each hypothesis (once per hypothesis)
+embedding1 = await embedding_service.embed_hypothesis(hyp1.id, hyp1.full_description)
+embedding2 = await embedding_service.embed_hypothesis(hyp2.id, hyp2.full_description)
+
+# Calculate cosine similarity (fast math operation)
+similarity = cosine_similarity(embedding1, embedding2)
+# Returns float in [0.0, 1.0] range
+```
+
+**LLM Usage:**
+- ❌ NOT used for pairwise similarity calculation
+- ✅ ONLY used for cluster theme generation via `GenerateClusterSummary` BAML function
+- Token usage: Minimal (<50 per cluster summary)
+
+**Caching Strategy:**
+- Embeddings cached in Context Memory (key: `embedding:{hypothesis_id}`)
+- In-memory cache for active session performance
+- Regenerate only if hypothesis text changes
+- Cache invalidation on hypothesis evolution
+
+**Performance:**
+- 50 hypotheses: 50 embedding calls (~100ms each) = ~5 seconds
+- Pairwise similarities: 1,225 math operations = <1 second
+- Total: ~6 seconds vs hours with LLM-based comparison
+- Memory: ~300KB for 50 hypothesis embeddings (1536 dims × 4 bytes × 50)
+
 ## Performance Characteristics
 
 ### Computational Complexity
-- Similarity calculation: O(n²) for n hypotheses
+- Embedding generation: O(n) for n hypotheses
+- Similarity calculation: O(n²) for pairwise comparisons (but fast math, not LLM)
 - Graph construction: O(n² + e) where e is edge count
 - Clustering: O(n² log n) worst case
 - Incremental update: O(n) for single hypothesis addition
@@ -244,7 +291,7 @@ Output:
 - Graph sparsity: Typically 20-30% edge density
 
 ### Resource Usage
-- Memory: O(n²) for full similarity matrix
+- Memory: O(n) for embeddings + O(n²) for similarity matrix
 - Storage: Compressed graph format ~10KB per 100 hypotheses
-- Computation: Parallel processing for large hypothesis sets
-- Caching: Similarity scores cached for 24 hours
+- Computation: Embedding calls via Argo (parallel batching supported)
+- Caching: Embeddings cached indefinitely, similarity scores cached for 24 hours
