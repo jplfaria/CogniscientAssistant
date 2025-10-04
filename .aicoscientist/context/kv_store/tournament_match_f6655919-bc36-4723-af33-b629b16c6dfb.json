@@ -1,0 +1,10 @@
+{
+  "match_id": "f6655919-bc36-4723-af33-b629b16c6dfb",
+  "hypothesis1_id": "f085629a-0b13-45df-98fe-fe4476252d44",
+  "hypothesis2_id": "bad734e9-a443-45df-ba41-edd565101588",
+  "winner_id": "f085629a-0b13-45df-98fe-fe4476252d44",
+  "decision_rationale": "Hypothesis 1 was chosen because it is grounded in a well-established biochemical pathway with substantial existing research linking NAD+ levels to mitochondrial function and aging. The hypothesis presents a more feasible and testable approach with numerous ongoing studies supporting its potential. While both hypotheses are novel, the NAD+ precursor approach is more rigorously supported by current evidence and offers a clearer path to clinical application.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:32:12.254668+00:00"
+}

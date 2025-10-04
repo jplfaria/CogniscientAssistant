@@ -1,0 +1,10 @@
+{
+  "match_id": "66b64615-537b-42ad-bd88-55fcefc3d489",
+  "hypothesis1_id": "48c4a0bf-5feb-464f-b6f3-b4dcc4e92cce",
+  "hypothesis2_id": "7d5a5702-81ab-4d0c-bdb1-b1a6fe50a28f",
+  "winner_id": "48c4a0bf-5feb-464f-b6f3-b4dcc4e92cce",
+  "decision_rationale": "Hypothesis 1 was chosen due to its high scientific merit and potential impact, presenting a novel CRISPR/Cas9 approach specifically targeting mutant alleles in Huntington's disease, which could lead to significant therapeutic advances. Although Hypothesis 2 offers a novel repurposing of HDAC inhibitors, Hypothesis 1's targeted nature and potential for precision medicine make it more impactful. Additionally, the feasibility of CRISPR-based methods has been increasingly demonstrated, and the specificity of this approach suggests it could be safer in minimizing off-target effects.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:31:23.350779+00:00"
+}

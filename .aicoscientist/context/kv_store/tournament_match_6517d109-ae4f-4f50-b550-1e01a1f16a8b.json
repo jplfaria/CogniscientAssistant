@@ -1,0 +1,10 @@
+{
+  "match_id": "6517d109-ae4f-4f50-b550-1e01a1f16a8b",
+  "hypothesis1_id": "8c187389-e0cf-49f4-a4f0-98691d481d73",
+  "hypothesis2_id": "f2636bb5-3d42-4d12-a979-a38f334e5f09",
+  "winner_id": "f2636bb5-3d42-4d12-a979-a38f334e5f09",
+  "decision_rationale": "Hypothesis 2 was selected due to its superior feasibility and safety profile. The use of small molecule HDAC inhibitors is a well-established approach with a clearer path to clinical application. The hypothesis leverages existing compounds, which reduces the risk associated with novel gene editing techniques. Additionally, the potential to enhance autophagy presents a compelling mechanism for therapeutic impact, which is supported by existing evidence of HDAC inhibitors in neurodegenerative diseases.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:34:22.661716+00:00"
+}

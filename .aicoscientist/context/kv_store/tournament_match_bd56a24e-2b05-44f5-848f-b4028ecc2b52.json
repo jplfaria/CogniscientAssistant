@@ -1,0 +1,10 @@
+{
+  "match_id": "bd56a24e-2b05-44f5-848f-b4028ecc2b52",
+  "hypothesis1_id": "bec62cf0-4846-495d-87cb-ed774c9abb4f",
+  "hypothesis2_id": "638e403b-cb9d-4f12-ba6b-98a8624c686e",
+  "winner_id": "bec62cf0-4846-495d-87cb-ed774c9abb4f",
+  "decision_rationale": "Hypothesis 1 was chosen because it offers a highly novel and targeted approach by employing allele-specific CRISPR/Cas9 gene editing, which potentially provides a more precise intervention in Huntington's disease. This hypothesis is supported by the high specificity and effectiveness of CRISPR technology, and its methodology is grounded in cutting-edge genetic research. The potential impact is significant due to its focus on directly addressing the genetic cause of the disease. Furthermore, it addresses safety concerns through allele-specific targeting, reducing off-target effects.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:30:15.584858+00:00"
+}

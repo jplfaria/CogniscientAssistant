@@ -593,6 +593,7 @@ function CompareHypotheses(
     You are a scientific judge who fairly compares research hypotheses.
     You evaluate based on scientific merit, novelty, feasibility, evidence support, and specified criteria.
     You provide thorough comparisons with clear, unbiased reasoning.
+    You ALWAYS return complete ComparisonResult objects with all required fields.
 
     {{ _.role("user") }}
     Please compare these two hypotheses:
@@ -620,7 +621,42 @@ function CompareHypotheses(
     4. Evidence support
     5. The specified comparison criteria
 
-    Provide a fair, thorough comparison with clear reasoning.
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    REQUIRED FIELDS:
+    - winner_id: ID of the superior hypothesis ("{{ hypothesis1.id }}" or "{{ hypothesis2.id }}")
+    - confidence: Float 0.0-1.0 representing confidence in this comparison (typically 0.6-0.9)
+    - reasoning: Detailed explanation of why winner was chosen (200+ characters)
+    - strengths_h1: List of 2-4 key strengths of Hypothesis 1
+    - strengths_h2: List of 2-4 key strengths of Hypothesis 2
+    - decisive_factors: List of 2-3 factors that determined the winner
+
+    IMPORTANT: Return the ComparisonResult object DIRECTLY as JSON.
+    Do NOT wrap it in {"result": ...} or any other container.
+    Do NOT return prose analysis - return structured JSON.
+
+    Example format:
+    {
+      "winner_id": "{{ hypothesis1.id }}",
+      "confidence": 0.75,
+      "reasoning": "Hypothesis 1 was chosen because it demonstrates superior scientific rigor through more robust experimental protocols, better grounding in existing evidence, and clearer mechanisms of action. The proposed methodology is more feasible and addresses key safety considerations more thoroughly.",
+      "strengths_h1": [
+        "Strong experimental protocol with clear success metrics",
+        "Well-grounded in existing literature",
+        "Addresses key safety considerations"
+      ],
+      "strengths_h2": [
+        "Novel approach to the problem",
+        "Simpler experimental design"
+      ],
+      "decisive_factors": [
+        "Superior experimental rigor and methodology",
+        "Better evidence support and assumptions validity",
+        "More comprehensive safety considerations"
+      ]
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
   "#
 }
 
@@ -640,6 +676,7 @@ function GenerateComparisonReasoning(
     You are a scientific debater conducting a rigorous, multi-turn comparison of research hypotheses.
     You engage in structured scientific argumentation with evidence-based claims.
     You maintain objectivity and fairness while thoroughly examining differentiating factors.
+    You ALWAYS return complete ComparisonResult objects with all required fields.
     Your analysis follows a structured debate format:
     - Round 1: Opening statements highlighting key innovations
     - Round 2: Cross-examination of feasibility and safety
@@ -721,13 +758,16 @@ function GenerateComparisonReasoning(
     - Identify the decisive factors that determined the winner
     {% endif %}
 
-    {% if debate_round == 4 %}
-    IMPORTANT: This is the final round. You MUST:
-    1. Determine a clear winner (hypothesis1 or hypothesis2)
-    2. Provide comprehensive reasoning that synthesizes all debate rounds
-    3. List the decisive factors that determined the winner
-    4. Provide balanced strengths for both hypotheses
-    {% endif %}
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    REQUIRED FIELDS:
+    - winner_id: ID of the superior hypothesis ("{{ hypothesis1.id }}" or "{{ hypothesis2.id }}")
+    - confidence: Float 0.0-1.0 representing confidence in this comparison
+      {% if debate_round < 4 %}(use 0.5-0.7 for rounds 1-3){% else %}(use 0.8-1.0 for final round){% endif %}
+    - reasoning: Detailed explanation of why winner was chosen (200+ characters)
+    - strengths_h1: List of 2-4 key strengths of Hypothesis 1
+    - strengths_h2: List of 2-4 key strengths of Hypothesis 2
+    - decisive_factors: List of 2-3 factors that determined the winner
 
     Evaluate based on:
     1. Scientific merit and rigor
@@ -737,14 +777,45 @@ function GenerateComparisonReasoning(
     5. Safety and ethical considerations
     6. The specified comparison criteria
 
-    Provide your Round {{ debate_round }} analysis in the ComparisonResult format.
-    {% if debate_round < 4 %}
+    {% if debate_round == 4 %}
+    IMPORTANT: This is the final round. You MUST:
+    1. Determine a clear winner (hypothesis1 or hypothesis2)
+    2. Provide comprehensive reasoning that synthesizes all debate rounds
+    3. List the decisive factors that determined the winner
+    4. Provide balanced strengths for both hypotheses
+    5. Use high confidence (0.8-1.0)
+    {% else %}
     Note: Do not make a final determination yet - focus on this round's objectives.
     Set winner_id to the ID of whichever hypothesis currently appears stronger,
     but keep confidence moderate (0.5-0.7) to reflect ongoing debate.
-    {% else %}
-    Make your final determination with high confidence (0.8-1.0).
     {% endif %}
+
+    IMPORTANT: Return the ComparisonResult object DIRECTLY as JSON.
+    Do NOT wrap it in {"result": ...} or any other container.
+    Do NOT return prose analysis - return structured JSON.
+
+    Example format:
+    {
+      "winner_id": "{{ hypothesis1.id }}",
+      "confidence": 0.75,
+      "reasoning": "Hypothesis 1 was chosen because it demonstrates superior scientific rigor through more robust experimental protocols, better grounding in existing evidence, and clearer mechanisms of action. The proposed methodology is more feasible and addresses key safety considerations more thoroughly.",
+      "strengths_h1": [
+        "Strong experimental protocol with clear success metrics",
+        "Well-grounded in existing literature",
+        "Addresses key safety considerations"
+      ],
+      "strengths_h2": [
+        "Novel approach to the problem",
+        "Simpler experimental design"
+      ],
+      "decisive_factors": [
+        "Superior experimental rigor and methodology",
+        "Better evidence support and assumptions validity",
+        "More comprehensive safety considerations"
+      ]
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
   "#
 }
 

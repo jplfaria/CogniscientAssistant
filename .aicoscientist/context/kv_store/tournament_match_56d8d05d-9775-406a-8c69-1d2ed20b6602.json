@@ -1,0 +1,10 @@
+{
+  "match_id": "56d8d05d-9775-406a-8c69-1d2ed20b6602",
+  "hypothesis1_id": "bf592d0b-5bc3-45dd-b575-f1069d421e0b",
+  "hypothesis2_id": "cef2931e-7e08-4132-b1ad-024e76570c04",
+  "winner_id": "bf592d0b-5bc3-45dd-b575-f1069d421e0b",
+  "decision_rationale": "Hypothesis 1 was chosen due to its strong scientific merit and feasibility, as it builds on existing extensive research on metformin's effects and its mechanism of action through AMPK activation. It has a clearer path to clinical testing and implementation compared to Hypothesis 2, which involves more complex and less-tested genetic interventions. Additionally, there is more existing evidence supporting the role of metformin in healthspan extension, making it a more robust hypothesis under the given criteria.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:30:21.766497+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "match_id": "43c4c404-c79d-49e4-9921-12716b065836",
+  "hypothesis1_id": "ed9ef033-2ece-4076-bb70-c9b9a9996342",
+  "hypothesis2_id": "8d49606a-9d4b-44b0-a2a4-7f3f3be94c93",
+  "winner_id": "ed9ef033-2ece-4076-bb70-c9b9a9996342",
+  "decision_rationale": "Hypothesis 1 was selected due to its stronger scientific merit and feasibility. It is grounded in extensive existing research on the effects of metformin and AMPK activation, providing a more practical and testable approach to extending healthspan. The hypothesis leverages a well-known drug with a clear mechanism of action, backed by significant preliminary evidence, making it more viable for immediate exploration compared to the more speculative nature of systemic telomerase gene therapy.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:36:38.986487+00:00"
+}

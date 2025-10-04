@@ -1,0 +1,10 @@
+{
+  "match_id": "422e5cb5-a6bc-4995-bdbb-a41589ead835",
+  "hypothesis1_id": "9cc35ea7-99ce-4658-bb6d-dfe5fd8e7b93",
+  "hypothesis2_id": "998de203-1f5a-4ea9-86c1-98fdcedc4157",
+  "winner_id": "9cc35ea7-99ce-4658-bb6d-dfe5fd8e7b93",
+  "decision_rationale": "Hypothesis 1 is selected due to its stronger scientific merit and feasibility. Metformin's role in activating AMPK for healthspan extension is well-supported by existing research, making it a more rigorously grounded hypothesis. While telomerase gene therapy is novel, it faces significant feasibility and safety challenges that are not as well addressed as in Hypothesis 1. Additionally, the testability of the metformin approach is higher due to existing frameworks in clinical settings.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:35:28.818235+00:00"
+}

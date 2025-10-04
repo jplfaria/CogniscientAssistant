@@ -1,0 +1,10 @@
+{
+  "match_id": "34b63c5a-383e-4eb7-936a-6b9bba3071fc",
+  "hypothesis1_id": "2b60890e-f221-4d35-a4d9-29e750fb1657",
+  "hypothesis2_id": "ed6e5b28-20d3-4a1c-9dfb-5e5cd3168d47",
+  "winner_id": "2b60890e-f221-4d35-a4d9-29e750fb1657",
+  "decision_rationale": "Hypothesis 1 was chosen due to its potential for high specificity in targeting mutant huntingtin, leveraging novel CRISPR/Cas9 technology. It offers a precise and innovative approach, potentially providing a more effective intervention for Huntington's disease. Despite higher complexity in execution, its potential impact and specificity outweigh the simpler approach of Hypothesis 2, which, while novel in repurposing HDAC inhibitors, may not achieve the same level of targeted intervention.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:32:01.065813+00:00"
+}

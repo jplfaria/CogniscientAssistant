@@ -1,0 +1,10 @@
+{
+  "match_id": "a248a6bc-fe0f-45ce-921d-dc5698558def",
+  "hypothesis1_id": "5df7d117-c3a9-4ae0-aa35-f318e824fd16",
+  "hypothesis2_id": "bc95db74-a072-4179-af51-2416adace0d0",
+  "winner_id": "5df7d117-c3a9-4ae0-aa35-f318e824fd16",
+  "decision_rationale": "Hypothesis 1 was chosen due to its solid grounding in existing literature on NAD+ precursors and their established role in mitochondrial function, providing a strong scientific basis. The approach is more feasible with current technologies, as NAD+ precursors have been well-studied in various models. Additionally, the hypothesis is highly testable with existing methodologies, which increases the likelihood of obtaining actionable results. While Hypothesis 2 is novel, the challenges associated with gene therapy and systemic delivery reduce its feasibility and current evidence support.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-04T05:35:16.139724+00:00"
+}
