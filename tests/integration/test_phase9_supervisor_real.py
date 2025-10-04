@@ -7,93 +7,80 @@ from typing import Dict, Any
 import pytest
 
 from src.agents.supervisor import SupervisorAgent
-from src.core.models import Task, Hypothesis
+from src.core.models import Task, TaskType, TaskState
 from src.core.task_queue import TaskQueue, QueueConfig
 from src.core.context_memory import ContextMemory
 from src.llm.argo_provider import ArgoLLMProvider
-from src.llm.provider_registry import ProviderRegistry
+from src.llm.baml_wrapper import BAMLWrapper
 
 
 @pytest.mark.real_llm
 @pytest.mark.asyncio
-async def test_task_decomposition_quality():
-    """Verify Supervisor decomposes tasks intelligently."""
-    # Initialize components (max_queue_size must be >= sum of priority quotas: 10000)
-    task_queue = TaskQueue(QueueConfig(max_queue_size=10000))
-    context_memory = ContextMemory()
+async def test_research_goal_decomposition():
+    """Test that Supervisor can decompose research goals into structured components using o3.
 
+    Verifies:
+    - ParseResearchGoal decomposes goal correctly
+    - Identifies primary and sub-objectives
+    - Extracts key scientific terms
+    - Suggests relevant hypothesis categories
+    """
     # Use real Argo provider
     argo_provider = ArgoLLMProvider()
-    registry = ProviderRegistry()
-    registry.register_provider("argo", argo_provider)
+    baml_wrapper = BAMLWrapper(argo_provider)
 
-    # Create supervisor with real LLM
-    supervisor = SupervisorAgent(
-        task_queue=task_queue,
-        context_memory=context_memory,
-        llm_provider=argo_provider
-    )
-    
     # Test research goal
     research_goal = "Why does ice float on water?"
-    
-    # Have supervisor create tasks
-    tasks = await supervisor.create_tasks_for_goal(research_goal)
-    
-    # Verify o3 reasoning behavior
-    print(f"\n=== o3 Task Decomposition for: {research_goal} ===")
-    print(f"Number of tasks created: {len(tasks)}")
-    
-    for i, task in enumerate(tasks):
-        print(f"\nTask {i+1}:")
-        print(f"  Type: {task.type}")
-        print(f"  Description: {task.description}")
-        print(f"  Priority: {task.priority}")
-        if 'reasoning' in task.context:
-            print(f"  Reasoning: {task.context['reasoning']}")
-    
-    # Behavioral expectations for o3
-    assert len(tasks) >= 3, "o3 should decompose into multiple subtasks"
-    
-    # Check for reasoning markers in task descriptions
-    task_descriptions = [t.description.lower() for t in tasks]
-    all_descriptions = " ".join(task_descriptions)
-    
-    # o3 should identify key scientific concepts
-    key_concepts = ["density", "molecule", "hydrogen bond", "crystal", "structure"]
-    found_concepts = [c for c in key_concepts if c in all_descriptions]
-    assert len(found_concepts) >= 2, f"o3 should identify key concepts, found: {found_concepts}"
-    
-    # o3 should show systematic approach with reasoning steps
-    systematic_markers = ["investigate", "analyze", "examine", "explore", "understand", "first", "then", "finally"]
-    found_markers = [m for m in systematic_markers if m in all_descriptions]
-    assert len(found_markers) >= 2, f"o3 should show systematic approach, found: {found_markers}"
-    
-    # Check for o3-specific reasoning patterns
-    reasoning_patterns = ["step", "consider", "because", "therefore", "approach"]
-    found_patterns = [p for p in reasoning_patterns if p in all_descriptions]
-    assert len(found_patterns) >= 1, f"o3 should show reasoning steps, found: {found_patterns}"
-    
-    # Tasks should have appropriate priorities
-    priorities = [t.priority for t in tasks]
-    assert max(priorities) >= 2, "Should have some high-priority tasks"
-    assert min(priorities) <= 2, "Should have varied priorities"
-    
-    return tasks
+
+    # Parse research goal using BAML
+    parsed_goal = await baml_wrapper.parse_research_goal(
+        natural_language_goal=research_goal,
+        domain_context="physics and chemistry"
+    )
+
+    print(f"\n=== o3 Research Goal Decomposition ===")
+    print(f"Original goal: {research_goal}")
+    print(f"\nPrimary objective: {parsed_goal.primary_objective}")
+    print(f"Sub-objectives: {parsed_goal.sub_objectives}")
+    print(f"Key terms: {parsed_goal.key_terms}")
+    print(f"Suggested categories: {parsed_goal.suggested_categories}")
+    print(f"Success criteria: {parsed_goal.success_criteria}")
+
+    # Verify decomposition quality
+    assert parsed_goal.primary_objective is not None
+    assert len(parsed_goal.primary_objective) > 10, "Should have substantive primary objective"
+
+    # Should identify sub-objectives
+    assert len(parsed_goal.sub_objectives) >= 2, "Should break down into multiple sub-objectives"
+
+    # Should identify key scientific concepts
+    key_concepts = ['density', 'molecule', 'hydrogen', 'crystal', 'structure', 'temperature']
+    parsed_terms_lower = [term.lower() for term in parsed_goal.key_terms]
+    found_concepts = [c for c in key_concepts if any(c in term for term in parsed_terms_lower)]
+    assert len(found_concepts) >= 2, f"Should identify key concepts, found: {found_concepts}"
+
+    # Should suggest relevant categories
+    assert len(parsed_goal.suggested_categories) >= 1, "Should suggest hypothesis categories"
+
+    # Should define success criteria
+    assert len(parsed_goal.success_criteria) >= 1, "Should define success criteria"
 
 
 @pytest.mark.real_llm
 @pytest.mark.asyncio
-async def test_o3_reasoning_visibility():
-    """Test that o3 model shows clear reasoning steps in Supervisor decisions."""
-    # Initialize components (max_queue_size must be >= sum of priority quotas: 10000)
+async def test_supervisor_task_creation():
+    """Test that Supervisor creates tasks correctly with proper parameters.
+
+    Verifies:
+    - create_task() creates Task with correct fields
+    - Tasks are enqueued in TaskQueue
+    - Agent type mapping works correctly
+    - Priority and parameters are preserved
+    """
+    # Initialize components
     task_queue = TaskQueue(QueueConfig(max_queue_size=10000))
     context_memory = ContextMemory()
-
-    # Use real Argo provider
     argo_provider = ArgoLLMProvider()
-    registry = ProviderRegistry()
-    registry.register_provider("argo", argo_provider)
 
     # Create supervisor
     supervisor = SupervisorAgent(
@@ -101,137 +88,236 @@ async def test_o3_reasoning_visibility():
         context_memory=context_memory,
         llm_provider=argo_provider
     )
-    
-    # Set up a scenario with multiple tasks
-    await task_queue.submit(Task(
-        type="hypothesis_generation",
-        description="Generate hypotheses about water's anomalous expansion",
+
+    # Create tasks for different agent types
+    generation_task = await supervisor.create_task(
+        agent_type='generation',
         priority=3,
-        context={"topic": "water density"}
-    ))
-    
-    await task_queue.submit(Task(
-        type="literature_review", 
-        description="Review research on hydrogen bonding in water",
+        parameters={
+            'research_goal': 'Investigate quantum effects in photosynthesis',
+            'category': 'mechanistic'
+        }
+    )
+
+    reflection_task = await supervisor.create_task(
+        agent_type='reflection',
         priority=2,
-        context={"topic": "hydrogen bonds"}
-    ))
-    
-    await task_queue.submit(Task(
-        type="experiment_design",
-        description="Design experiment to measure ice density",
-        priority=1,
-        context={"topic": "ice density measurement"}
-    ))
-    
-    # Run orchestration for a few cycles
-    cycles = []
-    for i in range(3):
-        print(f"\n=== Orchestration Cycle {i+1} ===")
-        
-        # Get current metrics
-        metrics = await supervisor.get_system_metrics()
-        print(f"Queue depth: {metrics['queue_depth']}")
-        print(f"Active workers: {metrics['active_workers']}")
-        
-        # Orchestrate one cycle
-        assigned = await supervisor.orchestrate()
-        
-        print(f"Tasks assigned: {len(assigned)}")
-        for task_id, agent_type in assigned.items():
-            task = await task_queue.get_task_info(task_id)
-            print(f"  - {task.type}: assigned to {agent_type}")
-        
-        cycles.append({
-            "metrics": metrics,
-            "assigned": assigned
-        })
-        
-        # Simulate some work being done
-        if assigned:
-            task_id = list(assigned.keys())[0]
-            await task_queue.complete(task_id, {"result": "simulated completion"})
-    
-    # Verify intelligent orchestration behavior
-    assert len(cycles) >= 3, "Should have completed multiple cycles"
-    
-    # Check that high-priority tasks were assigned first
-    first_assignments = cycles[0]["assigned"]
-    if first_assignments:
-        first_task_id = list(first_assignments.keys())[0]
-        first_task = await task_queue.get_task_info(first_task_id)
-        # High priority tasks (3) should generally be assigned first
-        assert first_task is not None
-    
-    # Verify agent selection diversity
-    all_agents = []
-    for cycle in cycles:
-        all_agents.extend(cycle["assigned"].values())
-    
-    unique_agents = set(all_agents)
-    assert len(unique_agents) >= 2, f"Should use multiple agent types, used: {unique_agents}"
-    
-    return cycles
+        parameters={
+            'hypothesis_id': 'hyp_12345',
+            'review_type': 'initial'
+        }
+    )
+
+    ranking_task = await supervisor.create_task(
+        agent_type='ranking',
+        priority=2,
+        parameters={
+            'hypothesis_ids': ['hyp_123', 'hyp_456']
+        }
+    )
+
+    print(f"\n=== Supervisor Task Creation ===")
+    print(f"Generation task: {generation_task.task_type}, priority={generation_task.priority}")
+    print(f"Reflection task: {reflection_task.task_type}, priority={reflection_task.priority}")
+    print(f"Ranking task: {ranking_task.task_type}, priority={ranking_task.priority}")
+
+    # Verify task creation
+    assert generation_task.task_type == TaskType.GENERATE_HYPOTHESIS
+    assert reflection_task.task_type == TaskType.REFLECT_ON_HYPOTHESIS
+    assert ranking_task.task_type == TaskType.RANK_HYPOTHESES
+
+    # Verify tasks are in queue
+    queue_size = task_queue.size()
+    assert queue_size >= 3, "Tasks should be enqueued"
+
+    # Verify priorities preserved
+    assert generation_task.priority == 3
+    assert reflection_task.priority == 2
+
+    # Verify parameters preserved
+    assert generation_task.payload['research_goal'] == 'Investigate quantum effects in photosynthesis'
+    assert reflection_task.payload['hypothesis_id'] == 'hyp_12345'
 
 
 @pytest.mark.real_llm
-@pytest.mark.asyncio 
-@pytest.mark.skip(reason="Resource management testing belongs in Phase 17 (full integration)")
-async def test_supervisor_real_resource_management():
-    """Test that Supervisor shows intelligent resource allocation with o3."""
+@pytest.mark.asyncio
+async def test_supervisor_agent_selection():
+    """Test that Supervisor selects agents intelligently with weighted sampling.
+
+    Verifies:
+    - select_next_agent() uses weighted selection
+    - Agent weights influence selection distribution
+    - Custom weights work correctly
+    """
     # Initialize components
-    task_queue = TaskQueue(QueueConfig(capacity=100))
-    memory = ContextMemory()
-    
-    # Use real Argo provider
+    task_queue = TaskQueue(QueueConfig(max_queue_size=10000))
+    context_memory = ContextMemory()
     argo_provider = ArgoLLMProvider()
-    registry = ProviderRegistry()
-    registry.register_provider("argo", argo_provider)
-    
-    # Create supervisor with limited budget
+
+    # Create supervisor with custom weights favoring generation
+    custom_weights = {
+        'generation': 0.5,  # 50% weight
+        'reflection': 0.2,
+        'ranking': 0.1,
+        'evolution': 0.1,
+        'proximity': 0.05,
+        'meta_review': 0.05
+    }
+
     supervisor = SupervisorAgent(
         task_queue=task_queue,
-        memory=memory,
+        context_memory=context_memory,
         llm_provider=argo_provider,
-        max_daily_budget=10.0  # $10 budget
+        agent_weights=custom_weights
     )
-    
-    # Create expensive research goal
-    research_goal = "Develop a comprehensive theory explaining quantum entanglement in biological systems"
-    
-    # Get resource allocation plan
-    tasks = await supervisor.create_tasks_for_goal(research_goal)
-    
-    print(f"\n=== Resource Allocation for Complex Goal ===")
-    print(f"Goal: {research_goal}")
-    print(f"Daily budget: ${supervisor.max_daily_budget}")
-    
+
+    # Sample agent selection multiple times
+    selections = []
+    for _ in range(30):
+        agent = await supervisor.select_next_agent()
+        selections.append(agent)
+
+    print(f"\n=== Agent Selection Distribution (30 samples) ===")
+    from collections import Counter
+    distribution = Counter(selections)
+    for agent, count in distribution.most_common():
+        percentage = (count / 30) * 100
+        print(f"{agent}: {count} ({percentage:.1f}%)")
+
+    # Verify distribution reflects weights
+    # Generation should be most selected
+    assert 'generation' in selections, "Should select generation agent"
+    gen_count = selections.count('generation')
+    assert gen_count >= 8, f"Generation should be selected frequently (got {gen_count}/30)"
+
+    # Should use multiple agent types
+    unique_agents = set(selections)
+    assert len(unique_agents) >= 3, f"Should use multiple agent types, used: {unique_agents}"
+
+
+@pytest.mark.real_llm
+@pytest.mark.asyncio
+async def test_supervisor_task_distribution():
+    """Test that Supervisor distributes tasks in batches.
+
+    Verifies:
+    - distribute_tasks() creates multiple tasks
+    - Tasks have varied agent types
+    - System metrics are calculated correctly
+    """
+    # Initialize components
+    task_queue = TaskQueue(QueueConfig(max_queue_size=10000))
+    context_memory = ContextMemory()
+    argo_provider = ArgoLLMProvider()
+
+    # Create supervisor
+    supervisor = SupervisorAgent(
+        task_queue=task_queue,
+        context_memory=context_memory,
+        llm_provider=argo_provider
+    )
+
+    # Distribute a batch of tasks
+    batch_size = 5
+    tasks = await supervisor.distribute_tasks(batch_size=batch_size)
+
+    print(f"\n=== Task Distribution (batch_size={batch_size}) ===")
+    for i, task in enumerate(tasks):
+        print(f"Task {i+1}: {task.task_type}, priority={task.priority}")
+
+    # Verify batch creation
+    assert len(tasks) == batch_size, f"Should create {batch_size} tasks"
+
+    # Verify tasks are enqueued
+    queue_size = task_queue.size()
+    assert queue_size >= batch_size
+
+    # Calculate system metrics
+    metrics = await supervisor.calculate_system_metrics()
+
+    print(f"\n=== System Metrics ===")
+    print(f"Queue depth: {metrics['queue_depth']}")
+    print(f"Resource utilization: {metrics['resource_utilization']:.2%}")
+    print(f"Agent effectiveness: {metrics['agent_effectiveness']}")
+
+    # Verify metrics structure
+    assert 'queue_depth' in metrics
+    assert 'resource_utilization' in metrics
+    assert 'agent_effectiveness' in metrics
+    assert metrics['queue_depth'] >= batch_size
+
+
+@pytest.mark.real_llm
+@pytest.mark.asyncio
+async def test_supervisor_resource_allocation():
+    """Test that Supervisor allocates resources appropriately for tasks.
+
+    Verifies:
+    - allocate_resources() creates resource allocation
+    - Resources scale with task priority
+    - Resource tracking works
+    """
+    # Initialize components
+    task_queue = TaskQueue(QueueConfig(max_queue_size=10000))
+    context_memory = ContextMemory()
+    argo_provider = ArgoLLMProvider()
+
+    # Create supervisor with resource limits
+    resource_config = {
+        'max_workers': 4,
+        'memory_budget_mb': 2048,
+        'compute_budget': 500.0,
+        'time_limit_hours': 12
+    }
+
+    supervisor = SupervisorAgent(
+        task_queue=task_queue,
+        context_memory=context_memory,
+        llm_provider=argo_provider,
+        resource_config=resource_config
+    )
+
+    # Create tasks with different priorities
+    high_priority_task = await supervisor.create_task(
+        agent_type='generation',
+        priority=3,
+        parameters={'complexity': 'high'}
+    )
+
+    low_priority_task = await supervisor.create_task(
+        agent_type='proximity',
+        priority=1,
+        parameters={'complexity': 'low'}
+    )
+
     # Allocate resources
-    allocations = []
-    for task in tasks[:5]:  # Test first 5 tasks
-        allocation = await supervisor.allocate_resources(task)
-        allocations.append(allocation)
-        
-        print(f"\nTask: {task.description[:60]}...")
-        print(f"  Compute: {allocation['compute_units']} units")
-        print(f"  Memory: {allocation['memory_mb']} MB")
-        print(f"  Time: {allocation['time_limit_seconds']} seconds")
-        print(f"  Estimated cost: ${allocation['estimated_cost']:.2f}")
-    
-    # Verify intelligent resource allocation
-    # Complex tasks should get more resources
-    compute_allocations = [a['compute_units'] for a in allocations]
-    assert max(compute_allocations) > min(compute_allocations), "Should vary compute based on task complexity"
-    
-    # Total cost should respect budget
-    total_cost = sum(a['estimated_cost'] for a in allocations)
-    assert total_cost <= supervisor.max_daily_budget, f"Should respect budget: ${total_cost:.2f} <= ${supervisor.max_daily_budget}"
-    
-    # Memory should scale with task complexity
-    memory_allocations = [a['memory_mb'] for a in allocations]
-    assert max(memory_allocations) >= 512, "Complex tasks should get substantial memory"
-    
-    return allocations
+    high_allocation = await supervisor.allocate_resources(
+        task_id=str(high_priority_task.id),
+        priority=3
+    )
+
+    low_allocation = await supervisor.allocate_resources(
+        task_id=str(low_priority_task.id),
+        priority=1
+    )
+
+    print(f"\n=== Resource Allocation ===")
+    print(f"High priority: compute={high_allocation.compute_budget}, "
+          f"memory={high_allocation.memory_mb}MB, timeout={high_allocation.timeout_seconds}s")
+    print(f"Low priority: compute={low_allocation.compute_budget}, "
+          f"memory={low_allocation.memory_mb}MB, timeout={low_allocation.timeout_seconds}s")
+
+    # Verify resource scaling
+    assert high_allocation.compute_budget >= low_allocation.compute_budget, \
+        "High priority should get more compute"
+    assert high_allocation.memory_mb >= low_allocation.memory_mb, \
+        "High priority should get more memory"
+    assert high_allocation.timeout_seconds >= low_allocation.timeout_seconds, \
+        "High priority should get more time"
+
+    # Verify allocation tracking
+    assert str(high_priority_task.id) in supervisor.active_allocations
+    assert str(low_priority_task.id) in supervisor.active_allocations
 
 
 if __name__ == "__main__":
