@@ -2,6 +2,57 @@
 
 **Advanced Context Engineering - Focused Context Analytics** for AI-Assisted Development
 
+## Quick Start
+
+### Enable/Disable Context Optimization
+
+**Method 1: Simple File Toggle (Recommended)**
+```bash
+# Enable context optimization
+touch .context_optimization_enabled
+
+# Disable context optimization
+touch .context_optimization_disabled
+
+# Remove both files to use environment variable settings
+rm .context_optimization_enabled .context_optimization_disabled
+```
+
+**Method 2: Environment Variables**
+```bash
+# Enable context optimization
+export CONTEXT_OPTIMIZATION_ENABLED=true
+
+# Disable context optimization
+export CONTEXT_OPTIMIZATION_ENABLED=false
+```
+
+**Method 3: Development Loop Commands**
+```bash
+# Enable via script
+./scripts/development/run-implementation-loop.sh --enable-optimization
+
+# Disable via script
+./scripts/development/run-implementation-loop.sh --disable-optimization
+```
+
+### Check Current Status
+
+```python
+from src.utils.context_optimization_runtime import ContextOptimizationRuntimeControl
+
+runtime = ContextOptimizationRuntimeControl()
+print(runtime.get_status_report())
+```
+
+Or via command line:
+```bash
+# Check if optimization is enabled
+./scripts/development/run-implementation-loop.sh --status
+```
+
+---
+
 ## Overview
 
 ACE-FCA is an intelligent context optimization system that dramatically reduces token usage in AI-assisted development workflows while maintaining code quality. It achieves **66% context reduction** by intelligently selecting only the most relevant specifications and documentation for each development task.
