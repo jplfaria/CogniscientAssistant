@@ -512,3 +512,30 @@ def pytest_configure(config):
     sys.modules['baml_client.baml_client'] = mock_baml_client.baml_client
     sys.modules['baml_client.baml_client.types'] = mock_types
     sys.modules['baml_client.types'] = mock_types
+
+
+# Test fixtures
+@pytest.fixture
+def mock_baml_wrapper():
+    """Create mock BAML wrapper for testing agents."""
+    from unittest.mock import MagicMock, AsyncMock
+
+    wrapper = MagicMock()
+
+    # Evolution methods
+    wrapper.evolve_hypothesis = AsyncMock()
+    wrapper.crossover_hypotheses = AsyncMock()
+    wrapper.mutate_hypothesis = AsyncMock()
+
+    # Comparison methods
+    wrapper.compare_hypotheses = AsyncMock()
+    wrapper.generate_comparison_reasoning = AsyncMock()
+
+    # Generation methods
+    wrapper.generate_hypothesis = AsyncMock()
+
+    # Review methods
+    wrapper.generate_review = AsyncMock()
+    wrapper.generate_critique = AsyncMock()
+
+    return wrapper
