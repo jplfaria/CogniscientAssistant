@@ -484,12 +484,12 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 ## Phase 13: Evolution Agent
 
 ### BAML Functions Required
-- [ ] Implement EvolveHypothesis BAML function
-- [ ] Implement CrossoverHypotheses BAML function
-- [ ] Implement MutateHypothesis BAML function
-- [ ] Add wrapper methods in BAMLWrapper
-- [ ] Update test mocks in conftest.py
-- [ ] Write tests for BAML functions
+- [x] Implement EvolveHypothesis BAML function
+- [x] Implement CrossoverHypotheses BAML function
+- [x] Implement MutateHypothesis BAML function
+- [x] Add wrapper methods in BAMLWrapper
+- [x] Update test mocks in conftest.py
+- [x] Write tests for BAML functions
 
 ### Agent Structure
 - [ ] Create EvolutionAgent class

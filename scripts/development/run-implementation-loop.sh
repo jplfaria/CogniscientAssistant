@@ -181,17 +181,56 @@ detect_implementation_phase() {
 
 extract_current_task() {
     # Extract detailed task description for context scoring
+    # Enhanced to detect section groupings and count related tasks
     echo "🔍 Extracting current task details..." >&2
 
     # Check phases in the same order as find_current_phase
     for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18; do
         pattern="## Phase $phase_num:"
 
-        # Find first unchecked task in this phase
-        unchecked_task=$(grep -A50 "$pattern" IMPLEMENTATION_PLAN.md | grep -m1 "^\- \[ \]" | sed 's/^- \[ \] //')
+        # Get the phase section content
+        phase_content=$(grep -A200 "$pattern" IMPLEMENTATION_PLAN.md 2>/dev/null)
 
-        if [ ! -z "$unchecked_task" ]; then
-            echo "Phase $phase_num: $unchecked_task"
+        if [ -z "$phase_content" ]; then
+            continue
+        fi
+
+        # Find first unchecked task in this phase
+        first_unchecked=$(echo "$phase_content" | grep -m1 "^\- \[ \]" | sed 's/^- \[ \] //')
+
+        if [ ! -z "$first_unchecked" ]; then
+            # Try to detect if this task is part of a section
+            # Look for the most recent ### heading before this task
+            section_header=$(echo "$phase_content" | \
+                awk '
+                    /^### / {current_section=$0; gsub(/^### /, "", current_section)}
+                    /^- \[ \]/ && !found {print current_section; found=1; exit}
+                ')
+
+            if [ ! -z "$section_header" ]; then
+                # Count unchecked tasks in this section
+                # Extract from section header until next ### or ## or end
+                section_tasks=$(echo "$phase_content" | \
+                    awk -v header="$section_header" '
+                    /^### / {
+                        current=$0; gsub(/^### /, "", current)
+                        if (current == header) {in_section=1; next}
+                        else if (in_section) {exit}
+                    }
+                    in_section && /^## / {exit}
+                    in_section && /^- \[ \]/ {count++}
+                    END {print count+0}
+                    ')
+
+                # Only use section info if we found multiple related tasks
+                if [ "$section_tasks" -gt 1 ]; then
+                    echo "Phase $phase_num: $section_header - $section_tasks tasks ($first_unchecked, ...)"
+                    return 0
+                fi
+            fi
+
+            # Fallback: just return the single task (original behavior)
+            echo "Phase $phase_num: $first_unchecked"
             return 0
         fi
     done
