@@ -347,13 +347,13 @@ class BAMLWrapper:
         complementary_hypothesis: Optional[Hypothesis] = None,
     ) -> Hypothesis:
         """Enhance or evolve a hypothesis.
-        
+
         Args:
             original_hypothesis: Hypothesis to enhance
             enhancement_strategy: Strategy (refine, combine, simplify, paradigm_shift)
             feedback: Optional feedback to incorporate
             complementary_hypothesis: For combination strategy
-            
+
         Returns:
             Enhanced hypothesis
         """
@@ -364,12 +364,141 @@ class BAMLWrapper:
                 feedback=feedback,
                 complementary_hypothesis=complementary_hypothesis,
             )
-            
+
             logger.info(f"Enhanced hypothesis {original_hypothesis.id} using {enhancement_strategy}")
             return result
-            
+
         except Exception as e:
             logger.error(f"Error enhancing hypothesis: {e}")
+            raise
+
+    async def evolve_hypothesis(
+        self,
+        original_hypothesis: Hypothesis,
+        evolution_strategy: str,
+        feedback: Optional[List[str]] = None,
+        research_goal: str = "",
+    ) -> Hypothesis:
+        """Evolve a hypothesis using refine or simplify strategies.
+
+        Used by Evolution Agent for enhancement and simplification strategies.
+
+        Args:
+            original_hypothesis: Hypothesis to evolve
+            evolution_strategy: Strategy to use (refine or simplify)
+            feedback: Optional feedback from reviews to incorporate
+            research_goal: Original research goal for context
+
+        Returns:
+            Evolved hypothesis
+        """
+        async def _evolve():
+            """Inner function for BAML call."""
+            return await self._client.EvolveHypothesis(
+                original_hypothesis=original_hypothesis,
+                evolution_strategy=evolution_strategy,
+                feedback=feedback,
+                research_goal=research_goal,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _evolve,
+                client_name="ProductionClient",
+                function_name="EvolveHypothesis"
+            )
+
+            logger.info(f"Evolved hypothesis {original_hypothesis.id} using {evolution_strategy}")
+            return result
+
+        except Exception as e:
+            logger.error(f"Error evolving hypothesis: {e}")
+            raise
+
+    async def crossover_hypotheses(
+        self,
+        hypothesis1: Hypothesis,
+        hypothesis2: Hypothesis,
+        research_goal: str,
+        additional_hypotheses: Optional[List[Hypothesis]] = None,
+    ) -> Hypothesis:
+        """Combine multiple hypotheses through crossover.
+
+        Used by Evolution Agent for the combination strategy.
+
+        Args:
+            hypothesis1: First hypothesis to combine
+            hypothesis2: Second hypothesis to combine
+            research_goal: Original research goal for context
+            additional_hypotheses: Optional additional hypotheses to integrate
+
+        Returns:
+            Combined hypothesis
+        """
+        async def _crossover():
+            """Inner function for BAML call."""
+            return await self._client.CrossoverHypotheses(
+                hypothesis1=hypothesis1,
+                hypothesis2=hypothesis2,
+                research_goal=research_goal,
+                additional_hypotheses=additional_hypotheses,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _crossover,
+                client_name="ProductionClient",
+                function_name="CrossoverHypotheses"
+            )
+
+            logger.info(f"Combined hypotheses {hypothesis1.id} and {hypothesis2.id}")
+            return result
+
+        except Exception as e:
+            logger.error(f"Error combining hypotheses: {e}")
+            raise
+
+    async def mutate_hypothesis(
+        self,
+        original_hypothesis: Hypothesis,
+        research_goal: str,
+        mutation_guidance: Optional[str] = None,
+    ) -> Hypothesis:
+        """Radically transform a hypothesis through mutation.
+
+        Used by Evolution Agent for the out-of-box/paradigm shift strategy.
+
+        Args:
+            original_hypothesis: Hypothesis to transform radically
+            research_goal: Original research goal for context
+            mutation_guidance: Optional guidance for mutation direction
+
+        Returns:
+            Mutated hypothesis
+        """
+        async def _mutate():
+            """Inner function for BAML call."""
+            return await self._client.MutateHypothesis(
+                original_hypothesis=original_hypothesis,
+                research_goal=research_goal,
+                mutation_guidance=mutation_guidance,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _mutate,
+                client_name="ProductionClient",
+                function_name="MutateHypothesis"
+            )
+
+            logger.info(f"Mutated hypothesis {original_hypothesis.id}")
+            return result
+
+        except Exception as e:
+            logger.error(f"Error mutating hypothesis: {e}")
             raise
             
     async def calculate_similarity(

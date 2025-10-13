@@ -326,6 +326,89 @@ def pytest_configure(config):
 
     mock_b.GenerateComparisonReasoning = AsyncMock(side_effect=generate_comparison_reasoning_side_effect)
 
+    # Phase 13: Evolution - Hypothesis Evolution Functions
+    def evolve_hypothesis_side_effect(*args, **kwargs):
+        """Mock for EvolveHypothesis BAML function."""
+        original_hypothesis = kwargs.get('original_hypothesis')
+        evolution_strategy = kwargs.get('evolution_strategy', 'refine')
+        feedback = kwargs.get('feedback', [])
+
+        # Create evolved hypothesis
+        evolved_hypothesis = MagicMock()
+        evolved_hypothesis.id = f"evolved-{original_hypothesis.id if original_hypothesis else 'test'}"
+        evolved_hypothesis.summary = f"Evolved: {original_hypothesis.summary if original_hypothesis else 'test hypothesis'}"
+        evolved_hypothesis.category = original_hypothesis.category if original_hypothesis else "therapeutic"
+
+        if evolution_strategy == "refine":
+            evolved_hypothesis.full_description = f"Refined version with stronger evidence: {original_hypothesis.full_description if original_hypothesis else 'test'}"
+            evolved_hypothesis.novelty_claim = "Enhanced novelty with additional evidence"
+            evolved_hypothesis.confidence_score = 0.90
+        elif evolution_strategy == "simplify":
+            evolved_hypothesis.full_description = "Simplified version focusing on core mechanism"
+            evolved_hypothesis.novelty_claim = "Streamlined approach for easier testing"
+            evolved_hypothesis.confidence_score = 0.85
+        else:
+            evolved_hypothesis.full_description = f"Evolved: {original_hypothesis.full_description if original_hypothesis else 'test'}"
+            evolved_hypothesis.novelty_claim = "Evolved novelty claim"
+            evolved_hypothesis.confidence_score = 0.88
+
+        evolved_hypothesis.assumptions = ["Evolved assumption 1", "Evolved assumption 2", "Evolved assumption 3"]
+        evolved_hypothesis.reasoning = f"Evolution strategy '{evolution_strategy}' applied with feedback"
+        evolved_hypothesis.generation_method = f"evolution_{evolution_strategy}"
+        evolved_hypothesis.created_at = "2024-01-01T00:00:00Z"
+        evolved_hypothesis.experimental_protocol = mock_protocol
+        evolved_hypothesis.supporting_evidence = []
+
+        return evolved_hypothesis
+
+    def crossover_hypotheses_side_effect(*args, **kwargs):
+        """Mock for CrossoverHypotheses BAML function."""
+        hypothesis1 = kwargs.get('hypothesis1')
+        hypothesis2 = kwargs.get('hypothesis2')
+
+        # Create combined hypothesis
+        combined_hypothesis = MagicMock()
+        combined_hypothesis.id = "crossover-combined-123"
+        combined_hypothesis.summary = f"Combined: {hypothesis1.summary if hypothesis1 else 'H1'} + {hypothesis2.summary if hypothesis2 else 'H2'}"
+        combined_hypothesis.category = hypothesis1.category if hypothesis1 else "therapeutic"
+        combined_hypothesis.full_description = "Unified hypothesis integrating mechanisms from both parent hypotheses"
+        combined_hypothesis.novelty_claim = "Synergistic combination of complementary approaches"
+        combined_hypothesis.assumptions = ["Combined assumption 1", "Combined assumption 2", "Combined assumption 3"]
+        combined_hypothesis.reasoning = "Synthesis of complementary mechanisms and approaches"
+        combined_hypothesis.confidence_score = 0.88
+        combined_hypothesis.generation_method = "evolution_crossover"
+        combined_hypothesis.created_at = "2024-01-01T00:00:00Z"
+        combined_hypothesis.experimental_protocol = mock_protocol
+        combined_hypothesis.supporting_evidence = []
+
+        return combined_hypothesis
+
+    def mutate_hypothesis_side_effect(*args, **kwargs):
+        """Mock for MutateHypothesis BAML function."""
+        original_hypothesis = kwargs.get('original_hypothesis')
+        mutation_guidance = kwargs.get('mutation_guidance')
+
+        # Create mutated hypothesis with paradigm shift
+        mutated_hypothesis = MagicMock()
+        mutated_hypothesis.id = f"mutated-{original_hypothesis.id if original_hypothesis else 'test'}"
+        mutated_hypothesis.summary = f"Paradigm shift: {original_hypothesis.summary if original_hypothesis else 'test hypothesis'}"
+        mutated_hypothesis.category = "methodology"  # Often changes category
+        mutated_hypothesis.full_description = "Radically transformed hypothesis using unconventional approach from different domain"
+        mutated_hypothesis.novelty_claim = "Paradigm-shifting approach challenging fundamental assumptions"
+        mutated_hypothesis.assumptions = ["Radical assumption 1", "Unconventional assumption 2", "Cross-domain insight"]
+        mutated_hypothesis.reasoning = "Applied cross-domain analogy and challenged core assumptions"
+        mutated_hypothesis.confidence_score = 0.75  # Lower due to novelty
+        mutated_hypothesis.generation_method = "evolution_mutation"
+        mutated_hypothesis.created_at = "2024-01-01T00:00:00Z"
+        mutated_hypothesis.experimental_protocol = mock_protocol
+        mutated_hypothesis.supporting_evidence = []
+
+        return mutated_hypothesis
+
+    mock_b.EvolveHypothesis = AsyncMock(side_effect=evolve_hypothesis_side_effect)
+    mock_b.CrossoverHypotheses = AsyncMock(side_effect=crossover_hypotheses_side_effect)
+    mock_b.MutateHypothesis = AsyncMock(side_effect=mutate_hypothesis_side_effect)
+
     # Phase 15: Meta-Review
     mock_b.GenerateAgentFeedback = AsyncMock()
     mock_b.FormatResearchOverview = AsyncMock()

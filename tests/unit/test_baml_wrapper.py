@@ -352,3 +352,193 @@ class TestBAMLWrapper:
                 )
             
             assert "Parse Error" in str(exc_info.value)
+
+    # Phase 13: Evolution Agent BAML Functions Tests
+
+    @pytest.mark.asyncio
+    async def test_evolve_hypothesis_refine(self, baml_wrapper, mock_hypothesis):
+        """Test hypothesis evolution with refine strategy."""
+        mock_result = MagicMock(spec=Hypothesis,
+                               id="evolved-hyp_001",
+                               summary="Evolved: Test hypothesis",
+                               generation_method="evolution_refine",
+                               confidence_score=0.90)
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            result = await baml_wrapper.evolve_hypothesis(
+                original_hypothesis=mock_hypothesis,
+                evolution_strategy="refine",
+                feedback=["Add more evidence", "Clarify methodology"],
+                research_goal="Test research goal"
+            )
+
+            assert result.id == "evolved-hyp_001"
+            assert "Evolved:" in result.summary
+            assert result.generation_method == "evolution_refine"
+            assert result.confidence_score == 0.90
+
+    @pytest.mark.asyncio
+    async def test_evolve_hypothesis_simplify(self, baml_wrapper, mock_hypothesis):
+        """Test hypothesis evolution with simplify strategy."""
+        mock_result = MagicMock(spec=Hypothesis,
+                               id="evolved-hyp_001",
+                               summary="Simplified hypothesis",
+                               generation_method="evolution_simplify",
+                               confidence_score=0.85)
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            result = await baml_wrapper.evolve_hypothesis(
+                original_hypothesis=mock_hypothesis,
+                evolution_strategy="simplify",
+                feedback=None,
+                research_goal="Test research goal"
+            )
+
+            assert result.id == "evolved-hyp_001"
+            assert result.generation_method == "evolution_simplify"
+            assert result.confidence_score == 0.85
+
+    @pytest.mark.asyncio
+    async def test_crossover_hypotheses(self, baml_wrapper, mock_hypothesis):
+        """Test hypothesis crossover/combination strategy."""
+        hypothesis2 = MagicMock(spec=Hypothesis,
+                               id="hyp_002",
+                               summary="Second hypothesis",
+                               category="Therapeutic")
+
+        mock_result = MagicMock(spec=Hypothesis,
+                               id="crossover-combined-123",
+                               summary="Combined: Test hypothesis + Second hypothesis",
+                               generation_method="evolution_crossover",
+                               confidence_score=0.88)
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            result = await baml_wrapper.crossover_hypotheses(
+                hypothesis1=mock_hypothesis,
+                hypothesis2=hypothesis2,
+                research_goal="Test research goal",
+                additional_hypotheses=None
+            )
+
+            assert result.id == "crossover-combined-123"
+            assert "Combined:" in result.summary
+            assert result.generation_method == "evolution_crossover"
+            assert result.confidence_score == 0.88
+
+    @pytest.mark.asyncio
+    async def test_crossover_with_additional_hypotheses(self, baml_wrapper, mock_hypothesis):
+        """Test crossover with additional hypotheses provided."""
+        hypothesis2 = MagicMock(spec=Hypothesis, id="hyp_002")
+        hypothesis3 = MagicMock(spec=Hypothesis, id="hyp_003")
+
+        mock_result = MagicMock(spec=Hypothesis,
+                               id="crossover-multi-123",
+                               generation_method="evolution_crossover")
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            result = await baml_wrapper.crossover_hypotheses(
+                hypothesis1=mock_hypothesis,
+                hypothesis2=hypothesis2,
+                research_goal="Test research goal",
+                additional_hypotheses=[hypothesis3]
+            )
+
+            assert result.id == "crossover-multi-123"
+            assert result.generation_method == "evolution_crossover"
+
+    @pytest.mark.asyncio
+    async def test_mutate_hypothesis(self, baml_wrapper, mock_hypothesis):
+        """Test hypothesis mutation/paradigm shift strategy."""
+        mock_result = MagicMock(spec=Hypothesis,
+                               id="mutated-hyp_001",
+                               summary="Paradigm shift: Test hypothesis",
+                               category="methodology",  # Category may change
+                               generation_method="evolution_mutation",
+                               confidence_score=0.75)  # Lower confidence due to novelty
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            result = await baml_wrapper.mutate_hypothesis(
+                original_hypothesis=mock_hypothesis,
+                research_goal="Test research goal",
+                mutation_guidance="Apply biological approach"
+            )
+
+            assert result.id == "mutated-hyp_001"
+            assert "Paradigm shift:" in result.summary
+            assert result.generation_method == "evolution_mutation"
+            assert result.confidence_score == 0.75
+
+    @pytest.mark.asyncio
+    async def test_mutate_hypothesis_without_guidance(self, baml_wrapper, mock_hypothesis):
+        """Test mutation without specific guidance."""
+        mock_result = MagicMock(spec=Hypothesis,
+                               id="mutated-hyp_001",
+                               generation_method="evolution_mutation")
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         new_callable=AsyncMock, return_value=mock_result):
+
+            result = await baml_wrapper.mutate_hypothesis(
+                original_hypothesis=mock_hypothesis,
+                research_goal="Test research goal",
+                mutation_guidance=None  # No specific guidance
+            )
+
+            assert result.id == "mutated-hyp_001"
+            assert result.generation_method == "evolution_mutation"
+
+    @pytest.mark.asyncio
+    async def test_evolve_hypothesis_error_handling(self, baml_wrapper, mock_hypothesis):
+        """Test error handling in evolve_hypothesis."""
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         side_effect=Exception("Evolution Error")):
+
+            with pytest.raises(Exception) as exc_info:
+                await baml_wrapper.evolve_hypothesis(
+                    original_hypothesis=mock_hypothesis,
+                    evolution_strategy="refine",
+                    research_goal="Test goal"
+                )
+
+            assert "Evolution Error" in str(exc_info.value)
+
+    @pytest.mark.asyncio
+    async def test_crossover_hypotheses_error_handling(self, baml_wrapper, mock_hypothesis):
+        """Test error handling in crossover_hypotheses."""
+        hypothesis2 = MagicMock(spec=Hypothesis, id="hyp_002")
+
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         side_effect=Exception("Crossover Error")):
+
+            with pytest.raises(Exception) as exc_info:
+                await baml_wrapper.crossover_hypotheses(
+                    hypothesis1=mock_hypothesis,
+                    hypothesis2=hypothesis2,
+                    research_goal="Test goal"
+                )
+
+            assert "Crossover Error" in str(exc_info.value)
+
+    @pytest.mark.asyncio
+    async def test_mutate_hypothesis_error_handling(self, baml_wrapper, mock_hypothesis):
+        """Test error handling in mutate_hypothesis."""
+        with patch.object(baml_wrapper.error_handler, 'call_with_retry',
+                         side_effect=Exception("Mutation Error")):
+
+            with pytest.raises(Exception) as exc_info:
+                await baml_wrapper.mutate_hypothesis(
+                    original_hypothesis=mock_hypothesis,
+                    research_goal="Test goal"
+                )
+
+            assert "Mutation Error" in str(exc_info.value)

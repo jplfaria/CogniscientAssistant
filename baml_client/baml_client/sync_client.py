@@ -119,6 +119,20 @@ class BamlSyncClient:
                 "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"comparison_criteria": comparison_criteria,"debate_context": debate_context,
             })
             return typing.cast(types.ComparisonResult, result.cast_to(types, types, stream_types, False, __runtime__))
+    def CrossoverHypotheses(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,research_goal: str,additional_hypotheses: typing.Optional[typing.List["types.Hypothesis"]] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> types.Hypothesis:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.CrossoverHypotheses(hypothesis1=hypothesis1,hypothesis2=hypothesis2,research_goal=research_goal,additional_hypotheses=additional_hypotheses,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="CrossoverHypotheses", args={
+                "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"research_goal": research_goal,"additional_hypotheses": additional_hypotheses,
+            })
+            return typing.cast(types.Hypothesis, result.cast_to(types, types, stream_types, False, __runtime__))
     def EnhanceHypothesis(self, original_hypothesis: types.Hypothesis,enhancement_strategy: str,feedback: typing.Optional[typing.List[str]] = None,complementary_hypothesis: typing.Optional["types.Hypothesis"] = None,
         baml_options: BamlCallOptions = {},
     ) -> types.Hypothesis:
@@ -147,6 +161,20 @@ class BamlSyncClient:
                 "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"context": context,
             })
             return typing.cast(types.Review, result.cast_to(types, types, stream_types, False, __runtime__))
+    def EvolveHypothesis(self, original_hypothesis: types.Hypothesis,evolution_strategy: str,feedback: typing.Optional[typing.List[str]],research_goal: str,
+        baml_options: BamlCallOptions = {},
+    ) -> types.Hypothesis:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.EvolveHypothesis(original_hypothesis=original_hypothesis,evolution_strategy=evolution_strategy,feedback=feedback,research_goal=research_goal,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="EvolveHypothesis", args={
+                "original_hypothesis": original_hypothesis,"evolution_strategy": evolution_strategy,"feedback": feedback,"research_goal": research_goal,
+            })
+            return typing.cast(types.Hypothesis, result.cast_to(types, types, stream_types, False, __runtime__))
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
         baml_options: BamlCallOptions = {},
     ) -> types.ResearchPatterns:
@@ -217,6 +245,20 @@ class BamlSyncClient:
                 "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"literature_enabled": literature_enabled,"tournament_context": tournament_context,
             })
             return typing.cast(types.Review, result.cast_to(types, types, stream_types, False, __runtime__))
+    def MutateHypothesis(self, original_hypothesis: types.Hypothesis,research_goal: str,mutation_guidance: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> types.Hypothesis:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.MutateHypothesis(original_hypothesis=original_hypothesis,research_goal=research_goal,mutation_guidance=mutation_guidance,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="MutateHypothesis", args={
+                "original_hypothesis": original_hypothesis,"research_goal": research_goal,"mutation_guidance": mutation_guidance,
+            })
+            return typing.cast(types.Hypothesis, result.cast_to(types, types, stream_types, False, __runtime__))
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> types.ParsedResearchGoal:
@@ -278,6 +320,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.ComparisonResult, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def CrossoverHypotheses(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,research_goal: str,additional_hypotheses: typing.Optional[typing.List["types.Hypothesis"]] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="CrossoverHypotheses", args={
+            "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"research_goal": research_goal,"additional_hypotheses": additional_hypotheses,
+        })
+        return baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis](
+          result,
+          lambda x: typing.cast(stream_types.Hypothesis, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.Hypothesis, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def EnhanceHypothesis(self, original_hypothesis: types.Hypothesis,enhancement_strategy: str,feedback: typing.Optional[typing.List[str]] = None,complementary_hypothesis: typing.Optional["types.Hypothesis"] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis]:
@@ -300,6 +354,18 @@ class BamlStreamClient:
           result,
           lambda x: typing.cast(stream_types.Review, x.cast_to(types, types, stream_types, True, __runtime__)),
           lambda x: typing.cast(types.Review, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
+    def EvolveHypothesis(self, original_hypothesis: types.Hypothesis,evolution_strategy: str,feedback: typing.Optional[typing.List[str]],research_goal: str,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="EvolveHypothesis", args={
+            "original_hypothesis": original_hypothesis,"evolution_strategy": evolution_strategy,"feedback": feedback,"research_goal": research_goal,
+        })
+        return baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis](
+          result,
+          lambda x: typing.cast(stream_types.Hypothesis, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.Hypothesis, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
@@ -362,6 +428,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.Review, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def MutateHypothesis(self, original_hypothesis: types.Hypothesis,research_goal: str,mutation_guidance: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="MutateHypothesis", args={
+            "original_hypothesis": original_hypothesis,"research_goal": research_goal,"mutation_guidance": mutation_guidance,
+        })
+        return baml_py.BamlSyncStream[stream_types.Hypothesis, types.Hypothesis](
+          result,
+          lambda x: typing.cast(stream_types.Hypothesis, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.Hypothesis, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlSyncStream[stream_types.ParsedResearchGoal, types.ParsedResearchGoal]:
@@ -408,6 +486,13 @@ class BamlHttpRequestClient:
             "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"comparison_criteria": comparison_criteria,"debate_context": debate_context,
         }, mode="request")
         return result
+    def CrossoverHypotheses(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,research_goal: str,additional_hypotheses: typing.Optional[typing.List["types.Hypothesis"]] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="CrossoverHypotheses", args={
+            "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"research_goal": research_goal,"additional_hypotheses": additional_hypotheses,
+        }, mode="request")
+        return result
     def EnhanceHypothesis(self, original_hypothesis: types.Hypothesis,enhancement_strategy: str,feedback: typing.Optional[typing.List[str]] = None,complementary_hypothesis: typing.Optional["types.Hypothesis"] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -420,6 +505,13 @@ class BamlHttpRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="EvaluateHypothesis", args={
             "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"context": context,
+        }, mode="request")
+        return result
+    def EvolveHypothesis(self, original_hypothesis: types.Hypothesis,evolution_strategy: str,feedback: typing.Optional[typing.List[str]],research_goal: str,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="EvolveHypothesis", args={
+            "original_hypothesis": original_hypothesis,"evolution_strategy": evolution_strategy,"feedback": feedback,"research_goal": research_goal,
         }, mode="request")
         return result
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
@@ -455,6 +547,13 @@ class BamlHttpRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateReview", args={
             "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"literature_enabled": literature_enabled,"tournament_context": tournament_context,
+        }, mode="request")
+        return result
+    def MutateHypothesis(self, original_hypothesis: types.Hypothesis,research_goal: str,mutation_guidance: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="MutateHypothesis", args={
+            "original_hypothesis": original_hypothesis,"research_goal": research_goal,"mutation_guidance": mutation_guidance,
         }, mode="request")
         return result
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,
@@ -493,6 +592,13 @@ class BamlHttpStreamRequestClient:
             "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"comparison_criteria": comparison_criteria,"debate_context": debate_context,
         }, mode="stream")
         return result
+    def CrossoverHypotheses(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,research_goal: str,additional_hypotheses: typing.Optional[typing.List["types.Hypothesis"]] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="CrossoverHypotheses", args={
+            "hypothesis1": hypothesis1,"hypothesis2": hypothesis2,"research_goal": research_goal,"additional_hypotheses": additional_hypotheses,
+        }, mode="stream")
+        return result
     def EnhanceHypothesis(self, original_hypothesis: types.Hypothesis,enhancement_strategy: str,feedback: typing.Optional[typing.List[str]] = None,complementary_hypothesis: typing.Optional["types.Hypothesis"] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -505,6 +611,13 @@ class BamlHttpStreamRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="EvaluateHypothesis", args={
             "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"context": context,
+        }, mode="stream")
+        return result
+    def EvolveHypothesis(self, original_hypothesis: types.Hypothesis,evolution_strategy: str,feedback: typing.Optional[typing.List[str]],research_goal: str,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="EvolveHypothesis", args={
+            "original_hypothesis": original_hypothesis,"evolution_strategy": evolution_strategy,"feedback": feedback,"research_goal": research_goal,
         }, mode="stream")
         return result
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
@@ -540,6 +653,13 @@ class BamlHttpStreamRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateReview", args={
             "hypothesis": hypothesis,"review_type": review_type,"evaluation_criteria": evaluation_criteria,"literature_enabled": literature_enabled,"tournament_context": tournament_context,
+        }, mode="stream")
+        return result
+    def MutateHypothesis(self, original_hypothesis: types.Hypothesis,research_goal: str,mutation_guidance: typing.Optional[str] = None,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="MutateHypothesis", args={
+            "original_hypothesis": original_hypothesis,"research_goal": research_goal,"mutation_guidance": mutation_guidance,
         }, mode="stream")
         return result
     def ParseResearchGoal(self, natural_language_goal: str,domain_context: typing.Optional[str] = None,

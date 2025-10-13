@@ -36,6 +36,12 @@ class LlmResponseParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="CompareHypotheses", llm_response=llm_response, mode="request")
         return typing.cast(types.ComparisonResult, result)
 
+    def CrossoverHypotheses(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.Hypothesis:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="CrossoverHypotheses", llm_response=llm_response, mode="request")
+        return typing.cast(types.Hypothesis, result)
+
     def EnhanceHypothesis(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> types.Hypothesis:
@@ -47,6 +53,12 @@ class LlmResponseParser:
     ) -> types.Review:
         result = self.__options.merge_options(baml_options).parse_response(function_name="EvaluateHypothesis", llm_response=llm_response, mode="request")
         return typing.cast(types.Review, result)
+
+    def EvolveHypothesis(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.Hypothesis:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="EvolveHypothesis", llm_response=llm_response, mode="request")
+        return typing.cast(types.Hypothesis, result)
 
     def ExtractResearchPatterns(
         self, llm_response: str, baml_options: BamlCallOptions = {},
@@ -77,6 +89,12 @@ class LlmResponseParser:
     ) -> types.Review:
         result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateReview", llm_response=llm_response, mode="request")
         return typing.cast(types.Review, result)
+
+    def MutateHypothesis(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.Hypothesis:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="MutateHypothesis", llm_response=llm_response, mode="request")
+        return typing.cast(types.Hypothesis, result)
 
     def ParseResearchGoal(
         self, llm_response: str, baml_options: BamlCallOptions = {},
@@ -110,6 +128,12 @@ class LlmStreamParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="CompareHypotheses", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.ComparisonResult, result)
 
+    def CrossoverHypotheses(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.Hypothesis:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="CrossoverHypotheses", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.Hypothesis, result)
+
     def EnhanceHypothesis(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> stream_types.Hypothesis:
@@ -121,6 +145,12 @@ class LlmStreamParser:
     ) -> stream_types.Review:
         result = self.__options.merge_options(baml_options).parse_response(function_name="EvaluateHypothesis", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.Review, result)
+
+    def EvolveHypothesis(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.Hypothesis:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="EvolveHypothesis", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.Hypothesis, result)
 
     def ExtractResearchPatterns(
         self, llm_response: str, baml_options: BamlCallOptions = {},
@@ -151,6 +181,12 @@ class LlmStreamParser:
     ) -> stream_types.Review:
         result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateReview", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.Review, result)
+
+    def MutateHypothesis(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.Hypothesis:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="MutateHypothesis", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.Hypothesis, result)
 
     def ParseResearchGoal(
         self, llm_response: str, baml_options: BamlCallOptions = {},

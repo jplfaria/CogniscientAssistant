@@ -1,7 +1,7 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 12: Create tests/integration/test_phase12_ranking_real.py
+Phase 12: Implement EvolveHypothesis BAML function
 
 ## Relevant Specifications
 ### 001 system overview
@@ -1111,566 +1111,604 @@ except Exception as e:
 - Integration with observability platforms
 ---
 
-### 010 evolution agent
+### 023 llm abstraction
 
-# Evolution Agent Specification
+# LLM Abstraction Layer Specification
 
-**Type**: Agent  
-**Interactions**: Supervisor Agent, Ranking Agent, Meta-review Agent, Context Memory, Web Search Interface
+**Type**: Infrastructure Component  
+**Interactions**: All Agents, Argo Gateway Integration  
+**Prerequisites**: 
+- Read: Multi-Agent Architecture Specification
+- Read: Agent Interaction Protocols Specification
+- Understand: BAML (Basically A Modeling Language) concepts
 
-## Prerequisites
-- Read: 009-ranking-agent.md - Tournament system and Elo ratings
-- Read: 012-meta-review-agent.md - Feedback synthesis (when available)
-- Understand: Hypothesis structure and tournament dynamics
+## Purpose
 
-## Overview
-
-The Evolution Agent continuously refines and improves top-ranked hypotheses through various evolutionary strategies. It creates new hypothesis variants that must compete in tournaments, enabling the system to iteratively improve research quality through natural selection of ideas.
+The LLM Abstraction Layer provides a model-agnostic interface for all agent-to-LLM interactions within the AI Co-Scientist system. This layer ensures the system can leverage various LLM providers without requiring changes to agent logic.
 
 ## Core Behaviors
 
-### Evolution Strategies
+The LLM Abstraction Layer:
+- Provides uniform interfaces for text generation, analysis, and reasoning
+- Maintains provider-agnostic communication protocols
+- Handles model-specific capabilities transparently
+- Supports multimodal inputs when available
+- Manages context windows appropriately for each model
 
-The Evolution Agent MUST implement four primary evolution strategies:
+## Behavioral Requirements
 
-1. **Enhancement**
-   - Identify weaknesses in existing hypotheses
-   - Search literature for supporting evidence
-   - Improve coherence, practicality, and feasibility
-   - Address invalid assumptions and reasoning gaps
+### Model Independence
 
-2. **Combination**
-   - Merge best aspects of multiple top-ranked hypotheses
-   - Create synthetic hypotheses that integrate complementary ideas
-   - Preserve strengths while mitigating weaknesses
+The abstraction layer MUST:
+- Accept requests in a standardized format regardless of underlying model
+- Return responses in a consistent structure across all providers
+- Handle provider-specific errors uniformly
+- Support switching between models without agent modification
 
-3. **Simplification**
-   - Reduce hypothesis complexity for easier testing
-   - Extract core insights from complex proposals
-   - Improve clarity without losing essential content
+The abstraction layer MUST NOT:
+- Expose model-specific parameters to agents
+- Require agents to know which LLM is being used
+- Allow implementation details to leak through the interface
 
-4. **Out-of-Box Thinking**
-   - Generate divergent variations of existing hypotheses
-   - Apply analogical reasoning from other domains
-   - Explore unconventional approaches inspired by top performers
+### Request Handling
 
-### Hypothesis Protection
+When an agent submits a request, the abstraction layer MUST:
+1. Validate the request format
+2. Transform the request to provider-specific format
+3. Submit to the appropriate LLM endpoint
+4. Parse the provider response
+5. Return standardized response to the agent
 
-The Evolution Agent MUST:
-- Create NEW hypothesis instances rather than modifying existing ones
-- Preserve the integrity of tournament-validated hypotheses
-- Ensure all evolved hypotheses compete for ranking
+## Input Specification
 
-## Inputs
+### Agent Request Format
 
-```yaml
-evolution_task:
-  task_id: string
-  strategy: enum[enhancement, combination, simplification, out_of_box]
-  source_hypotheses:
-    - hypothesis_id: string
-      elo_rating: number
-      tournament_wins: number
-      tournament_losses: number
-      content:
-        summary: string
-        full_description: string
-        experimental_protocol: string
-        testability_score: number
-  meta_review_feedback: optional
-    synthesis: string
-    improvement_suggestions: list[string]
-  context:
-    research_goal: string
-    domain_constraints: list[string]
-    existing_hypothesis_count: number
+```
+{
+  "request_id": "unique_identifier",
+  "agent_type": "generation|reflection|ranking|evolution|proximity|meta-review",
+  "request_type": "generate|analyze|evaluate|compare",
+  "content": {
+    "prompt": "natural language instruction",
+    "context": {
+      "previous_results": [...],
+      "domain_knowledge": [...],
+      "constraints": [...]
+    },
+    "parameters": {
+      "max_length": integer,
+      "temperature": float (0.0-1.0),
+      "response_format": "text|structured|list"
+    }
+  }
+}
 ```
 
-## Outputs
+### Supported Request Types
 
-```yaml
-evolved_hypothesis:
-  task_id: string
-  parent_hypotheses: list[string]  # IDs of source hypotheses
-  evolution_strategy: string
-  hypothesis:
-    summary: string
-    full_description: string
-    experimental_protocol: string
-    key_improvements: list[string]
-    evolution_rationale: string
-  metadata:
-    created_timestamp: datetime
-    evolution_path: string  # e.g., "enhancement->combination"
+- **generate**: Create new content (hypotheses, protocols, text)
+- **analyze**: Evaluate existing content for specific criteria
+- **evaluate**: Score or rank content against criteria
+- **compare**: Assess relative merits of multiple items
+
+## Output Specification
+
+### Standard Response Format
+
+```
+{
+  "request_id": "matching_input_id",
+  "status": "success|error|partial",
+  "response": {
+    "content": "generated or analyzed content",
+    "metadata": {
+      "model_used": "identifier",
+      "tokens_used": integer,
+      "processing_time": float
+    }
+  },
+  "error": {
+    "code": "error_type",
+    "message": "human_readable_description",
+    "recoverable": boolean
+  }
+}
 ```
 
-## Behavioral Contracts
+## Provider Management
 
-### Enhancement Strategy
-The agent MUST:
-- Identify at least one specific weakness in the source hypothesis
-- Provide literature-backed improvements when using web search
-- Maintain the core research direction while addressing gaps
-- Document the enhancement rationale
+The abstraction layer MUST support:
+- Multiple concurrent providers
+- Fallback strategies when primary provider fails
+- Load balancing across equivalent models
+- Provider-specific rate limiting
+- Automatic retry with exponential backoff
 
-### Combination Strategy
-The agent MUST:
-- Select 2-5 complementary hypotheses for combination
-- Identify non-conflicting elements from each source
-- Create a coherent merged hypothesis, not a simple concatenation
-- Explain how the combination improves upon individual components
+## Model Capabilities
 
-### Simplification Strategy
-The agent MUST:
-- Reduce experimental complexity by at least 30%
-- Maintain the core scientific insight
-- Improve testability score
-- Document what was removed and why
+The abstraction layer MUST:
+- Track capabilities of each available model
+- Route requests to appropriate models based on requirements
+- Handle capability mismatches gracefully
+- Provide clear feedback when requested operations exceed model capabilities
 
-### Out-of-Box Strategy
-The agent MUST:
-- Generate variations that differ substantially from source
-- Apply cross-domain analogies when possible
-- Maintain scientific plausibility
-- Explain the divergent thinking approach used
+### Capability Matrix Example
 
-## Interaction Protocols
-
-### With Ranking Agent
-1. Receive top-ranked hypotheses (typically Elo rating > 1200)
-2. Access tournament performance data
-3. Submit evolved hypotheses for new tournament evaluation
-
-### With Meta-review Agent
-1. Receive synthesis of feedback patterns
-2. Incorporate improvement suggestions into evolution process
-3. Align evolution strategies with identified research gaps
-
-### With Web Search Interface
-1. Query literature for enhancement evidence
-2. Find analogies for out-of-box thinking
-3. Validate feasibility of evolved approaches
-
-### With Context Memory
-1. Store evolution lineage for each hypothesis
-2. Track which strategies produce successful variants
-3. Access full tournament state and hypothesis repository
-
-## Examples
-
-### Example 1: Enhancement Strategy
-```yaml
-Input:
-  strategy: enhancement
-  source_hypothesis:
-    summary: "JAK inhibitors for AML treatment"
-    weakness: "Limited evidence for combination therapy"
-
-Output:
-  evolved_hypothesis:
-    summary: "JAK inhibitors combined with BCL-2 inhibitors for AML"
-    key_improvements:
-      - "Added synergistic BCL-2 targeting based on recent Nature paper"
-      - "Specified biomarker-driven patient selection criteria"
-    evolution_rationale: "Literature search revealed promising JAK/BCL-2 combination data in preclinical AML models"
+```
+{
+  "model_capabilities": {
+    "gemini-2.0": {
+      "max_context": 1000000,
+      "multimodal": true,
+      "streaming": true,
+      "function_calling": true
+    },
+    "gpt-4": {
+      "max_context": 128000,
+      "multimodal": true,
+      "streaming": true,
+      "function_calling": true
+    },
+    "claude-3": {
+      "max_context": 200000,
+      "multimodal": true,
+      "streaming": true,
+      "function_calling": false
+    }
+  }
+}
 ```
 
-### Example 2: Combination Strategy
-```yaml
-Input:
-  strategy: combination
-  source_hypotheses:
-    - "STING pathway activation for liver fibrosis"
-    - "Macrophage reprogramming in fibrotic disease"
+## Context Management
 
-Output:
-  evolved_hypothesis:
-    summary: "STING-mediated macrophage reprogramming for liver fibrosis reversal"
-    key_improvements:
-      - "Integrated STING activation with macrophage targeting"
-      - "Combined molecular mechanism with cellular approach"
-    evolution_rationale: "STING pathway can drive macrophage polarization, creating synergy"
-```
+The abstraction layer MUST:
+- Track context usage per request
+- Implement smart truncation when context exceeds limits
+- Preserve critical information during truncation
+- Warn agents when approaching context limits
+- Support conversation memory across multiple requests
 
-### Example 3: Simplification Strategy
-```yaml
-Input:
-  strategy: simplification
-  source_hypothesis:
-    summary: "Multi-omics approach with proteomics, metabolomics, and transcriptomics for AMR detection"
+## Integration Requirements
 
-Output:
-  evolved_hypothesis:
-    summary: "Targeted metabolomics panel for rapid AMR detection"
-    key_improvements:
-      - "Focused on metabolomics alone for faster results"
-      - "Reduced from 3 platforms to 1"
-      - "Decreased time to result from 72h to 6h"
-    evolution_rationale: "Metabolomics showed strongest signal in preliminary data"
-```
+### With Agents
 
-### Example 4: Out-of-Box Strategy
-```yaml
-Input:
-  strategy: out_of_box
-  source_hypothesis:
-    summary: "Small molecule inhibitors for antimicrobial resistance"
+- All agents access LLMs exclusively through this abstraction
+- Agents remain unaware of underlying model changes
+- Response formats remain consistent regardless of provider
 
-Output:
-  evolved_hypothesis:
-    summary: "Engineered bacteriophage cocktails with CRISPR payloads for precision AMR treatment"
-    key_improvements:
-      - "Shifted from chemical to biological intervention"
-      - "Applied synthetic biology approach"
-      - "Enabled strain-specific targeting"
-    evolution_rationale: "Applied viral engineering concepts from cancer immunotherapy to infectious disease"
-```
+### With Argo Gateway
 
-## Performance Characteristics
-
-The Evolution Agent SHOULD:
-- Process evolution tasks within 60 seconds
-- Generate hypotheses that achieve >20% tournament win rate
-- Produce at least 1 successful variant per 5 attempts
-- Adapt strategy selection based on tournament feedback
+- Abstraction layer connects to Argo Gateway for model access
+- Handles authentication and routing transparently
+- Manages connection pooling and resource optimization
 
 ## Error Handling
 
-The agent MUST handle:
-- Insufficient source hypotheses for combination (fallback to enhancement)
-- Web search failures (proceed with cached knowledge)
-- Invalid evolution strategies (log error, skip task)
-- Hypothesis generation failures (report to Supervisor, retry with different strategy)
+The abstraction layer MUST handle:
+- Network timeouts with automatic retry
+- Rate limiting with request queuing
+- Model unavailability with fallback options
+- Invalid responses with error transformation
+- Context overflow with intelligent truncation
+
+## Performance Requirements
+
+- Response latency MUST NOT exceed 2x the underlying model latency
+- Abstraction overhead MUST remain under 100ms
+- Support for concurrent requests limited only by provider quotas
+- Automatic request batching when beneficial
+
+## Safety Boundaries
+
+The abstraction layer MUST:
+- Filter requests that violate safety policies
+- Log all requests and responses for audit
+- Implement content filtering based on configured rules
+- Prevent prompt injection attempts
+- Maintain request isolation between agents
+
+## Examples
+
+### Hypothesis Generation Request
+
+Agent submits:
+```
+{
+  "request_id": "gen-001",
+  "agent_type": "generation",
+  "request_type": "generate",
+  "content": {
+    "prompt": "Generate novel hypotheses for repurposing metformin for Acute Myeloid Leukemia treatment",
+    "context": {
+      "domain_knowledge": ["AML pathophysiology", "metformin mechanisms"],
+      "constraints": ["focus on metabolic pathways", "consider combination therapies"]
+    },
+    "parameters": {
+      "max_length": 2000,
+      "temperature": 0.8,
+      "response_format": "structured"
+    }
+  }
+}
+```
+
+Abstraction layer returns:
+```
+{
+  "request_id": "gen-001",
+  "status": "success",
+  "response": {
+    "content": {
+      "hypotheses": [
+        {
+          "summary": "Metformin enhances chemotherapy sensitivity in AML",
+          "mechanism": "AMPK activation leads to mTOR inhibition...",
+          "evidence_level": "preclinical"
+        }
+      ]
+    },
+    "metadata": {
+      "model_used": "gemini-2.0",
+      "tokens_used": 1523,
+      "processing_time": 2.3
+    }
+  }
+}
+```
+
+### Model Failover Scenario
+
+1. Agent submits request to abstraction layer
+2. Primary model (Gemini 2.0) returns timeout error
+3. Abstraction layer automatically retries with fallback (GPT-4)
+4. Response returned to agent with appropriate metadata
+5. Agent remains unaware of the failover
+
+## Integration with BAML
+
+The abstraction layer interfaces are defined using BAML to ensure:
+- Type-safe communication between components
+- Automatic client generation for multiple languages
+- Consistent error handling across implementations
+- Easy addition of new providers
+
+The BAML definitions specify the interface contracts while allowing flexible implementation choices for model integration.
+
+### BAML Prompt Structure Requirements
+
+All BAML functions MUST follow a specific prompt structure to ensure compatibility with all supported models:
+
+1. **System + User Roles Required**: Every BAML prompt MUST include both `{{ _.role("system") }}` and `{{ _.role("user") }}` sections
+2. **Claude/Gemini Compatibility**: These models require at least one user message; system-only prompts will fail
+3. **Prompt Template**:
+   ```baml
+   prompt #"
+     {{ _.role("system") }}
+     [General instructions and capabilities]
+     
+     {{ _.role("user") }}
+     [Specific request with parameters]
+   "#
+   ```
+
+### Model-Specific Parameter Requirements
+
+Different models have specific parameter requirements that the abstraction layer MUST handle:
+
+1. **O-series models (o3, o1)**: 
+   - Use `max_completion_tokens` instead of `max_tokens`
+   - Silently ignore `max_tokens` parameter
+   
+2. **Claude models**:
+   - Require at least one user message
+   - System content must be string type (not array)
+   
+3. **Gemini models**:
+   - Also require at least one user message
+   - Support standard OpenAI-compatible parameters
+
+The abstraction layer MUST automatically handle these model-specific requirements transparently.
 ---
 
-### 012 meta review agent
+### 011 proximity agent
 
-# Meta-review Agent Specification
+# Proximity Agent Specification
 
 **Type**: Agent  
-**Interactions**: Supervisor Agent, Context Memory, All Other Agents (via feedback)
-
-## Prerequisites
-- Read: Reflection Agent Specification (for understanding review types)
-- Read: Ranking Agent Specification (for tournament debate patterns)
-- Understand: Feedback propagation concepts from System Overview
+**Interactions**: Supervisor Agent, Context Memory, Ranking Agent  
 
 ## Overview
 
-The Meta-review Agent synthesizes insights from all reviews and tournament debates, identifying recurring patterns and generating feedback to improve the system's performance in subsequent iterations. It also produces comprehensive research overviews and identifies potential research contacts. This agent enables the AI Co-Scientist's continuous self-improvement without requiring back-propagation or fine-tuning.
+The Proximity Agent calculates similarity between research hypotheses and proposals, building and maintaining a proximity graph. It assists in organizing hypotheses into related clusters and helps the Ranking Agent prioritize tournament matches between similar hypotheses. This agent ensures diverse yet coherent exploration of the research space.
 
 ## Core Behaviors
 
-### Pattern Synthesis
-- Analyzes all review outputs from Reflection Agent
-- Examines tournament debate transcripts from Ranking Agent
-- Identifies recurring themes, critiques, and recommendations
-- Detects systematic issues across multiple hypotheses
-- Recognizes successful patterns that lead to high-quality hypotheses
+### Similarity Calculation
+- Computes pairwise similarity scores between hypotheses
+- Considers research goal context in similarity assessments
+- Uses semantic understanding to identify conceptual relationships
+- Updates similarity scores as hypotheses evolve
 
-### Feedback Generation
-- Creates actionable feedback for each agent type
-- Tailors feedback to agent-specific responsibilities
-- Prioritizes critical issues that affect hypothesis quality
-- Balances comprehensive coverage with concise recommendations
-- Ensures feedback improves future iterations without overfitting
+### Graph Construction
+- Builds a proximity graph connecting related hypotheses
+- Maintains edge weights representing similarity strength
+- Identifies hypothesis clusters based on similarity thresholds
+- Updates graph structure as new hypotheses are added
 
-### Research Overview Generation
-- Synthesizes top-ranked hypotheses into coherent research directions
-- Organizes hypotheses by thematic areas
-- Justifies importance of each research direction
-- Suggests specific experiments within each area
-- Formats output according to specified templates (e.g., NIH Specific Aims)
-
-### Research Contact Identification
-- Analyzes literature references from hypothesis generation
-- Identifies domain experts relevant to research hypotheses
-- Provides reasoning for each suggested contact
-- Groups contacts by expertise area
-- Includes contact information when available in public sources
+### Cluster Management
+- Groups highly similar hypotheses into conceptual clusters
+- Tracks cluster evolution over time
+- Identifies outlier hypotheses exploring unique directions
+- Provides cluster summaries for research overview
 
 ## Inputs
 
 ### From Supervisor Agent
 ```
 Input Structure:
-  - task_type: "generate_meta_review" | "create_research_overview"
-  - iteration_number: integer
+  - task_type: "calculate_proximity"
+  - hypothesis_ids: List[string]
   - research_goal: string
-  - target_format: string (optional, e.g., "NIH_specific_aims")
-  - feedback_config:
-    - include_all_agents: boolean
-    - priority_threshold: float
-    - synthesis_depth: "summary" | "detailed"
+  - similarity_config:
+    - threshold: float (minimum similarity for edge creation)
+    - clustering_method: "hierarchical" | "density_based"
+    - update_existing: boolean
 ```
 
 ### From Context Memory
 ```
 Retrieved Data:
-  - reflection_reviews: List[
-      - hypothesis_id: string
-      - review_type: string
-      - review_content: string
-      - identified_issues: List[string]
-      - strengths: List[string]
-      - recommendations: List[string]
-    ]
-  - tournament_debates: List[
-      - match_id: string
-      - hypothesis_1_id: string
-      - hypothesis_2_id: string
-      - debate_transcript: string
-      - decision_rationale: string
-      - key_arguments: List[string]
-    ]
-  - hypothesis_rankings: List[
-      - hypothesis_id: string
-      - elo_rating: float
-      - rank_position: integer
-    ]
-  - previous_meta_reviews: List[meta_review] (if any)
+  - hypothesis_details:
+    - hypothesis_id: string
+    - summary: string
+    - full_description: string
+    - experimental_approach: string
+    - timestamp: datetime
+  - existing_proximity_graph:
+    - nodes: List[hypothesis_id]
+    - edges: List[{source, target, weight}]
+    - clusters: List[cluster_definition]
 ```
 
 ## Outputs
 
-### Meta-review Critique
+### Proximity Graph
 ```
-Critique Structure:
-  - synthesis_summary: string
-  - common_patterns: List[
-      - pattern_type: string
-      - frequency: integer
-      - description: string
-      - impact_on_quality: "high" | "medium" | "low"
-      - examples: List[hypothesis_id]
+Graph Structure:
+  - nodes: List[
+      - hypothesis_id: string
+      - cluster_id: string (optional)
+      - centrality_score: float
     ]
-  - agent_specific_feedback:
-    - generation_agent:
-      - strengths: List[string]
-      - improvement_areas: List[string]
-      - specific_recommendations: List[string]
-    - reflection_agent:
-      - missed_issues: List[string]
-      - review_consistency: float
-      - suggested_focus_areas: List[string]
-    - ranking_agent:
-      - debate_quality: string
-      - ranking_consistency: float
-      - improvement_suggestions: List[string]
-    - evolution_agent:
-      - evolution_effectiveness: string
-      - diversity_assessment: string
-      - strategy_recommendations: List[string]
-  - iteration_improvements:
-    - metrics_comparison: object
-    - progress_indicators: List[string]
-    - next_iteration_priorities: List[string]
+  - edges: List[
+      - source_id: string
+      - target_id: string
+      - similarity_score: float (0.0 to 1.0)
+      - similarity_type: string (conceptual|methodological|target-based)
+    ]
+  - graph_metrics:
+    - density: float
+    - average_clustering_coefficient: float
+    - connected_components: integer
 ```
 
-### Research Overview
+### Cluster Analysis
 ```
-Overview Structure:
-  - executive_summary: string
-  - research_areas: List[
-      - area_title: string
-      - importance_justification: string
-      - key_hypotheses: List[
-          - hypothesis_id: string
-          - hypothesis_summary: string
-          - elo_rating: float
-        ]
-      - proposed_experiments: List[
-          - experiment_description: string
-          - expected_outcomes: string
-          - resource_requirements: string
-        ]
-      - related_literature: List[citation]
+Cluster Structure:
+  - clusters: List[
+      - cluster_id: string
+      - member_hypotheses: List[hypothesis_id]
+      - cluster_theme: string
+      - representative_hypothesis: hypothesis_id
+      - internal_similarity: float
     ]
-  - cross_cutting_themes: List[string]
-  - innovation_highlights: List[string]
-  - risk_assessment: string
-  - recommended_next_steps: List[string]
-  - potential_collaborators: List[research_contact]
+  - outliers: List[hypothesis_id]
+  - cluster_relationships: List[{cluster_1, cluster_2, relationship_strength}]
 ```
 
-### Research Contacts
+### Similarity Report
 ```
-Contact Structure:
-  - contacts: List[
-      - name: string (redacted if needed)
-      - institution: string
-      - expertise_areas: List[string]
-      - relevance_reasoning: string
-      - relevant_publications: List[citation]
-      - contact_priority: "high" | "medium" | "low"
+Report Structure:
+  - pairwise_similarities: List[
+      - hypothesis_1: hypothesis_id
+      - hypothesis_2: hypothesis_id
+      - overall_similarity: float
+      - similarity_breakdown:
+        - conceptual: float
+        - methodological: float
+        - target_overlap: float
     ]
-  - expertise_gaps: List[string]
-  - collaboration_opportunities: List[string]
+  - diversity_metrics:
+    - coverage_score: float
+    - redundancy_score: float
+    - exploration_breadth: float
 ```
 
 ## Behavioral Contracts
 
-### Pattern Recognition
-- MUST analyze ALL available reviews and debates
-- MUST identify patterns that appear in >20% of reviews
-- MUST distinguish between systematic and isolated issues
-- MUST weight patterns by their impact on hypothesis quality
-- SHOULD recognize both positive and negative patterns
+### Similarity Assessment
+- MUST consider research goal context in all similarity calculations
+- MUST use consistent similarity metrics across all comparisons
+- MUST normalize similarity scores to [0.0, 1.0] range
+- MUST distinguish between different types of similarity
+- SHOULD identify both obvious and subtle conceptual relationships
 
-### Feedback Quality
-- MUST provide actionable, specific feedback
-- MUST avoid overly general recommendations
-- MUST tailor feedback to each agent's capabilities
-- MUST prioritize high-impact improvements
-- SHOULD balance criticism with recognition of strengths
+### Graph Maintenance
+- MUST maintain graph consistency as hypotheses are added/removed
+- MUST update similarities when hypotheses are evolved
+- MUST preserve historical similarity data for analysis
+- SHOULD optimize graph structure for efficient querying
+- SHOULD detect and merge duplicate or near-duplicate hypotheses
 
-### Overview Coherence
-- MUST organize hypotheses into logical research areas
-- MUST provide clear justification for each area's importance
-- MUST ensure proposed experiments are feasible
-- MUST maintain consistency with research goal
-- SHOULD identify synergies between research areas
-
-### Contact Identification
-- MUST base suggestions on actual literature citations
-- MUST provide clear reasoning for each contact
-- MUST respect privacy (redact names when appropriate)
-- SHOULD identify diverse expertise areas
-- SHOULD prioritize based on relevance to hypotheses
+### Clustering Quality
+- MUST produce stable clusters across minor hypothesis variations
+- MUST ensure clusters are interpretable and meaningful
+- MUST identify clear cluster themes or commonalities
+- SHOULD balance cluster size and cohesion
+- SHOULD adapt clustering granularity to hypothesis pool size
 
 ## Interaction Protocols
 
 ### With Supervisor Agent
 ```
-1. Receive meta-review generation task
-2. Request relevant data from Context Memory
-3. Process reviews and debates systematically
-4. Generate comprehensive feedback and/or overview
-5. Return results with confidence metrics
-6. Update task status to "completed"
+1. Receive proximity calculation task
+2. Estimate computation time based on hypothesis count
+3. Report progress for large hypothesis sets
+4. Return complete proximity graph and clusters
+5. Update task status to "completed"
 ```
 
 ### With Context Memory
 ```
-1. Query all reviews for current iteration
-2. Retrieve tournament debates and results
-3. Access hypothesis rankings and details
-4. Fetch previous meta-reviews for comparison
-5. Store generated meta-review and overview
-6. Maintain version history
+1. Query hypothesis details for similarity calculation
+2. Retrieve existing proximity graph if available
+3. Lock graph structure during updates
+4. Write updated graph atomically
+5. Maintain graph version history
 ```
 
-### Feedback Propagation
+### With Ranking Agent
 ```
-1. Feedback appended to agent prompts in next iteration
-2. No direct agent communication required
-3. Feedback persists across iterations
-4. Agents adapt behavior based on feedback
-5. System improves without fine-tuning
+1. Provide similarity scores for hypothesis pairs
+2. Suggest high-similarity matches for tournaments
+3. Identify cluster representatives for diverse comparisons
+4. Update graph based on tournament results
 ```
 
 ## Examples
 
-### Example 1: Common Pattern Identification
+### Example 1: Drug Repurposing Similarity
 ```
-Scenario: ALS drug repurposing research
+Input:
+  - Research goal: "Repurpose FDA-approved drugs for AML treatment"
+  - Hypothesis A: "Metformin targets AMPK pathway in AML cells"
+  - Hypothesis B: "Sitagliptin modulates immune response in AML"
+  - Hypothesis C: "Rapamycin inhibits mTOR in leukemic stem cells"
 
-Reviews analyzed: 45 hypothesis reviews, 120 tournament debates
+Process:
+  - Calculate semantic similarity of mechanisms
+  - Identify pathway relationships (AMPK-mTOR connection)
+  - Assess target cell overlap
+  - Consider therapeutic approach similarity
 
-Identified patterns:
-1. Blood-brain barrier issue (38/45 reviews, 84%)
-   - Many proposed drugs cannot cross BBB
-   - Impact: High - renders hypothesis non-viable
-   - Recommendation: Check BBB permeability early
-
-2. Incomplete mechanism description (22/45 reviews, 49%)
-   - Hypotheses lack detailed pathway analysis
-   - Impact: Medium - affects experimental design
-   - Recommendation: Require pathway diagrams
-
-3. Missing dosage considerations (28/45 reviews, 62%)
-   - Clinical relevance unclear without dosing
-   - Impact: Medium - affects feasibility
-   - Recommendation: Include therapeutic window analysis
+Output:
+  - A-C similarity: 0.85 (related pathways, same target cells)
+  - A-B similarity: 0.45 (different mechanisms, same disease)
+  - B-C similarity: 0.40 (different approaches)
+  - Cluster: {A, C} - "Metabolic pathway inhibitors"
 ```
 
-### Example 2: Agent-Specific Feedback
+### Example 2: Hypothesis Clustering
 ```
-Generation Agent Feedback:
-- Strengths:
-  - Excellent literature grounding (95% with citations)
-  - Creative combination of existing drugs
-  - Good coverage of different mechanism classes
-  
-- Improvement Areas:
-  - Consider BBB permeability constraints upfront
-  - Include more specific molecular targets
-  - Address potential drug interactions
-  
-- Specific Recommendations:
-  1. Add BBB permeability check to hypothesis template
-  2. Require identification of specific protein targets
-  3. Include preliminary safety assessment
+Input:
+  - 50 hypotheses for liver fibrosis treatment
+  - Clustering threshold: 0.7
 
-Reflection Agent Feedback:
-- Missed Issues:
-  - Overlooked drug interaction risks in 30% of reviews
-  - Inconsistent evaluation of novelty claims
-  
-- Suggested Focus Areas:
-  1. Standardize novelty assessment criteria
-  2. Always check for drug-drug interactions
-  3. Verify experimental feasibility claims
+Process:
+  1. Calculate 1,225 pairwise similarities
+  2. Build proximity graph with edges > 0.7
+  3. Apply clustering algorithm
+  4. Identify cluster themes
+  5. Find outlier hypotheses
+
+Output:
+  - 8 clusters identified:
+    - "Epigenetic modulators" (12 hypotheses)
+    - "Anti-fibrotic cytokines" (8 hypotheses)
+    - "Stellate cell inhibitors" (7 hypotheses)
+    - etc.
+  - 3 outlier hypotheses exploring novel mechanisms
+  - Graph density: 0.24
 ```
 
-### Example 3: Research Overview (NIH Format)
+### Example 3: Dynamic Graph Update
 ```
-Research Goal: "Novel treatments for liver fibrosis"
+Scenario: New hypothesis added to existing pool
 
-SPECIFIC AIMS
+Input:
+  - New hypothesis: "CRISPR-edited hepatocytes for fibrosis reversal"
+  - Existing graph: 30 nodes, 85 edges
 
-The long-term goal is to develop effective therapies for liver fibrosis, 
-a major cause of morbidity affecting millions worldwide. Based on our 
-AI-assisted hypothesis generation, we propose three innovative approaches:
+Process:
+  1. Calculate similarity to all 30 existing hypotheses
+  2. Add edges where similarity > threshold
+  3. Check if new hypothesis joins existing cluster
+  4. Update cluster assignments if needed
+  5. Recalculate graph metrics
 
-Aim 1: Investigate epigenetic modulators for fibrosis reversal
-- Test BET inhibitors in hepatic stellate cells
-- Evaluate HDAC6-specific inhibitors
-- Assess combination epigenetic therapy
-
-Aim 2: Develop targeted anti-fibrotic cytokine delivery
-- Engineer IL-10 variants with enhanced stability
-- Create hepatocyte-specific delivery vectors
-- Test in humanized liver organoids
-
-Aim 3: Explore CRISPR-based stellate cell reprogramming
-- Design guide RNAs for key fibrotic genes
-- Develop AAV-based delivery system
-- Validate in patient-derived organoids
-
-Expected Outcomes: These studies will identify 2-3 lead candidates
-for preclinical development, potentially transforming fibrosis treatment.
+Output:
+  - 4 new edges created
+  - Hypothesis joins "Gene therapy" cluster
+  - Cluster internal similarity: 0.78 → 0.81
+  - Graph density: 0.189 → 0.194
 ```
+
+## Technical Implementation
+
+### Embedding-Based Similarity Calculation
+
+The Proximity Agent uses **embedding-based similarity calculation** rather than LLM reasoning for computational efficiency and scalability.
+
+**Why Embeddings:**
+- Computational efficiency: O(n) embedding calls vs O(n²) LLM calls
+- Scalability: 50 hypotheses = 50 embeddings + fast math vs 1,225 LLM calls
+- Consistency: Deterministic similarity scores
+- Speed: ~5 seconds for 50 hypotheses vs hours with LLM comparisons
+
+**Embedding Service:**
+- Model: OpenAI `text-embedding-3-small` (1536 dimensions)
+- Access: Via Argo Gateway proxy at `http://localhost:8000/v1/embeddings`
+- Endpoint: POST to `/v1/resource/embed/` with model `v3small`
+- Fallback: Local sentence-transformers if Argo unavailable
+
+**Similarity Calculation:**
+```python
+# Get embeddings for each hypothesis (once per hypothesis)
+embedding1 = await embedding_service.embed_hypothesis(hyp1.id, hyp1.full_description)
+embedding2 = await embedding_service.embed_hypothesis(hyp2.id, hyp2.full_description)
+
+# Calculate cosine similarity (fast math operation)
+similarity = cosine_similarity(embedding1, embedding2)
+# Returns float in [0.0, 1.0] range
+```
+
+**LLM Usage:**
+- ❌ NOT used for pairwise similarity calculation
+- ✅ ONLY used for cluster theme generation via `GenerateClusterSummary` BAML function
+- Token usage: Minimal (<50 per cluster summary)
+
+**Caching Strategy:**
+- Embeddings cached in Context Memory (key: `embedding:{hypothesis_id}`)
+- In-memory cache for active session performance
+- Regenerate only if hypothesis text changes
+- Cache invalidation on hypothesis evolution
+
+**Performance:**
+- 50 hypotheses: 50 embedding calls (~100ms each) = ~5 seconds
+- Pairwise similarities: 1,225 math operations = <1 second
+- Total: ~6 seconds vs hours with LLM-based comparison
+- Memory: ~300KB for 50 hypothesis embeddings (1536 dims × 4 bytes × 50)
 
 ## Performance Characteristics
 
-### Processing Requirements
-- Review analysis: O(n*m) where n=hypotheses, m=review types
-- Pattern detection: O(n²) for cross-hypothesis patterns
-- Feedback generation: O(a) where a=number of agents
-- Overview synthesis: O(n log n) for hypothesis ranking
+### Computational Complexity
+- Embedding generation: O(n) for n hypotheses
+- Similarity calculation: O(n²) for pairwise comparisons (but fast math, not LLM)
+- Graph construction: O(n² + e) where e is edge count
+- Clustering: O(n² log n) worst case
+- Incremental update: O(n) for single hypothesis addition
 
 ### Quality Metrics
-- Pattern detection accuracy: >85% agreement with expert analysis
-- Feedback actionability: >90% of recommendations implementable
-- Overview coherence: >4.0/5.0 expert rating
-- Contact relevance: >80% appropriate suggestions
+- Similarity consistency: >0.95 test-retest reliability
+- Cluster stability: >0.85 adjusted Rand index
+- Semantic accuracy: >0.80 agreement with expert groupings
+- Graph sparsity: Typically 20-30% edge density
 
-### Timing Constraints
-- Meta-review generation: Complete within 5 minutes
-- Research overview: Format within 10 minutes
-- Feedback propagation: Available for next iteration
-- Contact identification: Real-time during overview generation
+### Resource Usage
+- Memory: O(n) for embeddings + O(n²) for similarity matrix
+- Storage: Compressed graph format ~10KB per 100 hypotheses
+- Computation: Embedding calls via Argo (parallel batching supported)
+- Caching: Embeddings cached indefinitely, similarity scores cached for 24 hours
 ---
 
 ## Implementation Guidelines
@@ -1953,6 +1991,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Thu Oct  2 02:53:56 CDT 2025
-Task: Phase 12: Create tests/integration/test_phase12_ranking_real.py
+Generated at: Mon Oct 13 08:19:18 CDT 2025
+Task: Phase 12: Implement EvolveHypothesis BAML function
 Selected specifications:        6 of       29 total

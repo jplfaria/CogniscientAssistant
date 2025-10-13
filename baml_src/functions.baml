@@ -987,6 +987,341 @@ function ExtractResearchPatterns(
 }
 
 // ============================================================================
+// Hypothesis Evolution Functions (Phase 13)
+// ============================================================================
+
+// General purpose hypothesis evolution function
+// Covers enhancement and simplification strategies
+function EvolveHypothesis(
+  original_hypothesis: Hypothesis @description("Hypothesis to evolve"),
+  evolution_strategy: string @description("Strategy: refine or simplify"),
+  feedback: string[]? @description("Feedback from reviews to incorporate"),
+  research_goal: string @description("Original research goal for context")
+) -> Hypothesis {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a research scientist specialized in evolving and refining hypotheses.
+    You excel at incorporating feedback, addressing weaknesses, and improving hypothesis quality.
+    You can refine hypotheses by adding evidence and detail, or simplify them for easier testing.
+    You ALWAYS return complete hypotheses with all required fields populated.
+
+    {{ _.role("user") }}
+    Please evolve the following hypothesis using the {{ evolution_strategy }} strategy.
+
+    Research Goal Context: {{ research_goal }}
+
+    Original Hypothesis:
+    ID: {{ original_hypothesis.id }}
+    Summary: {{ original_hypothesis.summary }}
+    Category: {{ original_hypothesis.category }}
+    Full Description: {{ original_hypothesis.full_description }}
+    Novelty Claim: {{ original_hypothesis.novelty_claim }}
+
+    Assumptions:
+    {% for assumption in original_hypothesis.assumptions %}
+    - {{ assumption }}
+    {% endfor %}
+
+    Reasoning: {{ original_hypothesis.reasoning }}
+    Confidence Score: {{ original_hypothesis.confidence_score }}
+
+    Experimental Protocol:
+    Objective: {{ original_hypothesis.experimental_protocol.objective }}
+    Methodology: {{ original_hypothesis.experimental_protocol.methodology }}
+    Timeline: {{ original_hypothesis.experimental_protocol.timeline }}
+    Required Resources: {{ original_hypothesis.experimental_protocol.required_resources | join(", ") }}
+    Success Metrics: {{ original_hypothesis.experimental_protocol.success_metrics | join(", ") }}
+    Potential Challenges: {{ original_hypothesis.experimental_protocol.potential_challenges | join(", ") }}
+    Safety Considerations: {{ original_hypothesis.experimental_protocol.safety_considerations | join(", ") }}
+
+    {% if feedback %}
+    Feedback to Address:
+    {% for item in feedback %}
+    - {{ item }}
+    {% endfor %}
+    {% endif %}
+
+    Evolution Strategy: {{ evolution_strategy }}
+
+    {% if evolution_strategy == "refine" %}
+    REFINEMENT INSTRUCTIONS:
+    1. Identify weaknesses or gaps in the original hypothesis
+    2. Strengthen the scientific rationale and evidence base
+    3. Add more detailed methodology or experimental approaches
+    4. Address any feedback provided
+    5. Improve clarity and precision of the hypothesis
+    6. Maintain or increase confidence score if improvements justify it
+
+    Your refined hypothesis should:
+    - Have stronger assumptions backed by reasoning
+    - Include more comprehensive experimental protocols
+    - Address identified weaknesses from feedback
+    - Maintain the core insight while improving overall quality
+
+    {% elif evolution_strategy == "simplify" %}
+    SIMPLIFICATION INSTRUCTIONS:
+    1. Reduce experimental complexity by at least 30%
+    2. Extract the core scientific insight
+    3. Simplify the methodology while maintaining testability
+    4. Remove peripheral elements that don't affect the main hypothesis
+    5. Make the protocol more practical and feasible
+    6. Improve clarity by removing unnecessary complexity
+
+    Your simplified hypothesis should:
+    - Have fewer but more critical assumptions
+    - Feature streamlined experimental protocols
+    - Maintain the core novelty claim
+    - Be significantly more practical to test
+    - Have equal or higher testability despite simplification
+    {% endif %}
+
+    CRITICAL: Generate an evolved hypothesis with ALL required fields properly populated:
+
+    Required Top-Level Fields:
+    - id: New unique identifier (e.g., "hyp_evolved_12345")
+    - summary: Clear one-sentence description
+    - category: One of: Mechanistic, Therapeutic, Diagnostic, Biomarker, Methodology, Other
+    - full_description: Comprehensive description (200+ characters)
+    - novelty_claim: What makes this hypothesis novel (30+ characters)
+    - assumptions: List 3+ key assumptions with scientific detail
+    - reasoning: Detailed reasoning process (100+ characters)
+    - confidence_score: Float between 0.0 and 1.0
+    - generation_method: Set to "evolution_{{ evolution_strategy }}"
+    - created_at: Current timestamp in ISO format
+
+    Required Experimental Protocol Fields:
+    - objective: Main experimental objective
+    - methodology: Detailed methodology description
+    - timeline: Expected timeline (e.g., "18 months")
+    - success_metrics: 3-5 measurable, quantifiable outcomes
+    - potential_challenges: 2-4 specific anticipated challenges
+    - safety_considerations: 2-3 concrete safety protocols
+    - required_resources: 3+ specific resources needed
+
+    Required Supporting Evidence:
+    - supporting_evidence: At least 2 relevant citations with complete information
+
+    IMPORTANT: Return the Hypothesis object DIRECTLY at the root level.
+    Do NOT wrap it in {"hypothesis": ...} or any other container.
+    Do NOT leave any required arrays empty.
+
+    The evolved hypothesis must be fully specified and scientifically rigorous.
+  "#
+}
+
+// Crossover function for combining multiple hypotheses
+// Specialized for the combination evolution strategy
+function CrossoverHypotheses(
+  hypothesis1: Hypothesis @description("First hypothesis to combine"),
+  hypothesis2: Hypothesis @description("Second hypothesis to combine"),
+  research_goal: string @description("Original research goal for context"),
+  additional_hypotheses: Hypothesis[]? @description("Optional additional hypotheses to integrate")
+) -> Hypothesis {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a research scientist specialized in synthesizing complementary hypotheses.
+    You excel at identifying synergies between different research approaches and creating
+    unified hypotheses that leverage the strengths of multiple ideas.
+    You create coherent integrated hypotheses, not simple concatenations.
+    You ALWAYS return complete hypotheses with all required fields populated.
+
+    {{ _.role("user") }}
+    Please create a new hypothesis by combining the following complementary hypotheses.
+
+    Research Goal Context: {{ research_goal }}
+
+    Primary Hypothesis 1:
+    ID: {{ hypothesis1.id }}
+    Summary: {{ hypothesis1.summary }}
+    Category: {{ hypothesis1.category }}
+    Full Description: {{ hypothesis1.full_description }}
+    Novelty Claim: {{ hypothesis1.novelty_claim }}
+    Key Assumptions: {{ hypothesis1.assumptions | join(", ") }}
+    Reasoning: {{ hypothesis1.reasoning }}
+
+    Experimental Approach 1:
+    Objective: {{ hypothesis1.experimental_protocol.objective }}
+    Methodology: {{ hypothesis1.experimental_protocol.methodology }}
+    Timeline: {{ hypothesis1.experimental_protocol.timeline }}
+
+    Primary Hypothesis 2:
+    ID: {{ hypothesis2.id }}
+    Summary: {{ hypothesis2.summary }}
+    Category: {{ hypothesis2.category }}
+    Full Description: {{ hypothesis2.full_description }}
+    Novelty Claim: {{ hypothesis2.novelty_claim }}
+    Key Assumptions: {{ hypothesis2.assumptions | join(", ") }}
+    Reasoning: {{ hypothesis2.reasoning }}
+
+    Experimental Approach 2:
+    Objective: {{ hypothesis2.experimental_protocol.objective }}
+    Methodology: {{ hypothesis2.experimental_protocol.methodology }}
+    Timeline: {{ hypothesis2.experimental_protocol.timeline }}
+
+    {% if additional_hypotheses %}
+    Additional Hypotheses to Consider:
+    {% for hyp in additional_hypotheses %}
+    - ID: {{ hyp.id }}, Summary: {{ hyp.summary }}, Novelty: {{ hyp.novelty_claim }}
+    {% endfor %}
+    {% endif %}
+
+    COMBINATION INSTRUCTIONS:
+    1. Identify complementary aspects of each hypothesis
+    2. Find non-conflicting mechanisms or approaches
+    3. Synthesize a unified hypothesis that integrates the best elements
+    4. Explain how the combination improves upon individual components
+    5. Create a coherent experimental protocol that tests the integrated hypothesis
+    6. Ensure the combined novelty claim represents genuine synthesis, not just addition
+
+    Your combined hypothesis should:
+    - Integrate mechanisms or approaches from multiple hypotheses
+    - Have synergistic elements that strengthen each other
+    - Present a unified scientific rationale
+    - Feature an experimental protocol that tests the integrated approach
+    - Offer advantages over testing each hypothesis separately
+    - Maintain scientific coherence and plausibility
+
+    CRITICAL: Generate a combined hypothesis with ALL required fields properly populated:
+
+    Required Top-Level Fields:
+    - id: New unique identifier (e.g., "hyp_crossover_12345")
+    - summary: Clear one-sentence description of the combined approach
+    - category: Choose the most appropriate category
+    - full_description: Comprehensive description explaining the synthesis (200+ characters)
+    - novelty_claim: What makes this combination novel (30+ characters)
+    - assumptions: Integrated assumptions from both hypotheses (3+ total)
+    - reasoning: Detailed reasoning explaining the synergy (150+ characters)
+    - confidence_score: Float between 0.0 and 1.0
+    - generation_method: Set to "evolution_crossover"
+    - created_at: Current timestamp in ISO format
+
+    Required Experimental Protocol Fields:
+    - objective: Integrated experimental objective
+    - methodology: Combined methodology description
+    - timeline: Expected timeline for integrated approach
+    - success_metrics: 3-5 measurable outcomes testing the combination
+    - potential_challenges: 2-4 challenges specific to the combined approach
+    - safety_considerations: 2-3 safety protocols
+    - required_resources: 3+ specific resources needed
+
+    Required Supporting Evidence:
+    - supporting_evidence: At least 2 relevant citations supporting the combination
+
+    IMPORTANT: Return the Hypothesis object DIRECTLY at the root level.
+    Do NOT wrap it in {"hypothesis": ...} or any other container.
+    Do NOT leave any required arrays empty.
+
+    The combined hypothesis must be fully specified and scientifically rigorous.
+  "#
+}
+
+// Mutation function for paradigm shift / out-of-box thinking
+// Specialized for radical transformation of hypotheses
+function MutateHypothesis(
+  original_hypothesis: Hypothesis @description("Hypothesis to transform radically"),
+  research_goal: string @description("Original research goal for context"),
+  mutation_guidance: string? @description("Optional guidance for mutation direction")
+) -> Hypothesis {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a research scientist specialized in creative scientific thinking.
+    You excel at challenging fundamental assumptions and proposing radically different
+    approaches to the same problem. You apply cross-domain analogies, unconventional
+    methodologies, and paradigm-shifting perspectives while maintaining scientific rigor.
+    You ALWAYS return complete hypotheses with all required fields populated.
+
+    {{ _.role("user") }}
+    Please create a radically transformed version of the following hypothesis.
+
+    Research Goal Context: {{ research_goal }}
+
+    Original Hypothesis:
+    ID: {{ original_hypothesis.id }}
+    Summary: {{ original_hypothesis.summary }}
+    Category: {{ original_hypothesis.category }}
+    Full Description: {{ original_hypothesis.full_description }}
+    Novelty Claim: {{ original_hypothesis.novelty_claim }}
+
+    Key Assumptions (to challenge):
+    {% for assumption in original_hypothesis.assumptions %}
+    - {{ assumption }}
+    {% endfor %}
+
+    Current Approach:
+    {{ original_hypothesis.reasoning }}
+
+    Experimental Approach:
+    Objective: {{ original_hypothesis.experimental_protocol.objective }}
+    Methodology: {{ original_hypothesis.experimental_protocol.methodology }}
+
+    {% if mutation_guidance %}
+    Mutation Guidance: {{ mutation_guidance }}
+    {% endif %}
+
+    MUTATION INSTRUCTIONS:
+    1. Challenge at least one fundamental assumption of the original hypothesis
+    2. Propose a radically different approach to the same problem
+    3. Apply cross-domain analogies from other scientific fields
+    4. Consider unconventional methodologies or technologies
+    5. Maintain scientific plausibility despite the paradigm shift
+    6. Explain the divergent thinking that led to this mutation
+
+    Your mutated hypothesis should:
+    - Differ substantially from the original in approach or mechanism
+    - Challenge core assumptions while addressing the same research goal
+    - Introduce novel scientific perspectives or methodologies
+    - Draw inspiration from different domains or recent breakthroughs
+    - Maintain experimental testability despite the radical shift
+    - Offer potential advantages through the unconventional approach
+
+    Examples of mutation types:
+    - Shifting from chemical to biological intervention
+    - Applying techniques from one disease domain to another
+    - Reversing the causal direction of the mechanism
+    - Using technology from a different field (e.g., AI, nanotechnology)
+    - Challenging whether the problem needs solving in the proposed way
+
+    CRITICAL: Generate a mutated hypothesis with ALL required fields properly populated:
+
+    Required Top-Level Fields:
+    - id: New unique identifier (e.g., "hyp_mutated_12345")
+    - summary: Clear one-sentence description of the transformed approach
+    - category: Choose the most appropriate category (may differ from original)
+    - full_description: Comprehensive description explaining the paradigm shift (200+ characters)
+    - novelty_claim: What makes this mutation novel (30+ characters)
+    - assumptions: New assumptions reflecting the paradigm shift (3+ total)
+    - reasoning: Detailed reasoning explaining the radical transformation (150+ characters)
+    - confidence_score: Float between 0.0 and 1.0 (may be lower due to novelty)
+    - generation_method: Set to "evolution_mutation"
+    - created_at: Current timestamp in ISO format
+
+    Required Experimental Protocol Fields:
+    - objective: Transformed experimental objective
+    - methodology: Radically different methodology description
+    - timeline: Expected timeline for new approach
+    - success_metrics: 3-5 measurable outcomes
+    - potential_challenges: 2-4 challenges specific to the new approach
+    - safety_considerations: 2-3 safety protocols
+    - required_resources: 3+ specific resources needed
+
+    Required Supporting Evidence:
+    - supporting_evidence: At least 2 relevant citations (may be from different domains)
+
+    IMPORTANT: Return the Hypothesis object DIRECTLY at the root level.
+    Do NOT wrap it in {"hypothesis": ...} or any other container.
+    Do NOT leave any required arrays empty.
+
+    The mutated hypothesis must be fully specified and scientifically rigorous despite its radical nature.
+  "#
+}
+
+// ============================================================================
 // Research Goal Parsing Functions
 // ============================================================================
 
