@@ -23,7 +23,7 @@ class StreamState(BaseModel, typing.Generic[StreamStateValueT]):
     value: StreamStateValueT
     state: typing_extensions.Literal["Pending", "Incomplete", "Complete"]
 # #########################################################################
-# Generated classes (20)
+# Generated classes (21)
 # #########################################################################
 
 class AgentRequest(BaseModel):
@@ -51,6 +51,16 @@ class Citation(BaseModel):
     year: typing.Optional[int] = None
     doi: typing.Optional[str] = None
     url: typing.Optional[str] = None
+
+class ClusterSummary(BaseModel):
+    cluster_id: typing.Optional[str] = None
+    theme: typing.Optional[str] = None
+    member_hypothesis_ids: typing.List[str]
+    representative_hypothesis_id: typing.Optional[str] = None
+    internal_similarity: typing.Optional[float] = None
+    shared_concepts: typing.List[str]
+    distinguishing_features: typing.List[str]
+    cluster_size: typing.Optional[int] = None
 
 class ComparisonResult(BaseModel):
     winner_id: typing.Optional[str] = None

@@ -303,7 +303,7 @@ class TestRankingAgentRealLLM:
         ranked = await ranking_agent.rank_hypotheses(hypotheses)
 
         # Verify ranking makes scientific sense
-        ranked_ids = [hyp.id for hyp, _ in ranked]
+        ranked_ids = [str(hyp.id) for hyp, _ in ranked]  # Convert UUIDs to strings for comparison
 
         # Verify ranking produces reasonable differentiation (exact order may vary with real LLMs)
         high_quality_position = ranked_ids.index(str(high_quality.id))

@@ -567,11 +567,11 @@ class BAMLWrapper:
         domain_context: Optional[str] = None,
     ) -> ParsedResearchGoal:
         """Parse natural language research goal into structured format.
-        
+
         Args:
             natural_language_goal: User's research goal in natural language
             domain_context: Scientific domain if specified
-            
+
         Returns:
             Parsed research goal with structured components
         """
@@ -580,14 +580,57 @@ class BAMLWrapper:
                 natural_language_goal=natural_language_goal,
                 domain_context=domain_context,
             )
-            
+
             logger.info(f"Parsed research goal: {result.primary_objective}")
             return result
-            
+
         except Exception as e:
             logger.error(f"Error parsing research goal: {e}")
             raise
-            
+
+    async def generate_cluster_summary(
+        self,
+        cluster_hypotheses: List[Hypothesis],
+        research_goal: str,
+        cluster_id: str,
+    ):
+        """Generate LLM-based summary for a cluster of hypotheses.
+
+        Used by Proximity Agent (Phase 14) to generate cluster themes and summaries.
+        This is the ONLY LLM usage in the Proximity Agent - similarity calculation
+        is done via embeddings.
+
+        Args:
+            cluster_hypotheses: Hypotheses in the cluster (2-10 typically)
+            research_goal: Original research goal for context
+            cluster_id: Unique identifier for this cluster
+
+        Returns:
+            ClusterSummary with theme, representative hypothesis, and analysis
+        """
+        async def _generate():
+            """Inner function for BAML call."""
+            return await self._client.GenerateClusterSummary(
+                cluster_hypotheses=cluster_hypotheses,
+                research_goal=research_goal,
+                cluster_id=cluster_id,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _generate,
+                client_name="ProductionClient",
+                function_name="GenerateClusterSummary"
+            )
+
+            logger.info(f"Generated cluster summary for {cluster_id} with {len(cluster_hypotheses)} hypotheses")
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating cluster summary: {e}")
+            raise
+
     def convert_to_agent_request(
         self,
         agent_type: AgentType,

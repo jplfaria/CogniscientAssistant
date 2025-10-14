@@ -184,6 +184,21 @@ class BamlAsyncClient:
                 "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
             })
             return typing.cast(types.ResearchPatterns, result.cast_to(types, types, stream_types, False, __runtime__))
+    async def GenerateClusterSummary(self, cluster_hypotheses: typing.List["types.Hypothesis"],research_goal: str,cluster_id: str,
+        baml_options: BamlCallOptions = {},
+    ) -> types.ClusterSummary:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            # Use streaming internally when on_tick is provided
+            stream = self.stream.GenerateClusterSummary(cluster_hypotheses=cluster_hypotheses,research_goal=research_goal,cluster_id=cluster_id,
+                baml_options=baml_options)
+            return await stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = await self.__options.merge_options(baml_options).call_function_async(function_name="GenerateClusterSummary", args={
+                "cluster_hypotheses": cluster_hypotheses,"research_goal": research_goal,"cluster_id": cluster_id,
+            })
+            return typing.cast(types.ClusterSummary, result.cast_to(types, types, stream_types, False, __runtime__))
     async def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],
         baml_options: BamlCallOptions = {},
     ) -> types.ComparisonResult:
@@ -382,6 +397,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.ResearchPatterns, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def GenerateClusterSummary(self, cluster_hypotheses: typing.List["types.Hypothesis"],research_goal: str,cluster_id: str,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlStream[stream_types.ClusterSummary, types.ClusterSummary]:
+        ctx, result = self.__options.merge_options(baml_options).create_async_stream(function_name="GenerateClusterSummary", args={
+            "cluster_hypotheses": cluster_hypotheses,"research_goal": research_goal,"cluster_id": cluster_id,
+        })
+        return baml_py.BamlStream[stream_types.ClusterSummary, types.ClusterSummary](
+          result,
+          lambda x: typing.cast(stream_types.ClusterSummary, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.ClusterSummary, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlStream[stream_types.ComparisonResult, types.ComparisonResult]:
@@ -523,6 +550,13 @@ class BamlHttpRequestClient:
             "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
         }, mode="request")
         return result
+    async def GenerateClusterSummary(self, cluster_hypotheses: typing.List["types.Hypothesis"],research_goal: str,cluster_id: str,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = await self.__options.merge_options(baml_options).create_http_request_async(function_name="GenerateClusterSummary", args={
+            "cluster_hypotheses": cluster_hypotheses,"research_goal": research_goal,"cluster_id": cluster_id,
+        }, mode="request")
+        return result
     async def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -627,6 +661,13 @@ class BamlHttpStreamRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = await self.__options.merge_options(baml_options).create_http_request_async(function_name="ExtractResearchPatterns", args={
             "hypotheses": hypotheses,"reviews": reviews,"focus": focus,
+        }, mode="stream")
+        return result
+    async def GenerateClusterSummary(self, cluster_hypotheses: typing.List["types.Hypothesis"],research_goal: str,cluster_id: str,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = await self.__options.merge_options(baml_options).create_http_request_async(function_name="GenerateClusterSummary", args={
+            "cluster_hypotheses": cluster_hypotheses,"research_goal": research_goal,"cluster_id": cluster_id,
         }, mode="stream")
         return result
     async def GenerateComparisonReasoning(self, hypothesis1: types.Hypothesis,hypothesis2: types.Hypothesis,comparison_criteria: typing.List[str],debate_round: int,previous_arguments: typing.List[str],

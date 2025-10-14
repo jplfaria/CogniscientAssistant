@@ -28,6 +28,9 @@ type_map = {
     "types.Citation": types.Citation,
     "stream_types.Citation": stream_types.Citation,
 
+    "types.ClusterSummary": types.ClusterSummary,
+    "stream_types.ClusterSummary": stream_types.ClusterSummary,
+
     "types.ComparisonResult": types.ComparisonResult,
     "stream_types.ComparisonResult": stream_types.ComparisonResult,
 

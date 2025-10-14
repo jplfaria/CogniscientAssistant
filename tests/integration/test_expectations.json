@@ -280,25 +280,31 @@
     "description": "Hypothesis evolution and enhancement must function"
   },
   "phase_14": {
-    "name": "Proximity Agent",
+    "name": "Embedding Infrastructure (MUST DO FIRST) + Proximity Agent",
     "must_pass": [
+      "test_embedding_service_initialization",
+      "test_embedding_with_context_memory_integration",
+      "test_similarity_calculation_workflow",
+      "test_find_similar_hypotheses",
+      "test_cache_persistence_across_operations",
+      "test_proximity_agent_workflow_simulation",
       "test_hypothesis_generation",
       "test_similarity_calculations",
       "test_proximity_clustering"
     ],
     "may_fail": [
-      "test_meta_review"
+      "test_meta_review",
+      "test_embedding_service_performance_characteristics"
     ],
     "real_llm_tests": [
       "test_similarity_understanding",
       "test_cluster_coherence"
     ],
     "must_use_baml": [
-      "calculate_semantic_similarity",
       "generate_cluster_summary"
     ],
-    "notes": "Proximity Agent primarily uses embeddings for similarity calculation, with minimal LLM usage for cluster summaries. Supervisor allocates lower compute resources (10.0 vs 30.0 for Generation) reflecting this.",
-    "description": "Similarity and clustering must work with embedding-based similarity"
+    "notes": "Phase 14 has TWO parts: (1) Embedding Infrastructure FIRST - creates EmbeddingService for similarity calculation using OpenAI text-embedding-3-small via Argo (1536 dims) with sentence-transformers fallback (384 dims). Implements caching in Context Memory with keys like 'embedding_hypothesis_id' (underscore, not colon). (2) Proximity Agent - uses embeddings for similarity, LLM ONLY for cluster summaries via GenerateClusterSummary BAML function. NOT using calculate_semantic_similarity BAML function - embeddings are faster (O(n) vs O(n²) LLM calls). Supervisor allocates lower compute (10.0) reflecting minimal LLM usage.",
+    "description": "Embedding infrastructure must work correctly, then proximity/clustering with embedding-based similarity"
   },
   "phase_15": {
     "name": "Meta-Review Agent",

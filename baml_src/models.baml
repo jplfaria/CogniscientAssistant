@@ -312,3 +312,16 @@ class ParsedResearchGoal {
     key_terms string[] @description("Important scientific terms identified")
     success_criteria string[] @description("What would constitute success")
 }
+
+// Proximity Agent Classes (Phase 14)
+
+class ClusterSummary {
+    cluster_id string @description("Unique identifier for this cluster")
+    theme string @description("Concise cluster theme (1-2 sentences)")
+    member_hypothesis_ids string[] @description("IDs of hypotheses in this cluster")
+    representative_hypothesis_id string @description("ID of the most representative hypothesis")
+    internal_similarity float @description("Cluster cohesion score (0-1)")
+    shared_concepts string[] @description("Key scientific concepts shared across cluster")
+    distinguishing_features string[] @description("Ways cluster members differ from each other")
+    cluster_size int @description("Number of hypotheses in the cluster")
+}

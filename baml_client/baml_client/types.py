@@ -122,7 +122,7 @@ class Validity(str, Enum):
     Invalid = "Invalid"
 
 # #########################################################################
-# Generated classes (20)
+# Generated classes (21)
 # #########################################################################
 
 class AgentRequest(BaseModel):
@@ -150,6 +150,16 @@ class Citation(BaseModel):
     year: int
     doi: typing.Optional[str] = None
     url: typing.Optional[str] = None
+
+class ClusterSummary(BaseModel):
+    cluster_id: str
+    theme: str
+    member_hypothesis_ids: typing.List[str]
+    representative_hypothesis_id: str
+    internal_similarity: float
+    shared_concepts: typing.List[str]
+    distinguishing_features: typing.List[str]
+    cluster_size: int
 
 class ComparisonResult(BaseModel):
     winner_id: str

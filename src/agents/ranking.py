@@ -185,21 +185,24 @@ class RankingAgent:
 
         logger.info("RankingAgent initialized")
 
-    def get_rating(self, hypothesis_id: str) -> HypothesisRating:
+    def get_rating(self, hypothesis_id) -> HypothesisRating:
         """Get or create rating for a hypothesis.
 
         Args:
-            hypothesis_id: ID of the hypothesis
+            hypothesis_id: ID of the hypothesis (UUID or string)
 
         Returns:
             HypothesisRating for the hypothesis
         """
-        if hypothesis_id not in self._ratings:
-            self._ratings[hypothesis_id] = HypothesisRating(
-                hypothesis_id=hypothesis_id,
+        # Always convert to string for consistent dictionary keys
+        hypothesis_id_str = str(hypothesis_id)
+
+        if hypothesis_id_str not in self._ratings:
+            self._ratings[hypothesis_id_str] = HypothesisRating(
+                hypothesis_id=hypothesis_id_str,
                 initial_elo=self.INITIAL_ELO
             )
-        return self._ratings[hypothesis_id]
+        return self._ratings[hypothesis_id_str]
 
     def calculate_expected_score(self, rating_a: float, rating_b: float) -> float:
         """Calculate expected score for hypothesis A against B using Elo formula.
@@ -306,7 +309,8 @@ class RankingAgent:
         rating1 = self.get_rating(hypothesis1.id)
         rating2 = self.get_rating(hypothesis2.id)
 
-        if result.winner_id == hypothesis1.id:
+        # BAML returns winner_id as string, convert both sides to string for comparison
+        if str(result.winner_id) == str(hypothesis1.id):
             self.update_ratings(hypothesis1.id, hypothesis2.id, rating1, rating2)
         else:
             self.update_ratings(hypothesis2.id, hypothesis1.id, rating2, rating1)
@@ -405,7 +409,8 @@ class RankingAgent:
         rating1 = self.get_rating(hypothesis1.id)
         rating2 = self.get_rating(hypothesis2.id)
 
-        if final_result['winner_id'] == hypothesis1.id:
+        # BAML returns winner_id as string, convert both sides to string for comparison
+        if str(final_result['winner_id']) == str(hypothesis1.id):
             self.update_ratings(hypothesis1.id, hypothesis2.id, rating1, rating2)
         else:
             self.update_ratings(hypothesis2.id, hypothesis1.id, rating2, rating1)

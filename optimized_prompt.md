@@ -1,7 +1,7 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 13: Real LLM Tests - 6 tasks (Create tests/integration/test_phase13_evolution_real.py, ...)
+Phase 14: Embedding Infrastructure (MUST DO FIRST) - 2 tasks (Create EmbeddingService class (src/llm/embedding_service.py), ...)
 
 ## Relevant Specifications
 ### 001 system overview
@@ -1410,368 +1410,305 @@ Different models have specific parameter requirements that the abstraction layer
 The abstraction layer MUST automatically handle these model-specific requirements transparently.
 ---
 
-### 024 argo gateway integration
+### 011 proximity agent
 
-# Argo Gateway Integration Specification
+# Proximity Agent Specification
 
-**Type**: Infrastructure Component  
-**Interactions**: LLM Abstraction Layer, All Agents, External Model Providers  
-**Prerequisites**: 
-- Read: LLM Abstraction Layer Specification
-- Read: Multi-Agent Architecture Specification
-- Understand: Argo Gateway API and proxy configuration
+**Type**: Agent  
+**Interactions**: Supervisor Agent, Context Memory, Ranking Agent  
 
-## Purpose
+## Overview
 
-The Argo Gateway Integration provides centralized access to multiple Large Language Model providers through Argonne National Laboratory's unified API gateway. This component enables the AI Co-Scientist system to leverage diverse models while maintaining consistent interfaces and managing resources efficiently.
+The Proximity Agent calculates similarity between research hypotheses and proposals, building and maintaining a proximity graph. It assists in organizing hypotheses into related clusters and helps the Ranking Agent prioritize tournament matches between similar hypotheses. This agent ensures diverse yet coherent exploration of the research space.
 
 ## Core Behaviors
 
-The Argo Gateway Integration:
-- Routes agent requests to appropriate models via Argo's unified API
-- Manages authentication and authorization for model access
-- Implements intelligent model selection based on task requirements
-- Handles provider-specific limitations and capabilities
-- Provides fallback mechanisms for high availability
-- Tracks usage and costs across all model providers
+### Similarity Calculation
+- Computes pairwise similarity scores between hypotheses
+- Considers research goal context in similarity assessments
+- Uses semantic understanding to identify conceptual relationships
+- Updates similarity scores as hypotheses evolve
 
-## Behavioral Requirements
+### Graph Construction
+- Builds a proximity graph connecting related hypotheses
+- Maintains edge weights representing similarity strength
+- Identifies hypothesis clusters based on similarity thresholds
+- Updates graph structure as new hypotheses are added
 
-### Gateway Connection Management
+### Cluster Management
+- Groups highly similar hypotheses into conceptual clusters
+- Tracks cluster evolution over time
+- Identifies outlier hypotheses exploring unique directions
+- Provides cluster summaries for research overview
 
-The integration MUST:
-- Maintain persistent connections to the Argo proxy service
-- Handle connection failures with automatic reconnection
-- Implement health checks for gateway availability
-- Queue requests during connection disruptions
-- Provide clear status indicators for gateway health
+## Inputs
 
-The integration MUST NOT:
-- Bypass Argo Gateway for direct model access
-- Store or cache authentication credentials
-- Expose internal gateway endpoints to agents
-
-### Model Orchestration
-
-When orchestrating multiple models, the system MUST:
-1. Select appropriate models based on task complexity
-2. Balance load across available providers
-3. Optimize for cost when quality requirements are met
-4. Fall back to alternative models on failure
-5. Track performance metrics per model
-
-## Input Specification
-
-### Request Routing Format
-
+### From Supervisor Agent
 ```
-{
-  "routing_request": {
-    "request_id": "unique_identifier",
-    "priority": "high|normal|low",
-    "requirements": {
-      "min_context_length": integer,
-      "multimodal": boolean,
-      "streaming": boolean,
-      "function_calling": boolean,
-      "latency_requirement": "real-time|standard|batch"
-    },
-    "preferences": {
-      "preferred_models": ["model_id_list"],
-      "cost_sensitivity": "minimize|balanced|performance",
-      "consistency_requirement": "high|medium|low"
-    },
-    "llm_request": {
-      // Standard LLM abstraction layer request
-    }
-  }
-}
+Input Structure:
+  - task_type: "calculate_proximity"
+  - hypothesis_ids: List[string]
+  - research_goal: string
+  - similarity_config:
+    - threshold: float (minimum similarity for edge creation)
+    - clustering_method: "hierarchical" | "density_based"
+    - update_existing: boolean
 ```
 
-### Model Selection Criteria
-
-- **Task Complexity**: Complex reasoning → Advanced models (GPT-4o, Claude Opus)
-- **Speed Requirements**: Real-time needs → Fast models (Gemini Flash, GPT-3.5)
-- **Context Length**: Long documents → High-context models (Claude, Gemini)
-- **Multimodal Needs**: Image/document analysis → Vision-capable models
-- **Cost Optimization**: Simple tasks → Efficient models
-
-## Output Specification
-
-### Gateway Response Format
-
+### From Context Memory
 ```
-{
-  "routing_response": {
-    "request_id": "matching_request_id",
-    "model_used": "argo:model-name",
-    "routing_metadata": {
-      "selection_reason": "capability|availability|cost|preference",
-      "alternatives_considered": ["model_list"],
-      "routing_time": float,
-      "queue_time": float
-    },
-    "usage_metrics": {
-      "estimated_cost": float,
-      "tokens_processed": integer,
-      "rate_limit_remaining": integer
-    },
-    "llm_response": {
-      // Standard LLM abstraction layer response
-    }
-  }
-}
+Retrieved Data:
+  - hypothesis_details:
+    - hypothesis_id: string
+    - summary: string
+    - full_description: string
+    - experimental_approach: string
+    - timestamp: datetime
+  - existing_proximity_graph:
+    - nodes: List[hypothesis_id]
+    - edges: List[{source, target, weight}]
+    - clusters: List[cluster_definition]
 ```
 
-## Configuration Management
+## Outputs
 
-### Argo Proxy Configuration
-
-The integration MUST:
-- Configure proxy endpoint from environment variables
-- Support dynamic proxy URL updates without restart
-- Validate proxy accessibility on startup
-- Implement secure communication protocols
-
-Example configuration:
+### Proximity Graph
 ```
-ARGO_PROXY_URL=http://localhost:8000/v1
-ARGO_AUTH_USER=scientist_id
-ARGO_REQUEST_TIMEOUT=30
-ARGO_MAX_RETRIES=3
-```
-
-### Model Mapping
-
-The integration maintains mappings between:
-- Logical model names → Argo model identifiers
-- Model capabilities → Task requirements
-- Cost profiles → Budget constraints
-- Performance characteristics → SLA requirements
-
-## Provider-Specific Handling
-
-### OpenAI Models via Argo
-
-When routing to OpenAI models:
-- Map model names (e.g., "gpt-4o" → "argo:gpt-4o")
-- Handle specific parameter constraints:
-  - GPT-5 suite (gpt5, gpt5mini, gpt5nano) requires `max_completion_tokens` parameter
-  - o3 model also requires `max_completion_tokens` parameter
-  - GPT-4 and GPT-3.5 models use standard `max_tokens` parameter
-- Respect rate limiting per model tier
-- Implement appropriate retry strategies
-
-### Google Models via Argo
-
-When routing to Google models:
-- Support Gemini 2.5 Pro for complex tasks
-- Use Gemini 2.5 Flash for rapid responses
-- Handle multimodal inputs appropriately
-- Manage long context windows efficiently
-
-### Anthropic Models via Argo
-
-When routing to Anthropic models:
-- Leverage Claude Opus 4 for advanced reasoning
-- Use Claude Sonnet variants for balanced performance
-- Handle conversation memory effectively
-- Respect model-specific safety boundaries
-
-## Load Balancing and Failover
-
-The integration MUST implement:
-
-### Round-Robin Distribution
-- Distribute requests evenly across equivalent models
-- Track model availability in real-time
-- Adjust distribution based on response times
-- Maintain session affinity when required
-
-### Intelligent Failover
-- Detect model failures within 5 seconds
-- Automatically route to next best alternative
-- Preserve request context during failover
-- Log failover events for monitoring
-
-### Circuit Breaker Pattern
-- Open circuit after 3 consecutive failures
-- Attempt recovery after 30-second cooldown
-- Gradually increase traffic on recovery
-- Alert on persistent circuit breaks
-
-## Performance Optimization
-
-### Request Batching
-The integration SHOULD:
-- Batch compatible requests to same model
-- Reduce overhead for small requests
-- Maintain individual request SLAs
-- Provide batch status updates
-
-### Response Caching
-The integration MAY:
-- Cache responses for identical requests
-- Implement cache invalidation policies
-- Respect agent-specific cache preferences
-- Monitor cache hit rates
-
-## Monitoring and Observability
-
-### Metrics Collection
-
-Track per model:
-- Request volume and latency
-- Success/failure rates
-- Token usage and costs
-- Rate limit utilization
-- Failover frequency
-
-### Cost Tracking
-
-Monitor:
-- Cost per agent type
-- Cost per research project
-- Budget utilization rates
-- Cost optimization opportunities
-- Anomaly detection for spending
-
-## Error Handling
-
-### Argo-Specific Errors
-
-Handle:
-- Proxy connection failures → Retry with backoff
-- Authentication errors → Alert and fail fast
-- Model unavailability → Automatic failover
-- Rate limiting → Queue and retry
-- Invalid model names → Clear error messages
-
-### Error Response Format
-
-```
-{
-  "error": {
-    "type": "argo_gateway_error",
-    "code": "CONNECTION_FAILED|AUTH_ERROR|MODEL_UNAVAILABLE|RATE_LIMITED",
-    "message": "Human-readable description",
-    "details": {
-      "attempted_model": "model_id",
-      "fallback_available": boolean,
-      "retry_after": integer
-    }
-  }
-}
+Graph Structure:
+  - nodes: List[
+      - hypothesis_id: string
+      - cluster_id: string (optional)
+      - centrality_score: float
+    ]
+  - edges: List[
+      - source_id: string
+      - target_id: string
+      - similarity_score: float (0.0 to 1.0)
+      - similarity_type: string (conceptual|methodological|target-based)
+    ]
+  - graph_metrics:
+    - density: float
+    - average_clustering_coefficient: float
+    - connected_components: integer
 ```
 
-## Security Boundaries
-
-The integration MUST:
-- Validate all requests before forwarding
-- Sanitize sensitive information in logs
-- Implement request isolation
-- Monitor for anomalous patterns
-- Enforce model access policies
-
-## Integration Examples
-
-### Complex Research Task
-
-Generation Agent requests hypothesis generation:
-1. Integration evaluates complexity → Selects GPT-4o
-2. Checks GPT-4o availability via Argo
-3. Routes request with appropriate formatting
-4. Monitors response time
-5. Returns structured hypothesis
-
-### High-Volume Ranking
-
-Ranking Agent needs to evaluate 100 hypotheses:
-1. Integration identifies batch opportunity
-2. Selects Gemini Flash for speed
-3. Batches requests efficiently
-4. Handles partial failures gracefully
-5. Aggregates results for agent
-
-### Multimodal Analysis
-
-Reflection Agent analyzes research figures:
-1. Integration checks multimodal requirements
-2. Routes to vision-capable model
-3. Handles image preprocessing
-4. Manages larger payload sizes
-5. Returns structured analysis
-
-## BAML Integration
-
-Define Argo clients in BAML:
-
-```baml
-// GPT-5 models (require max_completion_tokens)
-client<llm> ArgoGPT5 {
-  provider openai
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "gpt-5"
-    max_completion_tokens 4096  // Required for GPT-5
-    temperature 0.7
-    api_key env.ARGO_AUTH_KEY
-  }
-}
-
-client<llm> ArgoO3 {
-  provider openai
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "o3"
-    max_completion_tokens 4096  // Required for o3
-    temperature 0.7
-    api_key env.ARGO_AUTH_KEY
-  }
-}
-
-// Standard models (use max_tokens)
-client<llm> ArgoGPT4o {
-  provider openai
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "gpt-4o"
-    max_tokens 4096  // Standard parameter
-    temperature 0.7
-    api_key env.ARGO_AUTH_KEY
-  }
-}
-
-client<llm> ArgoClaudeOpus {
-  provider anthropic
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "claude-opus-4"
-    max_tokens 4096  // Standard parameter
-    api_key env.ARGO_AUTH_KEY
-  }
-}
+### Cluster Analysis
+```
+Cluster Structure:
+  - clusters: List[
+      - cluster_id: string
+      - member_hypotheses: List[hypothesis_id]
+      - cluster_theme: string
+      - representative_hypothesis: hypothesis_id
+      - internal_similarity: float
+    ]
+  - outliers: List[hypothesis_id]
+  - cluster_relationships: List[{cluster_1, cluster_2, relationship_strength}]
 ```
 
-## Capacity Planning
+### Similarity Report
+```
+Report Structure:
+  - pairwise_similarities: List[
+      - hypothesis_1: hypothesis_id
+      - hypothesis_2: hypothesis_id
+      - overall_similarity: float
+      - similarity_breakdown:
+        - conceptual: float
+        - methodological: float
+        - target_overlap: float
+    ]
+  - diversity_metrics:
+    - coverage_score: float
+    - redundancy_score: float
+    - exploration_breadth: float
+```
 
-The integration MUST:
-- Track usage trends per model
-- Predict capacity needs
-- Alert on approaching limits
-- Suggest optimization strategies
-- Support usage reporting
+## Behavioral Contracts
 
-## Disaster Recovery
+### Similarity Assessment
+- MUST consider research goal context in all similarity calculations
+- MUST use consistent similarity metrics across all comparisons
+- MUST normalize similarity scores to [0.0, 1.0] range
+- MUST distinguish between different types of similarity
+- SHOULD identify both obvious and subtle conceptual relationships
 
-In case of complete Argo Gateway failure:
-1. Queue critical requests locally
-2. Alert system administrators
-3. Provide degraded service status
-4. Maintain request logs for replay
-5. Resume normal operation on recovery
+### Graph Maintenance
+- MUST maintain graph consistency as hypotheses are added/removed
+- MUST update similarities when hypotheses are evolved
+- MUST preserve historical similarity data for analysis
+- SHOULD optimize graph structure for efficient querying
+- SHOULD detect and merge duplicate or near-duplicate hypotheses
 
-The Argo Gateway Integration ensures the AI Co-Scientist system can leverage the best available models for each task while maintaining reliability, cost-effectiveness, and consistent behavior across all agents.
+### Clustering Quality
+- MUST produce stable clusters across minor hypothesis variations
+- MUST ensure clusters are interpretable and meaningful
+- MUST identify clear cluster themes or commonalities
+- SHOULD balance cluster size and cohesion
+- SHOULD adapt clustering granularity to hypothesis pool size
+
+## Interaction Protocols
+
+### With Supervisor Agent
+```
+1. Receive proximity calculation task
+2. Estimate computation time based on hypothesis count
+3. Report progress for large hypothesis sets
+4. Return complete proximity graph and clusters
+5. Update task status to "completed"
+```
+
+### With Context Memory
+```
+1. Query hypothesis details for similarity calculation
+2. Retrieve existing proximity graph if available
+3. Lock graph structure during updates
+4. Write updated graph atomically
+5. Maintain graph version history
+```
+
+### With Ranking Agent
+```
+1. Provide similarity scores for hypothesis pairs
+2. Suggest high-similarity matches for tournaments
+3. Identify cluster representatives for diverse comparisons
+4. Update graph based on tournament results
+```
+
+## Examples
+
+### Example 1: Drug Repurposing Similarity
+```
+Input:
+  - Research goal: "Repurpose FDA-approved drugs for AML treatment"
+  - Hypothesis A: "Metformin targets AMPK pathway in AML cells"
+  - Hypothesis B: "Sitagliptin modulates immune response in AML"
+  - Hypothesis C: "Rapamycin inhibits mTOR in leukemic stem cells"
+
+Process:
+  - Calculate semantic similarity of mechanisms
+  - Identify pathway relationships (AMPK-mTOR connection)
+  - Assess target cell overlap
+  - Consider therapeutic approach similarity
+
+Output:
+  - A-C similarity: 0.85 (related pathways, same target cells)
+  - A-B similarity: 0.45 (different mechanisms, same disease)
+  - B-C similarity: 0.40 (different approaches)
+  - Cluster: {A, C} - "Metabolic pathway inhibitors"
+```
+
+### Example 2: Hypothesis Clustering
+```
+Input:
+  - 50 hypotheses for liver fibrosis treatment
+  - Clustering threshold: 0.7
+
+Process:
+  1. Calculate 1,225 pairwise similarities
+  2. Build proximity graph with edges > 0.7
+  3. Apply clustering algorithm
+  4. Identify cluster themes
+  5. Find outlier hypotheses
+
+Output:
+  - 8 clusters identified:
+    - "Epigenetic modulators" (12 hypotheses)
+    - "Anti-fibrotic cytokines" (8 hypotheses)
+    - "Stellate cell inhibitors" (7 hypotheses)
+    - etc.
+  - 3 outlier hypotheses exploring novel mechanisms
+  - Graph density: 0.24
+```
+
+### Example 3: Dynamic Graph Update
+```
+Scenario: New hypothesis added to existing pool
+
+Input:
+  - New hypothesis: "CRISPR-edited hepatocytes for fibrosis reversal"
+  - Existing graph: 30 nodes, 85 edges
+
+Process:
+  1. Calculate similarity to all 30 existing hypotheses
+  2. Add edges where similarity > threshold
+  3. Check if new hypothesis joins existing cluster
+  4. Update cluster assignments if needed
+  5. Recalculate graph metrics
+
+Output:
+  - 4 new edges created
+  - Hypothesis joins "Gene therapy" cluster
+  - Cluster internal similarity: 0.78 → 0.81
+  - Graph density: 0.189 → 0.194
+```
+
+## Technical Implementation
+
+### Embedding-Based Similarity Calculation
+
+The Proximity Agent uses **embedding-based similarity calculation** rather than LLM reasoning for computational efficiency and scalability.
+
+**Why Embeddings:**
+- Computational efficiency: O(n) embedding calls vs O(n²) LLM calls
+- Scalability: 50 hypotheses = 50 embeddings + fast math vs 1,225 LLM calls
+- Consistency: Deterministic similarity scores
+- Speed: ~5 seconds for 50 hypotheses vs hours with LLM comparisons
+
+**Embedding Service:**
+- Model: OpenAI `text-embedding-3-small` (1536 dimensions)
+- Access: Via Argo Gateway proxy at `http://localhost:8000/v1/embeddings`
+- Endpoint: POST to `/v1/resource/embed/` with model `v3small`
+- Fallback: Local sentence-transformers if Argo unavailable
+
+**Similarity Calculation:**
+```python
+# Get embeddings for each hypothesis (once per hypothesis)
+embedding1 = await embedding_service.embed_hypothesis(hyp1.id, hyp1.full_description)
+embedding2 = await embedding_service.embed_hypothesis(hyp2.id, hyp2.full_description)
+
+# Calculate cosine similarity (fast math operation)
+similarity = cosine_similarity(embedding1, embedding2)
+# Returns float in [0.0, 1.0] range
+```
+
+**LLM Usage:**
+- ❌ NOT used for pairwise similarity calculation
+- ✅ ONLY used for cluster theme generation via `GenerateClusterSummary` BAML function
+- Token usage: Minimal (<50 per cluster summary)
+
+**Caching Strategy:**
+- Embeddings cached in Context Memory (key: `embedding:{hypothesis_id}`)
+- In-memory cache for active session performance
+- Regenerate only if hypothesis text changes
+- Cache invalidation on hypothesis evolution
+
+**Performance:**
+- 50 hypotheses: 50 embedding calls (~100ms each) = ~5 seconds
+- Pairwise similarities: 1,225 math operations = <1 second
+- Total: ~6 seconds vs hours with LLM-based comparison
+- Memory: ~300KB for 50 hypothesis embeddings (1536 dims × 4 bytes × 50)
+
+## Performance Characteristics
+
+### Computational Complexity
+- Embedding generation: O(n) for n hypotheses
+- Similarity calculation: O(n²) for pairwise comparisons (but fast math, not LLM)
+- Graph construction: O(n² + e) where e is edge count
+- Clustering: O(n² log n) worst case
+- Incremental update: O(n) for single hypothesis addition
+
+### Quality Metrics
+- Similarity consistency: >0.95 test-retest reliability
+- Cluster stability: >0.85 adjusted Rand index
+- Semantic accuracy: >0.80 agreement with expert groupings
+- Graph sparsity: Typically 20-30% edge density
+
+### Resource Usage
+- Memory: O(n) for embeddings + O(n²) for similarity matrix
+- Storage: Compressed graph format ~10KB per 100 hypotheses
+- Computation: Embedding calls via Argo (parallel batching supported)
+- Caching: Embeddings cached indefinitely, similarity scores cached for 24 hours
 ---
 
 ## Implementation Guidelines
@@ -2054,6 +1991,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Tue Oct 14 10:08:53 CDT 2025
-Task: Phase 13: Real LLM Tests - 6 tasks (Create tests/integration/test_phase13_evolution_real.py, ...)
+Generated at: Tue Oct 14 13:26:20 CDT 2025
+Task: Phase 14: Embedding Infrastructure (MUST DO FIRST) - 2 tasks (Create EmbeddingService class (src/llm/embedding_service.py), ...)
 Selected specifications:        6 of       29 total

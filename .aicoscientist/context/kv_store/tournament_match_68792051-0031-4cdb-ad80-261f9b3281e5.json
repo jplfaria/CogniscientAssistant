@@ -1,0 +1,10 @@
+{
+  "match_id": "68792051-0031-4cdb-ad80-261f9b3281e5",
+  "hypothesis1_id": "6c23cca2-e671-4850-bd7e-f44f4ab8c4cb",
+  "hypothesis2_id": "71efabfe-482e-42ae-b23b-a2a945075b10",
+  "winner_id": "6c23cca2-e671-4850-bd7e-f44f4ab8c4cb",
+  "decision_rationale": "Metformin is already an FDA-approved drug with decades of human safety data, large epidemiological cohorts showing reduced all-cause mortality, and multiple randomized trials either completed (glycemic endpoints) or underway (TAME) specifically assessing health-span outcomes. Its mechanism through AMPK activation is well-characterized, providing strong scientific grounding and clear biomarkers for testing. The intervention is inexpensive, widely available, and readily implementable, making feasibility and testability very high. While NAD+ precursor supplementation is somewhat more novel and conceptually attractive for mitochondrial rejuvenation, evidence in humans remains limited to small, short-term studies, dosing regimens are still being optimized, and long-term safety as well as clinical benefit are unproven. Given the comparison criteria\u2014especially scientific merit, evidence support, and feasibility\u2014metformin\u2019s hypothesis is more robust overall despite being less novel.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-14T16:38:14.230565+00:00"
+}

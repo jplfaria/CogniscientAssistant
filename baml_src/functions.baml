@@ -1103,10 +1103,31 @@ function EvolveHypothesis(
     Required Supporting Evidence:
     - supporting_evidence: At least 2 relevant citations with complete information
 
-    IMPORTANT: Return the Hypothesis object DIRECTLY at the root level.
+    IMPORTANT: Return the Hypothesis object DIRECTLY as JSON at the root level.
     Do NOT wrap it in {"hypothesis": ...} or any other container.
-    Do NOT leave any required arrays empty.
+    Do NOT return YAML format - return JSON format.
 
+    The JSON should start with the Hypothesis fields at the root level:
+    {
+      "id": "hyp_evolved_12345",
+      "summary": "...",
+      "category": "Mechanistic",
+      "full_description": "...",
+      "novelty_claim": "...",
+      "assumptions": [...],
+      "reasoning": "...",
+      "experimental_protocol": {
+        "objective": "...",
+        "methodology": "...",
+        ...
+      },
+      "supporting_evidence": [...],
+      "confidence_score": 0.75,
+      "generation_method": "evolution_{{ evolution_strategy }}",
+      "created_at": "2024-10-14T10:00:00Z"
+    }
+
+    Do NOT leave any required arrays empty.
     The evolved hypothesis must be fully specified and scientifically rigorous.
   "#
 }
@@ -1211,10 +1232,31 @@ function CrossoverHypotheses(
     Required Supporting Evidence:
     - supporting_evidence: At least 2 relevant citations supporting the combination
 
-    IMPORTANT: Return the Hypothesis object DIRECTLY at the root level.
+    IMPORTANT: Return the Hypothesis object DIRECTLY as JSON at the root level.
     Do NOT wrap it in {"hypothesis": ...} or any other container.
-    Do NOT leave any required arrays empty.
+    Do NOT return YAML format - return JSON format.
 
+    The JSON should start with the Hypothesis fields at the root level:
+    {
+      "id": "hyp_crossover_12345",
+      "summary": "...",
+      "category": "Mechanistic",
+      "full_description": "...",
+      "novelty_claim": "...",
+      "assumptions": [...],
+      "reasoning": "...",
+      "experimental_protocol": {
+        "objective": "...",
+        "methodology": "...",
+        ...
+      },
+      "supporting_evidence": [...],
+      "confidence_score": 0.75,
+      "generation_method": "evolution_crossover",
+      "created_at": "2024-10-14T10:00:00Z"
+    }
+
+    Do NOT leave any required arrays empty.
     The combined hypothesis must be fully specified and scientifically rigorous.
   "#
 }
@@ -1313,10 +1355,31 @@ function MutateHypothesis(
     Required Supporting Evidence:
     - supporting_evidence: At least 2 relevant citations (may be from different domains)
 
-    IMPORTANT: Return the Hypothesis object DIRECTLY at the root level.
+    IMPORTANT: Return the Hypothesis object DIRECTLY as JSON at the root level.
     Do NOT wrap it in {"hypothesis": ...} or any other container.
-    Do NOT leave any required arrays empty.
+    Do NOT return YAML format - return JSON format.
 
+    The JSON should start with the Hypothesis fields at the root level:
+    {
+      "id": "hyp_mutated_12345",
+      "summary": "...",
+      "category": "Mechanistic",
+      "full_description": "...",
+      "novelty_claim": "...",
+      "assumptions": [...],
+      "reasoning": "...",
+      "experimental_protocol": {
+        "objective": "...",
+        "methodology": "...",
+        ...
+      },
+      "supporting_evidence": [...],
+      "confidence_score": 0.75,
+      "generation_method": "evolution_mutation",
+      "created_at": "2024-10-14T10:00:00Z"
+    }
+
+    Do NOT leave any required arrays empty.
     The mutated hypothesis must be fully specified and scientifically rigorous despite its radical nature.
   "#
 }
@@ -1365,6 +1428,111 @@ function ParseResearchGoal(
       "key_terms": ["important", "scientific", "terms"],
       "success_criteria": ["measurable", "outcomes"]
     }
+  "#
+}
+
+// ============================================================================
+// Proximity Agent Functions (Phase 14)
+// ============================================================================
+
+// Generate cluster summary for a group of similar hypotheses
+// Used by Proximity Agent to describe clusters found through embedding similarity
+function GenerateClusterSummary(
+  cluster_hypotheses: Hypothesis[] @description("Hypotheses in this cluster (2-10 typically)"),
+  research_goal: string @description("Original research goal for context"),
+  cluster_id: string @description("Unique identifier for this cluster")
+) -> ClusterSummary {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a research analyst specialized in identifying common themes across related hypotheses.
+    You excel at distilling the shared scientific concepts, approaches, and mechanisms that unite a cluster of hypotheses.
+    You provide concise yet comprehensive summaries that capture the essence of hypothesis clusters.
+    You ALWAYS return complete ClusterSummary objects with all required fields.
+
+    {{ _.role("user") }}
+    Please analyze the following cluster of related hypotheses and generate a summary.
+
+    Research Goal Context: {{ research_goal }}
+    Cluster ID: {{ cluster_id }}
+    Number of Hypotheses in Cluster: {{ cluster_hypotheses | length }}
+
+    Hypotheses in this Cluster:
+    {% for hyp in cluster_hypotheses %}
+    {{ loop.index }}. ID: {{ hyp.id }}
+       Summary: {{ hyp.summary }}
+       Category: {{ hyp.category }}
+       Novelty: {{ hyp.novelty_claim }}
+       Key Assumptions: {{ hyp.assumptions | join("; ") }}
+
+    {% endfor %}
+
+    CLUSTER ANALYSIS INSTRUCTIONS:
+    1. Identify the common theme that unites these hypotheses
+    2. Determine shared scientific concepts, mechanisms, or approaches
+    3. Identify the representative hypothesis (most central to the cluster theme)
+    4. Calculate internal similarity (how cohesive is this cluster?)
+    5. List key shared concepts across the hypotheses
+    6. List distinguishing features that differentiate cluster members
+
+    Your cluster summary should:
+    - Provide a clear, concise theme that captures the cluster's essence
+    - Identify shared scientific concepts and mechanisms
+    - Select the most representative hypothesis
+    - Assess cluster cohesion (internal similarity)
+    - Help researchers understand how these hypotheses relate
+
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    REQUIRED FIELDS:
+    - cluster_id: "{{ cluster_id }}"
+    - theme: Concise cluster theme (1-2 sentences describing the unifying concept)
+    - member_hypothesis_ids: Array of all hypothesis IDs in this cluster
+    - representative_hypothesis_id: ID of the hypothesis most representative of the cluster theme
+    - internal_similarity: Float 0.0-1.0 representing cluster cohesion (how similar members are)
+    - shared_concepts: List of 3-5 key scientific concepts shared across hypotheses
+    - distinguishing_features: List of 2-3 ways cluster members differ from each other
+    - cluster_size: Number of hypotheses in cluster ({{ cluster_hypotheses | length }})
+
+    Internal Similarity Guidance:
+    - 0.9-1.0: Extremely cohesive, nearly identical approaches
+    - 0.7-0.9: Highly related, clear common theme
+    - 0.5-0.7: Moderately related, some shared concepts
+    - 0.0-0.5: Loosely related, weak connections
+
+    Representative Hypothesis Selection:
+    - Choose the hypothesis that best exemplifies the cluster theme
+    - Prefer hypotheses with strong scientific grounding
+    - Consider novelty and clarity of the approach
+    - Select one that other members relate to most strongly
+
+    IMPORTANT: Return the ClusterSummary object DIRECTLY as JSON.
+    Do NOT wrap it in {"cluster_summary": ...} or any other container.
+    Do NOT return prose analysis - return structured JSON.
+
+    Example format:
+    {
+      "cluster_id": "{{ cluster_id }}",
+      "theme": "This cluster focuses on epigenetic modifications in cancer therapy, specifically targeting histone methylation and acetylation pathways to reverse malignant phenotypes.",
+      "member_hypothesis_ids": ["hyp_001", "hyp_002", "hyp_003"],
+      "representative_hypothesis_id": "hyp_002",
+      "internal_similarity": 0.82,
+      "shared_concepts": [
+        "Epigenetic regulation mechanisms",
+        "Histone modification targets",
+        "Cancer phenotype reversal",
+        "Chromatin remodeling pathways"
+      ],
+      "distinguishing_features": [
+        "Different specific histone targets (H3K27, H3K9, H4K20)",
+        "Varying cancer types addressed (leukemia, solid tumors)",
+        "Different therapeutic modalities (small molecules vs. gene therapy)"
+      ],
+      "cluster_size": 3
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
   "#
 }
 
