@@ -253,11 +253,18 @@
     "must_pass": [
       "test_hypothesis_generation",
       "test_ranking_tournament",
-      "test_evolution_enhancement",
-      "test_evolution_strategies"
+      "test_evolution_agent_initialization",
+      "test_enhancement_strategy",
+      "test_combination_strategy",
+      "test_simplification_strategy",
+      "test_paradigm_shift_strategy",
+      "test_evolution_constraints",
+      "test_hypothesis_lineage_tracking"
     ],
     "may_fail": [
-      "test_proximity_clustering"
+      "test_proximity_clustering",
+      "test_evolution_diversity",
+      "test_evolution_quality_metrics"
     ],
     "real_llm_tests": [
       "test_enhancement_creativity",

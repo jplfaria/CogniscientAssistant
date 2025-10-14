@@ -506,16 +506,16 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests for paradigm shifts
 
 ### Phase 13 Integration Tests
-- [ ] Create tests/integration/test_phase13_evolution_agent.py
-- [ ] Implement test_evolution_agent_initialization
-- [ ] Implement test_enhancement_strategy
-- [ ] Implement test_combination_strategy
-- [ ] Implement test_simplification_strategy
-- [ ] Implement test_paradigm_shift_strategy
-- [ ] Implement test_evolution_constraints
-- [ ] Implement test_hypothesis_lineage_tracking
-- [ ] Implement test_evolution_diversity (may_fail)
-- [ ] Implement test_evolution_quality_metrics (may_fail)
+- [x] Create tests/integration/test_phase13_evolution_agent.py
+- [x] Implement test_evolution_agent_initialization
+- [x] Implement test_enhancement_strategy
+- [x] Implement test_combination_strategy
+- [x] Implement test_simplification_strategy
+- [x] Implement test_paradigm_shift_strategy
+- [x] Implement test_evolution_constraints
+- [x] Implement test_hypothesis_lineage_tracking
+- [x] Implement test_evolution_diversity (xpass - actually works)
+- [x] Implement test_evolution_quality_metrics (xpass - actually works)
 
 ### Real LLM Tests
 - [ ] Create tests/integration/test_phase13_evolution_real.py
