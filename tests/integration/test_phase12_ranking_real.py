@@ -165,7 +165,8 @@ class TestRankingAgentRealLLM:
         assert rating1.match_count == 1 and rating2.match_count == 1, "Both should have participated"
 
         # Winner should have higher Elo
-        if match.winner_id == hypothesis1.id:
+        # Convert both to strings for comparison (match.winner_id is string, hypothesis.id is UUID)
+        if match.winner_id == str(hypothesis1.id):
             assert rating1.elo > rating2.elo, "Winner should have higher Elo"
             assert rating1.elo > 1200.0, "Winner should gain Elo"
             assert rating2.elo < 1200.0, "Loser should lose Elo"
