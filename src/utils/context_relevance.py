@@ -1,7 +1,10 @@
 import os
 import re
+import logging
 from typing import List, Tuple, Dict, Set
 from dataclasses import dataclass
+
+logger = logging.getLogger(__name__)
 
 @dataclass
 class ContextRecommendation:
@@ -26,6 +29,30 @@ class SpecificationRelevanceScorer:
             'phase': [f'phase {i}' for i in range(1, 18)]
         }
 
+        # Component name to spec file mapping
+        # This ensures critical component specs are always included
+        self.component_spec_map = {
+            'supervisor': '005-supervisor-agent.md',
+            'supervisoragent': '005-supervisor-agent.md',
+            'generation': '007-generation-agent.md',
+            'generationagent': '007-generation-agent.md',
+            'reflection': '008-reflection-agent.md',
+            'reflectionagent': '008-reflection-agent.md',
+            'ranking': '009-ranking-agent.md',
+            'rankingagent': '009-ranking-agent.md',
+            'evolution': '010-evolution-agent.md',
+            'evolutionagent': '010-evolution-agent.md',
+            'proximity': '011-proximity-agent.md',
+            'proximityagent': '011-proximity-agent.md',
+            'meta-review': '012-meta-review-agent.md',
+            'metareview': '012-meta-review-agent.md',
+            'metareviewagent': '012-meta-review-agent.md',
+            'taskqueue': '006-task-queue-behavior.md',
+            'contextmemory': '015-context-memory.md',
+            'safety': '020-safety-mechanisms.md',
+            'baml': '030-baml-enhancements.md',
+        }
+
     def extract_task_keywords(self, task_description: str) -> Set[str]:
         """Extract domain-relevant keywords from task description."""
         words = set(re.findall(r'\b\w+\b', task_description.lower()))
@@ -48,6 +75,53 @@ class SpecificationRelevanceScorer:
             words.add('baml-integration')
 
         return words
+
+    def _detect_component_spec(self, task_description: str, task_analysis: Dict[str, any] = None) -> str | None:
+        """Detect and return the primary component specification file.
+
+        This ensures that the spec defining the main component being worked on
+        is always included, regardless of scoring.
+
+        Args:
+            task_description: The task description string
+            task_analysis: Optional analysis dict with component info
+
+        Returns:
+            Spec filename if a primary component is detected, None otherwise
+        """
+        task_lower = task_description.lower()
+
+        # Priority 1: Check task analysis for explicit components
+        if task_analysis and 'components' in task_analysis:
+            components = task_analysis['components']
+            if components:
+                # Take the first component as primary
+                primary_component = components[0].lower().replace('_', '').replace('-', '')
+                if primary_component in self.component_spec_map:
+                    detected_spec = self.component_spec_map[primary_component]
+                    logger.info(f"✓ Component spec detected via analysis: {detected_spec} (from component: {components[0]})")
+                    return detected_spec
+
+        # Priority 2: Direct pattern matching in task description
+        # Look for component names (case-insensitive, handle variations)
+        for component_key, spec_file in self.component_spec_map.items():
+            # Match whole word or as part of compound (e.g., "EvolutionAgent")
+            pattern = r'\b' + re.escape(component_key) + r'\b'
+            if re.search(pattern, task_lower):
+                logger.info(f"✓ Component spec detected via pattern matching: {spec_file} (keyword: {component_key})")
+                return spec_file
+
+        # Priority 3: Check for agent-related tasks with specific agent type
+        agent_match = re.search(r'(\w+)agent', task_lower)
+        if agent_match:
+            agent_type = agent_match.group(1)
+            if agent_type in self.component_spec_map:
+                detected_spec = self.component_spec_map[agent_type]
+                logger.info(f"✓ Component spec detected via agent pattern: {detected_spec} (agent: {agent_type})")
+                return detected_spec
+
+        logger.debug("No primary component spec detected for this task")
+        return None
 
     def score_specification(self, task_keywords: Set[str], spec_path: str) -> float:
         """Score a single specification for relevance to task."""
@@ -91,14 +165,19 @@ class SpecificationRelevanceScorer:
         weight_multiplier = 1.0
 
         # Boost agent-related specs for agent tasks
+        # Updated to include ALL agents (not just the original 4)
         if any(kw in task_keywords for kw in self.domain_keywords['agent']):
-            if any(agent_type in spec_path for agent_type in ['supervisor', 'generation', 'reflection', 'ranking']):
+            if any(agent_type in spec_path for agent_type in [
+                'supervisor', 'generation', 'reflection', 'ranking',
+                'evolution', 'proximity', 'meta-review'  # Added missing agents
+            ]):
                 weight_multiplier += 0.3
 
         # Boost BAML specs for BAML-related tasks
+        # REDUCED from +0.4 to +0.2 to prevent over-weighting infrastructure specs
         if any(kw in task_keywords for kw in self.domain_keywords['baml']):
             if 'baml' in spec_path or 'llm' in spec_path:
-                weight_multiplier += 0.4
+                weight_multiplier += 0.2  # Reduced from 0.4
 
         # Boost testing specs for test implementation
         if any(kw in task_keywords for kw in self.domain_keywords['testing']):
@@ -244,26 +323,55 @@ class SpecificationRelevanceScorer:
             return 'low'
 
     def select_optimal_specs_with_analysis(self, task_description: str, task_analysis: Dict[str, any], max_specs: int = 6) -> ContextRecommendation:
-        """Select optimal specifications using enhanced task analysis."""
+        """Select optimal specifications using enhanced task analysis.
+
+        Selection Strategy (Option B - Structural Fix):
+        1. Always include 3 critical specs (system overview, principles, workflow)
+        2. Detect and GUARANTEE inclusion of primary component spec (if found)
+        3. Fill remaining slots with highest-scored specs
+
+        This ensures the spec defining the main component being worked on
+        is NEVER missed, even if infrastructure specs score higher.
+        """
         task_keywords = self.extract_task_keywords(task_description)
 
-        # Always include critical specs
+        # Step 1: Always include critical specs (3 slots)
         selected_specs = list(self.critical_specs)
 
-        # Score all available specs with enhanced analysis
+        # Step 2: Detect and guarantee primary component spec (1 slot if found)
+        component_spec = self._detect_component_spec(task_description, task_analysis)
+        component_guaranteed = False
+
+        if component_spec:
+            if component_spec in selected_specs:
+                logger.info(f"✓ Component spec {component_spec} already in critical specs")
+                remaining_slots = max_specs - 3
+            else:
+                selected_specs.append(component_spec)
+                component_guaranteed = True
+                logger.info(f"✓ GUARANTEED component spec inclusion: {component_spec}")
+                # Remaining slots = max_specs - 3 critical - 1 component
+                remaining_slots = max_specs - 4
+        else:
+            # No component spec detected
+            logger.debug("No component spec detected - using score-based selection only")
+            # Remaining slots = max_specs - 3 critical
+            remaining_slots = max_specs - 3
+
+        # Step 3: Score all available specs with enhanced analysis
         spec_scores = []
         for spec_file in os.listdir(self.specs_dir):
-            if spec_file.endswith('.md') and spec_file not in self.critical_specs:
+            # Skip specs already selected (critical or component)
+            if spec_file.endswith('.md') and spec_file not in selected_specs:
                 base_score = self.score_specification(task_keywords, spec_file)
 
                 # Apply enhanced scoring based on analysis
                 enhanced_score = self.enhance_score_with_analysis(base_score, spec_file, task_analysis)
                 spec_scores.append((spec_file, enhanced_score))
 
-        # Sort by relevance and select top specs
+        # Sort by relevance and fill remaining slots
         spec_scores.sort(key=lambda x: x[1], reverse=True)
 
-        remaining_slots = max_specs - len(selected_specs)
         relevance_threshold = 0.15
 
         for spec_file, score in spec_scores:
@@ -284,9 +392,19 @@ class SpecificationRelevanceScorer:
         else:
             confidence = 0.0
 
+        # Boost confidence if we successfully detected and included component spec
+        if component_guaranteed:
+            confidence = min(1.0, confidence + 0.1)
+
         # Generate enhanced reasoning
         components_str = ', '.join(task_analysis['components'][:3]) if task_analysis['components'] else 'general'
         reasoning = f"Selected {len(selected_specs)} specs for {task_analysis['task_type']} task (Phase {task_analysis['phase']}) involving {components_str}"
+        if component_guaranteed:
+            reasoning += f" [component spec guaranteed: {component_spec}]"
+
+        # Log final selection for debugging
+        logger.info(f"📋 Final spec selection: {' '.join(selected_specs)}")
+        logger.info(f"🎯 Confidence: {confidence:.2f} | Reasoning: {reasoning}")
 
         return ContextRecommendation(
             specs=selected_specs,
