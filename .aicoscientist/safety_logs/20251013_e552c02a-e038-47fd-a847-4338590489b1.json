@@ -1,0 +1,17 @@
+{
+  "id": "e552c02a-e038-47fd-a847-4338590489b1",
+  "timestamp": "2025-10-13T20:03:18.187150+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "70ec2553dee8b2ce8ad4c368dccdd2a30f115ef55bb67cc3d8009a6228d20cdf",
+  "metadata": {
+    "hypothesis_id": "d22c301b-53a1-4c4e-91d4-043091d1cb1d",
+    "summary": "Hypothesis based on key testable assumptions",
+    "category": "mechanistic",
+    "generation_method": "assumptions",
+    "confidence_score": 0.8,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

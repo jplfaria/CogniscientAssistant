@@ -518,12 +518,12 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Implement test_evolution_quality_metrics (xpass - actually works)
 
 ### Real LLM Tests
-- [ ] Create tests/integration/test_phase13_evolution_real.py
-- [ ] Implement test_enhancement_creativity with @pytest.mark.real_llm
-- [ ] Implement test_evolution_coherence with @pytest.mark.real_llm
-- [ ] Implement test_evolution_strategy_effectiveness with @pytest.mark.real_llm
-- [ ] Verify behavioral expectations with actual models (4 strategies: refine, combine, simplify, paradigm_shift)
-- [ ] Keep token usage minimal (<100 per test)
+- [x] Create tests/integration/test_phase13_evolution_real.py
+- [x] Implement test_enhancement_creativity with @pytest.mark.real_llm
+- [x] Implement test_evolution_coherence with @pytest.mark.real_llm
+- [x] Implement test_evolution_strategy_effectiveness with @pytest.mark.real_llm
+- [x] Verify behavioral expectations with actual models (4 strategies: refine, combine, simplify, paradigm_shift)
+- [x] Keep token usage minimal (<100 per test)
 
 ## Phase 14: Proximity Agent
 

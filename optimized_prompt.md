@@ -1,7 +1,7 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 9: Create EvolutionAgent class
+Phase 13: Real LLM Tests - 6 tasks (Create tests/integration/test_phase13_evolution_real.py, ...)
 
 ## Relevant Specifications
 ### 001 system overview
@@ -945,1102 +945,833 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
-### 010 evolution agent
+### 030 baml enhancements
 
-# Evolution Agent Specification
-
-**Type**: Agent  
-**Interactions**: Supervisor Agent, Ranking Agent, Meta-review Agent, Context Memory, Web Search Interface
-
-## Prerequisites
-- Read: 009-ranking-agent.md - Tournament system and Elo ratings
-- Read: 012-meta-review-agent.md - Feedback synthesis (when available)
-- Understand: Hypothesis structure and tournament dynamics
+# Specification: BAML Infrastructure Enhancements
 
 ## Overview
 
-The Evolution Agent continuously refines and improves top-ranked hypotheses through various evolutionary strategies. It creates new hypothesis variants that must compete in tournaments, enabling the system to iteratively improve research quality through natural selection of ideas.
+This specification defines enhanced error handling, logging, and reliability features for the BAML infrastructure in the AI Co-Scientist system. These enhancements leverage BAML 0.209.0 capabilities to provide production-ready resilience.
 
-## Core Behaviors
+## Goals
 
-### Evolution Strategies
+1. **Reliability**: Gracefully handle transient failures with automatic retry
+2. **Observability**: Comprehensive logging and metrics for debugging
+3. **High Availability**: Automatic failover to backup clients
+4. **Performance**: Efficient exponential backoff and circuit breaker patterns
 
-The Evolution Agent MUST implement four primary evolution strategies:
+## Non-Goals
 
-1. **Enhancement**
-   - Identify weaknesses in existing hypotheses
-   - Search literature for supporting evidence
-   - Improve coherence, practicality, and feasibility
-   - Address invalid assumptions and reasoning gaps
+- Complete rewrite of existing BAML infrastructure
+- Creating duplicate agent implementations
+- Changing existing BAML function signatures
+- Implementing streaming features (deferred to future phase)
 
-2. **Combination**
-   - Merge best aspects of multiple top-ranked hypotheses
-   - Create synthetic hypotheses that integrate complementary ideas
-   - Preserve strengths while mitigating weaknesses
+## Technical Requirements
 
-3. **Simplification**
-   - Reduce hypothesis complexity for easier testing
-   - Extract core insights from complex proposals
-   - Improve clarity without losing essential content
+### Enhanced Error Handling
 
-4. **Out-of-Box Thinking**
-   - Generate divergent variations of existing hypotheses
-   - Apply analogical reasoning from other domains
-   - Explore unconventional approaches inspired by top performers
+The system MUST:
+1. Categorize errors as recoverable or non-recoverable
+2. Implement exponential backoff for recoverable errors
+3. Track error history with metadata
+4. Support fallback client selection
+5. Integrate circuit breaker pattern
 
-### Hypothesis Protection
+### Error Categories
 
-The Evolution Agent MUST:
-- Create NEW hypothesis instances rather than modifying existing ones
-- Preserve the integrity of tournament-validated hypotheses
-- Ensure all evolved hypotheses compete for ranking
+**Recoverable Errors** (retry automatically):
+- Network timeouts
+- Rate limiting (HTTP 429)
+- Service unavailable (HTTP 503)
+- Temporary connection issues
 
-## Inputs
+**Non-Recoverable Errors** (fail immediately):
+- Invalid request (HTTP 400)
+- Authentication failure (HTTP 401)
+- Forbidden access (HTTP 403)
+- Invalid parameters
 
-```yaml
-evolution_task:
-  task_id: string
-  strategy: enum[enhancement, combination, simplification, out_of_box]
-  source_hypotheses:
-    - hypothesis_id: string
-      elo_rating: number
-      tournament_wins: number
-      tournament_losses: number
-      content:
-        summary: string
-        full_description: string
-        experimental_protocol: string
-        testability_score: number
-  meta_review_feedback: optional
-    synthesis: string
-    improvement_suggestions: list[string]
-  context:
-    research_goal: string
-    domain_constraints: list[string]
-    existing_hypothesis_count: number
+### Retry Configuration
+
+```python
+DEFAULT_RETRY_CONFIG = {
+    "max_retries": 3,
+    "initial_delay": 1.0,  # seconds
+    "max_delay": 60.0,     # seconds
+    "exponential_base": 2.0,
+    "jitter": True,
+}
 ```
 
-## Outputs
+### Logging Infrastructure
 
-```yaml
-evolved_hypothesis:
-  task_id: string
-  parent_hypotheses: list[string]  # IDs of source hypotheses
-  evolution_strategy: string
-  hypothesis:
-    summary: string
-    full_description: string
-    experimental_protocol: string
-    key_improvements: list[string]
-    evolution_rationale: string
-  metadata:
-    created_timestamp: datetime
-    evolution_path: string  # e.g., "enhancement->combination"
+The system MUST provide:
+1. Structured JSON logging for analysis
+2. Separate logs for operations, performance, and errors
+3. Privacy controls with configurable redaction
+4. Automatic log rotation
+5. Request/response tracking
+
+### Circuit Breaker Pattern
+
+Prevent cascading failures by:
+1. Tracking failure rates per client
+2. Opening circuit after threshold exceeded
+3. Half-open state for recovery testing
+4. Automatic reset after timeout
+
+### Integration Points
+
+The enhanced error handling MUST integrate with:
+1. `BAMLWrapper` class in `src/llm/baml_wrapper.py`
+2. All BAML function calls (generate_hypothesis, evaluate_hypothesis, etc.)
+3. Existing LLM abstraction layer
+4. Agent implementations via BAMLWrapper
+
+## Implementation Architecture
+
+```
+┌─────────────┐    ┌──────────────┐    ┌─────────────────┐
+│   Agent     │───▶│ BAMLWrapper  │───▶│ BAMLErrorHandler│
+└─────────────┘    └──────────────┘    └─────────────────┘
+                           │                     │
+                           ▼                     ▼
+                    ┌──────────────┐    ┌─────────────────┐
+                    │ BAML Client  │    │ Circuit Breaker │
+                    └──────────────┘    └─────────────────┘
 ```
 
-## Behavioral Contracts
+## Testing Requirements
 
-### Enhancement Strategy
-The agent MUST:
-- Identify at least one specific weakness in the source hypothesis
-- Provide literature-backed improvements when using web search
-- Maintain the core research direction while addressing gaps
-- Document the enhancement rationale
+### Unit Tests
 
-### Combination Strategy
-The agent MUST:
-- Select 2-5 complementary hypotheses for combination
-- Identify non-conflicting elements from each source
-- Create a coherent merged hypothesis, not a simple concatenation
-- Explain how the combination improves upon individual components
+Create comprehensive tests for:
+1. Error categorization logic
+2. Exponential backoff calculations
+3. Retry mechanism behavior
+4. Circuit breaker state transitions
+5. Fallback client selection
+6. Error history tracking
 
-### Simplification Strategy
-The agent MUST:
-- Reduce experimental complexity by at least 30%
-- Maintain the core scientific insight
-- Improve testability score
-- Document what was removed and why
+### Integration Tests
 
-### Out-of-Box Strategy
-The agent MUST:
-- Generate variations that differ substantially from source
-- Apply cross-domain analogies when possible
-- Maintain scientific plausibility
-- Explain the divergent thinking approach used
+Verify:
+1. End-to-end error handling flow
+2. Retry behavior with real BAML calls
+3. Logging output format and content
+4. Circuit breaker integration
+5. Performance under error conditions
 
-## Interaction Protocols
+## Success Criteria
 
-### With Ranking Agent
-1. Receive top-ranked hypotheses (typically Elo rating > 1200)
-2. Access tournament performance data
-3. Submit evolved hypotheses for new tournament evaluation
+1. **Coverage**: ≥80% test coverage for error handling code
+2. **Reliability**: System remains operational during transient failures
+3. **Performance**: Minimal overhead from error handling (<5%)
+4. **Observability**: All errors logged with actionable context
+5. **Integration**: Seamless with existing BAML infrastructure
 
-### With Meta-review Agent
-1. Receive synthesis of feedback patterns
-2. Incorporate improvement suggestions into evolution process
-3. Align evolution strategies with identified research gaps
+## Usage Example
 
-### With Web Search Interface
-1. Query literature for enhancement evidence
-2. Find analogies for out-of-box thinking
-3. Validate feasibility of evolved approaches
-
-### With Context Memory
-1. Store evolution lineage for each hypothesis
-2. Track which strategies produce successful variants
-3. Access full tournament state and hypothesis repository
-
-## Examples
-
-### Example 1: Enhancement Strategy
-```yaml
-Input:
-  strategy: enhancement
-  source_hypothesis:
-    summary: "JAK inhibitors for AML treatment"
-    weakness: "Limited evidence for combination therapy"
-
-Output:
-  evolved_hypothesis:
-    summary: "JAK inhibitors combined with BCL-2 inhibitors for AML"
-    key_improvements:
-      - "Added synergistic BCL-2 targeting based on recent Nature paper"
-      - "Specified biomarker-driven patient selection criteria"
-    evolution_rationale: "Literature search revealed promising JAK/BCL-2 combination data in preclinical AML models"
+```python
+# Automatic retry with exponential backoff
+wrapper = BAMLWrapper()
+try:
+    result = await wrapper.generate_hypothesis(
+        goal="Research goal",
+        constraints=["constraint1"],
+    )
+except Exception as e:
+    # After all retries exhausted
+    logger.error(f"Failed after retries: {e}")
+    # Error history available for debugging
+    history = wrapper.error_handler.get_error_history()
 ```
 
-### Example 2: Combination Strategy
-```yaml
-Input:
-  strategy: combination
-  source_hypotheses:
-    - "STING pathway activation for liver fibrosis"
-    - "Macrophage reprogramming in fibrotic disease"
+## Dependencies
 
-Output:
-  evolved_hypothesis:
-    summary: "STING-mediated macrophage reprogramming for liver fibrosis reversal"
-    key_improvements:
-      - "Integrated STING activation with macrophage targeting"
-      - "Combined molecular mechanism with cellular approach"
-    evolution_rationale: "STING pathway can drive macrophage polarization, creating synergy"
-```
+- BAML 0.209.0 or higher
+- Python asyncio for async retry logic
+- Standard logging library for structured logs
+- Optional: monitoring integration (future)
 
-### Example 3: Simplification Strategy
-```yaml
-Input:
-  strategy: simplification
-  source_hypothesis:
-    summary: "Multi-omics approach with proteomics, metabolomics, and transcriptomics for AMR detection"
+## Migration Path
 
-Output:
-  evolved_hypothesis:
-    summary: "Targeted metabolomics panel for rapid AMR detection"
-    key_improvements:
-      - "Focused on metabolomics alone for faster results"
-      - "Reduced from 3 platforms to 1"
-      - "Decreased time to result from 72h to 6h"
-    evolution_rationale: "Metabolomics showed strongest signal in preliminary data"
-```
+1. Integrate `BAMLErrorHandler` into existing `BAMLWrapper`
+2. Update each BAML function call to use error handler
+3. Add logging configuration
+4. Deploy with monitoring
+5. Gradually tune retry and circuit breaker parameters
 
-### Example 4: Out-of-Box Strategy
-```yaml
-Input:
-  strategy: out_of_box
-  source_hypothesis:
-    summary: "Small molecule inhibitors for antimicrobial resistance"
+## Future Enhancements
 
-Output:
-  evolved_hypothesis:
-    summary: "Engineered bacteriophage cocktails with CRISPR payloads for precision AMR treatment"
-    key_improvements:
-      - "Shifted from chemical to biological intervention"
-      - "Applied synthetic biology approach"
-      - "Enabled strain-specific targeting"
-    evolution_rationale: "Applied viral engineering concepts from cancer immunotherapy to infectious disease"
-```
-
-## Performance Characteristics
-
-The Evolution Agent SHOULD:
-- Process evolution tasks within 60 seconds
-- Generate hypotheses that achieve >20% tournament win rate
-- Produce at least 1 successful variant per 5 attempts
-- Adapt strategy selection based on tournament feedback
-
-## Error Handling
-
-The agent MUST handle:
-- Insufficient source hypotheses for combination (fallback to enhancement)
-- Web search failures (proceed with cached knowledge)
-- Invalid evolution strategies (log error, skip task)
-- Hypothesis generation failures (report to Supervisor, retry with different strategy)
+- Streaming support for long-form generation
+- Advanced fallback strategies
+- Custom retry policies per operation
+- Integration with observability platforms
 ---
 
-### 005 supervisor agent
+### 023 llm abstraction
 
-# Supervisor Agent Specification
+# LLM Abstraction Layer Specification
 
-**Type**: Agent  
-**Interactions**: All Specialized Agents, Context Memory, Task Queue, Natural Language Interface
-
-## Prerequisites
-- Read: System Overview Specification
+**Type**: Infrastructure Component  
+**Interactions**: All Agents, Argo Gateway Integration  
+**Prerequisites**: 
 - Read: Multi-Agent Architecture Specification
-- Understand: Task queue and asynchronous execution concepts
+- Read: Agent Interaction Protocols Specification
+- Understand: BAML (Basically A Modeling Language) concepts
 
 ## Purpose
 
-The Supervisor Agent serves as the central orchestrator of the AI Co-Scientist system, managing resource allocation, task distribution, and strategic coordination of all specialized agents to achieve research goals efficiently and reliably.
+The LLM Abstraction Layer provides a model-agnostic interface for all agent-to-LLM interactions within the AI Co-Scientist system. This layer ensures the system can leverage various LLM providers without requiring changes to agent logic.
 
 ## Core Behaviors
 
-### Task Queue Management
-
-The Supervisor Agent manages all task execution through:
-
-- **Task Creation**: Converts research plans into discrete, executable tasks
-- **Queue Prioritization**: Orders tasks based on urgency, dependencies, and strategic importance
-- **Worker Assignment**: Matches available workers with queued tasks
-- **Progress Tracking**: Monitors task completion and system throughput
-- **Queue Optimization**: Adjusts priorities based on system state
-
-### Resource Allocation
-
-The Supervisor Agent distributes computational resources by:
-
-- **Budget Assignment**: Allocates compute time to each task
-- **Worker Pool Management**: Maintains optimal number of active workers
-- **Dynamic Scaling**: Adjusts resources based on workload
-- **Fair Distribution**: Ensures all agents receive necessary resources
-- **Cost Monitoring**: Tracks resource consumption against limits
-
-### Strategic Orchestration
-
-The Supervisor Agent coordinates system operations through:
-
-- **Agent Weighting**: Assigns execution probabilities to agents based on effectiveness
-- **Statistical Analysis**: Calculates metrics to inform decisions
-- **Adaptive Strategy**: Modifies orchestration based on progress
-- **Termination Detection**: Recognizes when research goals are achieved
-- **Recovery Planning**: Handles failures and system restarts
-
-## Inputs
-
-### Research Plan Configuration
-```
-ResearchPlan:
-  goal: string (natural language research objective)
-  constraints: 
-    max_hypotheses: integer
-    time_limit: duration
-    resource_budget: float
-  preferences:
-    focus_areas: list[string]
-    excluded_topics: list[string]
-```
-
-### System Feedback
-```
-SystemMetrics:
-  hypothesis_count: integer
-  pending_reviews: integer
-  tournament_progress: float (0.0-1.0)
-  agent_effectiveness: map[agent_name, float]
-  resource_utilization: float (0.0-1.0)
-```
-
-### Agent Results
-```
-TaskResult:
-  task_id: string
-  agent_type: string
-  status: enum (completed, failed, timeout)
-  output: any (agent-specific)
-  resource_consumed: float
-  execution_time: duration
-```
-
-## Outputs
-
-### Task Assignments
-```
-TaskAssignment:
-  task_id: string
-  agent_type: string
-  priority: enum (critical, high, normal, low)
-  parameters: map[string, any]
-  resource_budget: float
-  timeout: duration
-```
-
-### System State Updates
-```
-OrchestrationState:
-  timestamp: datetime
-  active_tasks: list[task_id]
-  agent_weights: map[agent_name, float]
-  strategic_focus: string
-  termination_probability: float
-```
-
-### Resource Allocations
-```
-ResourceAllocation:
-  worker_count: integer
-  agent_budgets: map[agent_name, float]
-  queue_depth_limits: map[priority, integer]
-  scaling_directive: enum (scale_up, maintain, scale_down)
-```
-
-## Behavioral Contracts
-
-### Task Execution Guarantees
-
-The Supervisor Agent MUST:
-- Ensure every created task is eventually assigned or explicitly cancelled
-- Prevent task starvation through fair queuing algorithms
-- Maintain task ordering constraints and dependencies
-- Handle task failures with configurable retry policies
-- Complete critical tasks before lower priority work
-
-### Resource Management Rules
-
-The Supervisor Agent MUST:
-- Never exceed total resource budget constraints
-- Allocate minimum viable resources to each active agent
-- Reclaim resources from failed or timed-out tasks
-- Balance resource allocation based on measured effectiveness
-- Maintain resource reserves for critical operations
-
-### State Persistence Requirements
-
-The Supervisor Agent MUST:
-- Write comprehensive state to Context Memory every N minutes
-- Include sufficient information for complete system recovery
-- Preserve in-flight task state across restarts
-- Maintain audit trail of all orchestration decisions
-- Enable rollback to previous stable states
-
-## Interaction Protocols
-
-### With Specialized Agents
-
-Communication follows this pattern:
-
-1. **Assignment Phase**
-   - Supervisor creates task with specific parameters
-   - Task placed in appropriate queue
-   - Worker process receives task from queue
-   - Agent instantiated with task context
-
-2. **Execution Phase**
-   - Agent operates autonomously within budget
-   - Progress updates written to Context Memory
-   - Resource consumption tracked continuously
-   - Timeout enforcement by Supervisor
-
-3. **Completion Phase**
-   - Agent returns results to Context Memory
-   - Supervisor notified of task completion
-   - Resources reclaimed and reallocated
-   - Follow-up tasks created if needed
-
-### With Context Memory
-
-The Supervisor Agent uses Context Memory for:
-
-- **Statistical Monitoring**: Regular calculation and storage of system metrics
-- **Decision History**: Recording rationale for orchestration choices
-- **Recovery State**: Snapshots enabling restart from any point
-- **Feedback Integration**: Accessing Meta-Review Agent insights
-
-### With Task Queue
-
-Queue operations include:
-
-- **Enqueue**: Adding tasks with priority and metadata
-- **Dequeue**: Retrieving highest priority available task
-- **Requeue**: Returning failed tasks with updated priority
-- **Query**: Examining queue state for planning
-- **Purge**: Removing obsolete or cancelled tasks
-
-## Decision-Making Behaviors
-
-### Agent Selection Strategy
-
-The Supervisor determines which agents to activate based on:
-
-1. **Current System State**
-   - Number of hypotheses at each stage
-   - Distribution of hypothesis quality scores
-   - Pending work in each category
-   - Recent agent performance metrics
-
-2. **Strategic Weights**
-   - Historical effectiveness of each agent type
-   - Meta-review feedback on agent contributions
-   - Research goal alignment scores
-   - Resource efficiency ratios
-
-3. **Sampling Algorithm**
-   - Weighted random selection from agent pool
-   - Minimum activation thresholds
-   - Burst prevention mechanisms
-   - Load balancing constraints
-
-### Termination Detection
-
-The Supervisor recognizes completion through:
-
-- **Goal Achievement**: Research objectives satisfied
-- **Convergence Detection**: No further improvements possible
-- **Resource Exhaustion**: Budget or time limits reached
-- **Quality Threshold**: Sufficient high-quality hypotheses generated
-- **User Intervention**: Explicit termination request
-
-### Failure Handling
-
-When failures occur, the Supervisor:
-
-1. **Isolates Impact**: Prevents cascade failures
-2. **Logs Context**: Records detailed failure information
-3. **Attempts Recovery**: Retries with adjusted parameters
-4. **Escalates Gracefully**: Notifies user of persistent issues
-5. **Maintains Progress**: Preserves all successful work
-
-## Performance Monitoring
-
-### System Metrics
-
-The Supervisor tracks:
-
-- **Throughput Metrics**
-  - Tasks completed per minute
-  - Average task execution time
-  - Queue depth over time
-  - Worker utilization rates
-
-- **Quality Metrics**
-  - Hypothesis improvement rates
-  - Review coverage percentages
-  - Tournament completion speed
-  - Meta-review satisfaction scores
-
-- **Efficiency Metrics**
-  - Resource consumption per hypothesis
-  - Agent effectiveness ratios
-  - Overhead percentage
-  - Scaling efficiency
-
-### Adaptive Behaviors
-
-Based on metrics, the Supervisor:
-
-- **Adjusts Priorities**: Reorders tasks for optimal flow
-- **Reallocates Resources**: Shifts budget to effective agents
-- **Modifies Strategy**: Changes agent weights dynamically
-- **Scales Operations**: Adds/removes workers as needed
-- **Optimizes Queues**: Adjusts depth limits and timeouts
-
-## Boundary Conditions
-
-### Operational Limits
-
-The Supervisor operates within:
-
-- **Worker Count**: Maximum concurrent processes (configurable)
-- **Memory Budget**: Total Context Memory allocation
-- **API Rate Limits**: External service constraints
-- **Compute Budget**: Total resource allocation
-- **Time Constraints**: Maximum operation duration
-
-### Error Boundaries
-
-The Supervisor handles:
-
-- **Agent Failures**: Individual agent crashes or timeouts
-- **Resource Exhaustion**: Out of memory or compute
-- **Queue Overflow**: Too many pending tasks
-- **External Failures**: Tool or service unavailability
-- **State Corruption**: Invalid Context Memory data
-
-## Example Scenarios
-
-### Scenario 1: Initial Research Phase
+The LLM Abstraction Layer:
+- Provides uniform interfaces for text generation, analysis, and reasoning
+- Maintains provider-agnostic communication protocols
+- Handles model-specific capabilities transparently
+- Supports multimodal inputs when available
+- Manages context windows appropriately for each model
+
+## Behavioral Requirements
+
+### Model Independence
+
+The abstraction layer MUST:
+- Accept requests in a standardized format regardless of underlying model
+- Return responses in a consistent structure across all providers
+- Handle provider-specific errors uniformly
+- Support switching between models without agent modification
+
+The abstraction layer MUST NOT:
+- Expose model-specific parameters to agents
+- Require agents to know which LLM is being used
+- Allow implementation details to leak through the interface
+
+### Request Handling
+
+When an agent submits a request, the abstraction layer MUST:
+1. Validate the request format
+2. Transform the request to provider-specific format
+3. Submit to the appropriate LLM endpoint
+4. Parse the provider response
+5. Return standardized response to the agent
+
+## Input Specification
+
+### Agent Request Format
 
 ```
-Input: Research goal "Find novel antimicrobial resistance mechanisms"
-Behavior:
-1. Parse goal into initial generation tasks
-2. Weight Generation Agent highly (0.7)
-3. Create 10 parallel generation tasks
-4. Monitor hypothesis quality distribution
-5. Transition to reflection phase when 50 hypotheses generated
+{
+  "request_id": "unique_identifier",
+  "agent_type": "generation|reflection|ranking|evolution|proximity|meta-review",
+  "request_type": "generate|analyze|evaluate|compare",
+  "content": {
+    "prompt": "natural language instruction",
+    "context": {
+      "previous_results": [...],
+      "domain_knowledge": [...],
+      "constraints": [...]
+    },
+    "parameters": {
+      "max_length": integer,
+      "temperature": float (0.0-1.0),
+      "response_format": "text|structured|list"
+    }
+  }
+}
 ```
 
-### Scenario 2: Tournament Coordination
+### Supported Request Types
+
+- **generate**: Create new content (hypotheses, protocols, text)
+- **analyze**: Evaluate existing content for specific criteria
+- **evaluate**: Score or rank content against criteria
+- **compare**: Assess relative merits of multiple items
+
+## Output Specification
+
+### Standard Response Format
 
 ```
-State: 100 hypotheses awaiting ranking
-Behavior:
-1. Activate Proximity Agent for clustering
-2. Create tournament brackets based on clusters
-3. Assign Ranking Agents to parallel matches
-4. Monitor Elo rating convergence
-5. Schedule detailed debates for top 20%
+{
+  "request_id": "matching_input_id",
+  "status": "success|error|partial",
+  "response": {
+    "content": "generated or analyzed content",
+    "metadata": {
+      "model_used": "identifier",
+      "tokens_used": integer,
+      "processing_time": float
+    }
+  },
+  "error": {
+    "code": "error_type",
+    "message": "human_readable_description",
+    "recoverable": boolean
+  }
+}
 ```
 
-### Scenario 3: Resource Pressure
+## Provider Management
+
+The abstraction layer MUST support:
+- Multiple concurrent providers
+- Fallback strategies when primary provider fails
+- Load balancing across equivalent models
+- Provider-specific rate limiting
+- Automatic retry with exponential backoff
+
+## Model Capabilities
+
+The abstraction layer MUST:
+- Track capabilities of each available model
+- Route requests to appropriate models based on requirements
+- Handle capability mismatches gracefully
+- Provide clear feedback when requested operations exceed model capabilities
+
+### Capability Matrix Example
 
 ```
-Condition: 80% resource utilization, growing queue
-Behavior:
-1. Analyze agent effectiveness metrics
-2. Reduce weight of least effective agents
-3. Increase priority of high-impact tasks
-4. Defer non-critical operations
-5. Request additional resources if available
+{
+  "model_capabilities": {
+    "gemini-2.0": {
+      "max_context": 1000000,
+      "multimodal": true,
+      "streaming": true,
+      "function_calling": true
+    },
+    "gpt-4": {
+      "max_context": 128000,
+      "multimodal": true,
+      "streaming": true,
+      "function_calling": true
+    },
+    "claude-3": {
+      "max_context": 200000,
+      "multimodal": true,
+      "streaming": true,
+      "function_calling": false
+    }
+  }
+}
 ```
 
-## Error Recovery Behaviors
+## Context Management
 
-### Agent Chain Failures
+The abstraction layer MUST:
+- Track context usage per request
+- Implement smart truncation when context exceeds limits
+- Preserve critical information during truncation
+- Warn agents when approaching context limits
+- Support conversation memory across multiple requests
 
-When a sequence of agents fails (e.g., Generation → Reflection → Ranking):
+## Integration Requirements
 
-```yaml
-chain_failure_recovery:
-  detection:
-    - "Monitor task dependencies"
-    - "Track failure propagation"
-    - "Identify affected downstream tasks"
-    
-  immediate_actions:
-    - "Pause dependent task creation"
-    - "Mark in-flight dependent tasks as 'at-risk'"
-    - "Checkpoint current system state"
-    
-  recovery_strategy:
-    partial_results_available:
-      - "Process completed portions"
-      - "Skip failed agent in chain"
-      - "Route to alternative workflow"
-      
-    no_partial_results:
-      - "Rollback to last checkpoint"
-      - "Retry entire chain with reduced scope"
-      - "Escalate to user if critical"
-```
+### With Agents
 
-### Resource Exhaustion Recovery
+- All agents access LLMs exclusively through this abstraction
+- Agents remain unaware of underlying model changes
+- Response formats remain consistent regardless of provider
 
-```yaml
-resource_exhaustion_handling:
-  memory_exhaustion:
-    - "Trigger emergency archival"
-    - "Pause non-critical agents"
-    - "Complete critical tasks only"
-    - "Notify user of degraded mode"
-    
-  compute_exhaustion:
-    - "Reduce parallelism to 1"
-    - "Increase all timeouts by 2x"
-    - "Skip optional processing steps"
-    - "Focus on result compilation"
-    
-  queue_overflow:
-    - "Reject new low-priority tasks"
-    - "Merge duplicate requests"
-    - "Increase worker pool if possible"
-    - "Apply backpressure to generators"
-```
+### With Argo Gateway
 
-### Cascade Failure Prevention
+- Abstraction layer connects to Argo Gateway for model access
+- Handles authentication and routing transparently
+- Manages connection pooling and resource optimization
 
-```yaml
-cascade_prevention:
-  circuit_breaker:
-    failure_threshold: "3 failures in 5 minutes"
-    break_duration: "60 seconds"
-    half_open_test: "Single task probe"
-    
-  bulkhead_isolation:
-    - "Separate queues per agent type"
-    - "Independent resource pools"
-    - "Failure domain boundaries"
-    
-  timeout_escalation:
-    - "Increase timeouts on retries"
-    - "Skip timeout-prone operations"
-    - "Prefer partial over no results"
-```
+## Error Handling
 
-## Conflict Resolution Protocols
+The abstraction layer MUST handle:
+- Network timeouts with automatic retry
+- Rate limiting with request queuing
+- Model unavailability with fallback options
+- Invalid responses with error transformation
+- Context overflow with intelligent truncation
 
-### Concurrent Task Conflicts
+## Performance Requirements
 
-```yaml
-task_conflict_resolution:
-  duplicate_task_detection:
-    - "Hash task parameters"
-    - "Check for in-flight duplicates"
-    - "Merge results if both complete"
-    - "Cancel redundant execution"
-    
-  resource_contention:
-    priority_rules:
-      1: "Safety-critical tasks"
-      2: "User-initiated tasks"
-      3: "High-Elo hypothesis tasks"
-      4: "Standard workflow tasks"
-      5: "Background optimization"
-      
-    starvation_prevention:
-      - "Age-based priority boost"
-      - "Guaranteed slots per priority"
-      - "Fairness queue rotation"
-```
+- Response latency MUST NOT exceed 2x the underlying model latency
+- Abstraction overhead MUST remain under 100ms
+- Support for concurrent requests limited only by provider quotas
+- Automatic request batching when beneficial
 
-### State Synchronization Conflicts
+## Safety Boundaries
 
-```yaml
-state_conflict_handling:
-  context_memory_conflicts:
-    - "Version number comparison"
-    - "Timestamp-based ordering"
-    - "Merge non-conflicting updates"
-    - "Queue conflicts for resolution"
-    
-  statistic_update_conflicts:
-    - "Aggregate concurrent updates"
-    - "Apply updates in timestamp order"
-    - "Recalculate derived metrics"
-    - "Log conflict occurrences"
-    
-  agent_weight_conflicts:
-    - "Lock during update"
-    - "Apply incremental changes"
-    - "Bounded adjustment per cycle"
-    - "Convergence damping factor"
-```
-
-### Worker Assignment Conflicts
-
-```yaml
-worker_conflict_resolution:
-  double_assignment_prevention:
-    - "Atomic worker claiming"
-    - "Lease-based assignment"
-    - "Heartbeat confirmation"
-    - "Automatic lease expiry"
-    
-  worker_failure_handling:
-    - "Detect missing heartbeats"
-    - "Reclaim abandoned tasks"
-    - "Reassign to healthy workers"
-    - "Update task history"
-```
-
-## Temporal Behavior Specifications
-
-### Periodic Operations
-
-```yaml
-supervisor_timing:
-  statistics_calculation:
-    interval: "Every iteration completion"
-    timeout: "10 seconds"
-    includes:
-      - "Hypothesis count by state"
-      - "Agent effectiveness metrics"
-      - "Resource utilization"
-      - "Progress toward termination"
-      
-  checkpoint_creation:
-    interval: "Every 5 minutes OR 50 tasks"
-    timeout: "30 seconds"
-    includes:
-      - "Complete task queue state"
-      - "Agent weight history"
-      - "Resource allocations"
-      - "In-flight task status"
-      
-  health_monitoring:
-    interval: "Every 30 seconds"
-    timeout: "5 seconds"
-    checks:
-      - "Worker process health"
-      - "Queue depth trends"
-      - "Memory usage patterns"
-      - "Error rate thresholds"
-```
-
-### Timeout Behaviors
-
-```yaml
-timeout_handling:
-  task_assignment_timeout:
-    duration: "30 seconds"
-    action: "Requeue with higher priority"
-    
-  worker_response_timeout:
-    duration: "Agent-specific + 20%"
-    action: "Mark failed, trigger recovery"
-    
-  termination_detection_timeout:
-    duration: "5 minutes without progress"
-    action: "Evaluate force termination"
-```
-
-## Quality Requirements
-
-### Enhanced Requirements
-
-The Supervisor Agent ensures:
-
-- **Reliability**: 99.9% task completion rate
-- **Fairness**: No agent starved of resources
-- **Efficiency**: <5% overhead on task execution
-- **Responsiveness**: <1 second queue operations
-- **Recoverability**: Full restart in <30 seconds
-- **Conflict Resolution**: <100ms resolution time
-- **Error Recovery**: <60s to stable state after failure
-- **Cascade Prevention**: No failure affects >10% of tasks
-
-These requirements ensure the AI Co-Scientist system operates smoothly, scales effectively, and achieves research goals reliably through intelligent orchestration with robust error handling and conflict resolution.
----
-
-### 009 ranking agent
-
-# Ranking Agent Specification
-
-**Type**: Agent  
-**Interactions**: Supervisor Agent, Context Memory, Proximity Agent  
-**Prerequisites**: 
-- Read: 007-generation-agent.md
-- Read: 008-reflection-agent.md  
-- Read: 011-proximity-agent.md (when available)
-- Understand: Elo rating system concepts
-
-## Overview
-
-The Ranking Agent evaluates and prioritizes hypotheses through a tournament-based comparison system. It maintains Elo ratings for all hypotheses and conducts pairwise comparisons to determine relative scientific merit based on novelty, correctness, and testability.
-
-## Core Behaviors
-
-### Tournament Management
-- Maintains an Elo-based rating system for all hypotheses
-- Organizes pairwise hypothesis comparisons
-- Prioritizes matches between similar hypotheses using proximity data
-- Updates ratings based on comparison outcomes
-
-### Scientific Debate Simulation
-- Conducts multi-turn scientific debates for top-ranked hypotheses
-- Performs single-turn comparisons for lower-ranked hypotheses
-- Evaluates debates based on scientific merit criteria
-- Generates structured debate outcomes with rationale
-
-### Rating Maintenance
-- Assigns initial Elo rating of 1200 to new hypotheses
-- Updates ratings after each comparison using standard Elo formulas
-- Maintains win/loss records for each hypothesis
-- Tracks tournament participation history
-
-## Inputs
-
-### From Supervisor Agent
-```
-Input Structure:
-  - task_type: "evaluate_hypotheses"
-  - hypotheses_to_rank: List[hypothesis_id]
-  - tournament_config:
-    - max_comparisons: integer (resource limit)
-    - debate_depth: "multi_turn" | "single_turn"
-    - priority_threshold: float (Elo rating for multi-turn debates)
-  - context_requirements:
-    - include_proximity: boolean
-    - include_reviews: boolean
-```
-
-### From Context Memory
-```
-Retrieved Data:
-  - hypothesis_pool:
-    - hypothesis_id: string
-    - current_elo: float
-    - win_count: integer
-    - loss_count: integer
-    - last_evaluated: timestamp
-    - content: hypothesis details
-  - tournament_state:
-    - active_matches: List[match_id]
-    - completed_matches: List[match_result]
-```
-
-### From Proximity Agent
-```
-Similarity Data:
-  - similarity_graph:
-    - hypothesis_pairs: List[{h1_id, h2_id, similarity_score}]
-  - clusters:
-    - cluster_id: string
-    - member_hypotheses: List[hypothesis_id]
-```
-
-## Outputs
-
-### Tournament Results
-```
-Output Structure:
-  - updated_ratings:
-    - hypothesis_id: string
-    - new_elo: float
-    - previous_elo: float
-    - matches_played: integer
-  - match_results:
-    - match_id: string
-    - hypothesis_1: hypothesis_id
-    - hypothesis_2: hypothesis_id
-    - winner: hypothesis_id
-    - debate_summary: string
-    - decision_rationale: string
-```
-
-### Ranking Report
-```
-Ranking Structure:
-  - ranked_hypotheses: List[
-      - rank: integer
-      - hypothesis_id: string
-      - elo_rating: float
-      - win_rate: float
-      - key_strengths: List[string]
-    ]
-  - tournament_metadata:
-    - total_matches: integer
-    - convergence_metric: float
-    - computation_time: duration
-```
-
-## Behavioral Contracts
-
-### Tournament Execution
-- MUST compare each hypothesis at least once when resources allow
-- MUST use proximity data to prioritize similar hypothesis comparisons
-- MUST apply multi-turn debates only for hypotheses above priority_threshold
-- MUST update Elo ratings immediately after each match
-- MUST NOT compare a hypothesis against itself
-
-### Scientific Evaluation
-- MUST evaluate based on novelty, correctness, and testability
-- MUST generate debate content that reflects scientific discourse
-- MUST provide clear rationale for each comparison outcome
-- SHOULD mitigate ordering bias through structured debate format
-- SHOULD ensure consistent evaluation criteria across all matches
-
-### Rating System
-- MUST initialize new hypotheses with Elo rating of 1200
-- MUST use standard Elo K-factor (typically 32) for rating updates
-- MUST maintain monotonic consistency in rankings
-- MUST preserve rating history for audit purposes
-
-## Interaction Protocols
-
-### With Supervisor Agent
-```
-1. Receive evaluation task with hypothesis list
-2. Acknowledge task and estimate completion time
-3. Report progress at 25%, 50%, 75% completion
-4. Submit final rankings with full tournament results
-5. Update task status to "completed"
-```
-
-### With Context Memory
-```
-1. Query current hypothesis pool and ratings
-2. Lock hypotheses being evaluated
-3. Write match results after each comparison
-4. Update Elo ratings atomically
-5. Release locks after evaluation
-```
-
-### With Proximity Agent
-```
-1. Request similarity graph for hypothesis set
-2. Use similarity scores to create match priority queue
-3. Prefer matches between hypotheses with similarity > 0.7
-4. Fall back to random matching if no similar pairs available
-```
+The abstraction layer MUST:
+- Filter requests that violate safety policies
+- Log all requests and responses for audit
+- Implement content filtering based on configured rules
+- Prevent prompt injection attempts
+- Maintain request isolation between agents
 
 ## Examples
 
-### Example 1: Multi-turn Scientific Debate
+### Hypothesis Generation Request
+
+Agent submits:
 ```
-Input:
-  - Hypothesis A: "CRISPR-edited T cells targeting CD19/CD22 dual antigens"
-  - Hypothesis B: "CAR-T cells with synthetic Notch receptors for tumor specificity"
-  - Current Elo: A=1450, B=1425
-  - Debate type: multi_turn
-
-Process:
-  Round 1: Opening statements highlighting key innovations
-  Round 2: Cross-examination of feasibility and safety
-  Round 3: Evidence presentation from literature
-  Round 4: Final arguments on clinical impact
-
-Output:
-  - Winner: Hypothesis A
-  - New Elo: A=1466, B=1409
-  - Rationale: "Superior safety profile and established clinical precedent"
-```
-
-### Example 2: Tournament Organization
-```
-Input:
-  - 10 new hypotheses for liver fibrosis treatment
-  - Max comparisons: 20
-  - Priority threshold: 1300
-
-Process:
-  1. Query proximity agent for similarity clusters
-  2. Create priority queue: similar pairs > high-rated > new
-  3. Conduct 15 single-turn comparisons
-  4. Conduct 5 multi-turn debates for top hypotheses
-  5. Update all Elo ratings
-
-Output:
-  - Top 3 hypotheses with Elo > 1250
-  - Complete ranking of all 10 hypotheses
-  - Tournament efficiency: 0.85 (information gain per match)
+{
+  "request_id": "gen-001",
+  "agent_type": "generation",
+  "request_type": "generate",
+  "content": {
+    "prompt": "Generate novel hypotheses for repurposing metformin for Acute Myeloid Leukemia treatment",
+    "context": {
+      "domain_knowledge": ["AML pathophysiology", "metformin mechanisms"],
+      "constraints": ["focus on metabolic pathways", "consider combination therapies"]
+    },
+    "parameters": {
+      "max_length": 2000,
+      "temperature": 0.8,
+      "response_format": "structured"
+    }
+  }
+}
 ```
 
-### Example 3: Bias Mitigation
+Abstraction layer returns:
 ```
-Scenario: Comparing two antimicrobial resistance hypotheses
-
-Approach:
-  - Hypothesis order randomized in debate
-  - Evaluation criteria explicitly stated upfront
-  - Both hypotheses argue from strengths first
-  - Symmetric rebuttal opportunities
-  - Decision based on predefined rubric
-```
-
-## Performance Characteristics
-
-### Computational Efficiency
-- Single-turn comparison: ~30 seconds
-- Multi-turn debate: ~2-3 minutes  
-- Full tournament (100 hypotheses): ~20-30 minutes
-- Scales as O(n log n) with hypothesis count
-
-### Quality Metrics
-- Ranking stability: >0.9 correlation after 3n comparisons
-- Inter-rater agreement: >0.85 with human expert rankings
-- Bias detection: <0.1 correlation with hypothesis order
-- Convergence rate: Elo ratings stabilize within 5 rounds
-
-### Resource Usage
-- LLM calls: 2-8 per comparison depending on debate depth
-- Memory: O(n²) for similarity matrix, O(n) for ratings
-- Concurrent matches: Up to 10 parallel evaluations
-- State persistence: After every 5 matches
-
-## Convergence and Termination Conditions
-
-### Tournament Convergence Criteria
-
-```yaml
-convergence_detection:
-  elo_stability:
-    metric: "Standard deviation of top 20% Elo ratings"
-    threshold: "< 50 points"
-    duration: "Stable for 5 consecutive iterations"
-    
-  ranking_stability:
-    metric: "Rank correlation between iterations"
-    threshold: "> 0.95 Spearman correlation"
-    duration: "3 consecutive iterations"
-    
-  match_saturation:
-    metric: "New information per match"
-    threshold: "< 0.1 bits information gain"
-    duration: "10 consecutive matches"
+{
+  "request_id": "gen-001",
+  "status": "success",
+  "response": {
+    "content": {
+      "hypotheses": [
+        {
+          "summary": "Metformin enhances chemotherapy sensitivity in AML",
+          "mechanism": "AMPK activation leads to mTOR inhibition...",
+          "evidence_level": "preclinical"
+        }
+      ]
+    },
+    "metadata": {
+      "model_used": "gemini-2.0",
+      "tokens_used": 1523,
+      "processing_time": 2.3
+    }
+  }
+}
 ```
 
-### Termination Triggers
+### Model Failover Scenario
 
-```yaml
-tournament_termination:
-  mandatory_termination:
-    - "Maximum iteration limit reached"
-    - "Resource budget exhausted"
-    - "User-requested stop"
-    
-  quality_based_termination:
-    - "Top 10 hypotheses Elo > 1600"
-    - "Clear separation between tiers (gap > 200 points)"
-    - "Convergence criteria met"
-    
-  efficiency_based_termination:
-    - "Diminishing returns detected"
-    - "All high-value matches completed"
-    - "Proximity clusters fully evaluated"
+1. Agent submits request to abstraction layer
+2. Primary model (Gemini 2.0) returns timeout error
+3. Abstraction layer automatically retries with fallback (GPT-4)
+4. Response returned to agent with appropriate metadata
+5. Agent remains unaware of the failover
+
+## Integration with BAML
+
+The abstraction layer interfaces are defined using BAML to ensure:
+- Type-safe communication between components
+- Automatic client generation for multiple languages
+- Consistent error handling across implementations
+- Easy addition of new providers
+
+The BAML definitions specify the interface contracts while allowing flexible implementation choices for model integration.
+
+### BAML Prompt Structure Requirements
+
+All BAML functions MUST follow a specific prompt structure to ensure compatibility with all supported models:
+
+1. **System + User Roles Required**: Every BAML prompt MUST include both `{{ _.role("system") }}` and `{{ _.role("user") }}` sections
+2. **Claude/Gemini Compatibility**: These models require at least one user message; system-only prompts will fail
+3. **Prompt Template**:
+   ```baml
+   prompt #"
+     {{ _.role("system") }}
+     [General instructions and capabilities]
+     
+     {{ _.role("user") }}
+     [Specific request with parameters]
+   "#
+   ```
+
+### Model-Specific Parameter Requirements
+
+Different models have specific parameter requirements that the abstraction layer MUST handle:
+
+1. **O-series models (o3, o1)**: 
+   - Use `max_completion_tokens` instead of `max_tokens`
+   - Silently ignore `max_tokens` parameter
+   
+2. **Claude models**:
+   - Require at least one user message
+   - System content must be string type (not array)
+   
+3. **Gemini models**:
+   - Also require at least one user message
+   - Support standard OpenAI-compatible parameters
+
+The abstraction layer MUST automatically handle these model-specific requirements transparently.
+---
+
+### 024 argo gateway integration
+
+# Argo Gateway Integration Specification
+
+**Type**: Infrastructure Component  
+**Interactions**: LLM Abstraction Layer, All Agents, External Model Providers  
+**Prerequisites**: 
+- Read: LLM Abstraction Layer Specification
+- Read: Multi-Agent Architecture Specification
+- Understand: Argo Gateway API and proxy configuration
+
+## Purpose
+
+The Argo Gateway Integration provides centralized access to multiple Large Language Model providers through Argonne National Laboratory's unified API gateway. This component enables the AI Co-Scientist system to leverage diverse models while maintaining consistent interfaces and managing resources efficiently.
+
+## Core Behaviors
+
+The Argo Gateway Integration:
+- Routes agent requests to appropriate models via Argo's unified API
+- Manages authentication and authorization for model access
+- Implements intelligent model selection based on task requirements
+- Handles provider-specific limitations and capabilities
+- Provides fallback mechanisms for high availability
+- Tracks usage and costs across all model providers
+
+## Behavioral Requirements
+
+### Gateway Connection Management
+
+The integration MUST:
+- Maintain persistent connections to the Argo proxy service
+- Handle connection failures with automatic reconnection
+- Implement health checks for gateway availability
+- Queue requests during connection disruptions
+- Provide clear status indicators for gateway health
+
+The integration MUST NOT:
+- Bypass Argo Gateway for direct model access
+- Store or cache authentication credentials
+- Expose internal gateway endpoints to agents
+
+### Model Orchestration
+
+When orchestrating multiple models, the system MUST:
+1. Select appropriate models based on task complexity
+2. Balance load across available providers
+3. Optimize for cost when quality requirements are met
+4. Fall back to alternative models on failure
+5. Track performance metrics per model
+
+## Input Specification
+
+### Request Routing Format
+
+```
+{
+  "routing_request": {
+    "request_id": "unique_identifier",
+    "priority": "high|normal|low",
+    "requirements": {
+      "min_context_length": integer,
+      "multimodal": boolean,
+      "streaming": boolean,
+      "function_calling": boolean,
+      "latency_requirement": "real-time|standard|batch"
+    },
+    "preferences": {
+      "preferred_models": ["model_id_list"],
+      "cost_sensitivity": "minimize|balanced|performance",
+      "consistency_requirement": "high|medium|low"
+    },
+    "llm_request": {
+      // Standard LLM abstraction layer request
+    }
+  }
+}
 ```
 
-### Incomplete Tournament Handling
+### Model Selection Criteria
 
-```yaml
-partial_completion:
-  minimum_coverage:
-    - "Each hypothesis compared at least 3 times"
-    - "Top 30% compared at least 10 times"
-    - "All proximity pairs evaluated"
-    
-  graceful_termination:
-    - "Complete current match round"
-    - "Finalize Elo updates"
-    - "Mark confidence levels on rankings"
-    - "Document coverage gaps"
+- **Task Complexity**: Complex reasoning → Advanced models (GPT-4o, Claude Opus)
+- **Speed Requirements**: Real-time needs → Fast models (Gemini Flash, GPT-3.5)
+- **Context Length**: Long documents → High-context models (Claude, Gemini)
+- **Multimodal Needs**: Image/document analysis → Vision-capable models
+- **Cost Optimization**: Simple tasks → Efficient models
+
+## Output Specification
+
+### Gateway Response Format
+
+```
+{
+  "routing_response": {
+    "request_id": "matching_request_id",
+    "model_used": "argo:model-name",
+    "routing_metadata": {
+      "selection_reason": "capability|availability|cost|preference",
+      "alternatives_considered": ["model_list"],
+      "routing_time": float,
+      "queue_time": float
+    },
+    "usage_metrics": {
+      "estimated_cost": float,
+      "tokens_processed": integer,
+      "rate_limit_remaining": integer
+    },
+    "llm_response": {
+      // Standard LLM abstraction layer response
+    }
+  }
+}
 ```
 
-## Conflict Resolution Protocols
+## Configuration Management
 
-### Concurrent Match Conflicts
+### Argo Proxy Configuration
 
-```yaml
-match_scheduling_conflicts:
-  hypothesis_locking:
-    - "Exclusive lock during comparison"
-    - "Maximum lock duration: 5 minutes"
-    - "Automatic release on timeout"
-    
-  elo_update_synchronization:
-    - "Queue Elo updates sequentially"
-    - "Batch updates every 30 seconds"
-    - "Maintain update order consistency"
-    
-  parallel_tournament_handling:
-    - "Separate Elo pools per tournament"
-    - "Merge strategies for combined rankings"
-    - "Conflict resolution via weighted average"
+The integration MUST:
+- Configure proxy endpoint from environment variables
+- Support dynamic proxy URL updates without restart
+- Validate proxy accessibility on startup
+- Implement secure communication protocols
+
+Example configuration:
+```
+ARGO_PROXY_URL=http://localhost:8000/v1
+ARGO_AUTH_USER=scientist_id
+ARGO_REQUEST_TIMEOUT=30
+ARGO_MAX_RETRIES=3
 ```
 
-### Rating Consistency
+### Model Mapping
 
-```yaml
-rating_integrity:
-  update_atomicity:
-    - "Both hypotheses updated together"
-    - "Rollback on partial failure"
-    - "Version tracking for updates"
-    
-  conflict_detection:
-    - "Check for concurrent modifications"
-    - "Alert on rating anomalies"
-    - "Audit trail for all changes"
+The integration maintains mappings between:
+- Logical model names → Argo model identifiers
+- Model capabilities → Task requirements
+- Cost profiles → Budget constraints
+- Performance characteristics → SLA requirements
+
+## Provider-Specific Handling
+
+### OpenAI Models via Argo
+
+When routing to OpenAI models:
+- Map model names (e.g., "gpt-4o" → "argo:gpt-4o")
+- Handle specific parameter constraints:
+  - GPT-5 suite (gpt5, gpt5mini, gpt5nano) requires `max_completion_tokens` parameter
+  - o3 model also requires `max_completion_tokens` parameter
+  - GPT-4 and GPT-3.5 models use standard `max_tokens` parameter
+- Respect rate limiting per model tier
+- Implement appropriate retry strategies
+
+### Google Models via Argo
+
+When routing to Google models:
+- Support Gemini 2.5 Pro for complex tasks
+- Use Gemini 2.5 Flash for rapid responses
+- Handle multimodal inputs appropriately
+- Manage long context windows efficiently
+
+### Anthropic Models via Argo
+
+When routing to Anthropic models:
+- Leverage Claude Opus 4 for advanced reasoning
+- Use Claude Sonnet variants for balanced performance
+- Handle conversation memory effectively
+- Respect model-specific safety boundaries
+
+## Load Balancing and Failover
+
+The integration MUST implement:
+
+### Round-Robin Distribution
+- Distribute requests evenly across equivalent models
+- Track model availability in real-time
+- Adjust distribution based on response times
+- Maintain session affinity when required
+
+### Intelligent Failover
+- Detect model failures within 5 seconds
+- Automatically route to next best alternative
+- Preserve request context during failover
+- Log failover events for monitoring
+
+### Circuit Breaker Pattern
+- Open circuit after 3 consecutive failures
+- Attempt recovery after 30-second cooldown
+- Gradually increase traffic on recovery
+- Alert on persistent circuit breaks
+
+## Performance Optimization
+
+### Request Batching
+The integration SHOULD:
+- Batch compatible requests to same model
+- Reduce overhead for small requests
+- Maintain individual request SLAs
+- Provide batch status updates
+
+### Response Caching
+The integration MAY:
+- Cache responses for identical requests
+- Implement cache invalidation policies
+- Respect agent-specific cache preferences
+- Monitor cache hit rates
+
+## Monitoring and Observability
+
+### Metrics Collection
+
+Track per model:
+- Request volume and latency
+- Success/failure rates
+- Token usage and costs
+- Rate limit utilization
+- Failover frequency
+
+### Cost Tracking
+
+Monitor:
+- Cost per agent type
+- Cost per research project
+- Budget utilization rates
+- Cost optimization opportunities
+- Anomaly detection for spending
+
+## Error Handling
+
+### Argo-Specific Errors
+
+Handle:
+- Proxy connection failures → Retry with backoff
+- Authentication errors → Alert and fail fast
+- Model unavailability → Automatic failover
+- Rate limiting → Queue and retry
+- Invalid model names → Clear error messages
+
+### Error Response Format
+
 ```
+{
+  "error": {
+    "type": "argo_gateway_error",
+    "code": "CONNECTION_FAILED|AUTH_ERROR|MODEL_UNAVAILABLE|RATE_LIMITED",
+    "message": "Human-readable description",
+    "details": {
+      "attempted_model": "model_id",
+      "fallback_available": boolean,
+      "retry_after": integer
+    }
+  }
+}
+```
+
+## Security Boundaries
+
+The integration MUST:
+- Validate all requests before forwarding
+- Sanitize sensitive information in logs
+- Implement request isolation
+- Monitor for anomalous patterns
+- Enforce model access policies
+
+## Integration Examples
+
+### Complex Research Task
+
+Generation Agent requests hypothesis generation:
+1. Integration evaluates complexity → Selects GPT-4o
+2. Checks GPT-4o availability via Argo
+3. Routes request with appropriate formatting
+4. Monitors response time
+5. Returns structured hypothesis
+
+### High-Volume Ranking
+
+Ranking Agent needs to evaluate 100 hypotheses:
+1. Integration identifies batch opportunity
+2. Selects Gemini Flash for speed
+3. Batches requests efficiently
+4. Handles partial failures gracefully
+5. Aggregates results for agent
+
+### Multimodal Analysis
+
+Reflection Agent analyzes research figures:
+1. Integration checks multimodal requirements
+2. Routes to vision-capable model
+3. Handles image preprocessing
+4. Manages larger payload sizes
+5. Returns structured analysis
+
+## BAML Integration
+
+Define Argo clients in BAML:
+
+```baml
+// GPT-5 models (require max_completion_tokens)
+client<llm> ArgoGPT5 {
+  provider openai
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "gpt-5"
+    max_completion_tokens 4096  // Required for GPT-5
+    temperature 0.7
+    api_key env.ARGO_AUTH_KEY
+  }
+}
+
+client<llm> ArgoO3 {
+  provider openai
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "o3"
+    max_completion_tokens 4096  // Required for o3
+    temperature 0.7
+    api_key env.ARGO_AUTH_KEY
+  }
+}
+
+// Standard models (use max_tokens)
+client<llm> ArgoGPT4o {
+  provider openai
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "gpt-4o"
+    max_tokens 4096  // Standard parameter
+    temperature 0.7
+    api_key env.ARGO_AUTH_KEY
+  }
+}
+
+client<llm> ArgoClaudeOpus {
+  provider anthropic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "claude-opus-4"
+    max_tokens 4096  // Standard parameter
+    api_key env.ARGO_AUTH_KEY
+  }
+}
+```
+
+## Capacity Planning
+
+The integration MUST:
+- Track usage trends per model
+- Predict capacity needs
+- Alert on approaching limits
+- Suggest optimization strategies
+- Support usage reporting
+
+## Disaster Recovery
+
+In case of complete Argo Gateway failure:
+1. Queue critical requests locally
+2. Alert system administrators
+3. Provide degraded service status
+4. Maintain request logs for replay
+5. Resume normal operation on recovery
+
+The Argo Gateway Integration ensures the AI Co-Scientist system can leverage the best available models for each task while maintaining reliability, cost-effectiveness, and consistent behavior across all agents.
 ---
 
 ## Implementation Guidelines
@@ -2323,6 +2054,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Mon Oct 13 14:54:15 CDT 2025
-Task: Phase 9: Create EvolutionAgent class
+Generated at: Tue Oct 14 10:08:53 CDT 2025
+Task: Phase 13: Real LLM Tests - 6 tasks (Create tests/integration/test_phase13_evolution_real.py, ...)
 Selected specifications:        6 of       29 total

@@ -493,6 +493,10 @@ class EvolutionAgent:
         citations = []
         if hasattr(baml_hyp, 'supporting_evidence') and baml_hyp.supporting_evidence:
             for evidence in baml_hyp.supporting_evidence:
+                # Skip citations with empty authors list (violates Citation model)
+                if not evidence.authors or len(evidence.authors) == 0:
+                    continue
+
                 citation = Citation(
                     authors=evidence.authors,
                     title=evidence.title,
