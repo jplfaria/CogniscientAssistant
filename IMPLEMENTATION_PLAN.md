@@ -492,18 +492,18 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests for BAML functions
 
 ### Agent Structure
-- [ ] Create EvolutionAgent class
-- [ ] Write tests for initialization
+- [x] Create EvolutionAgent class
+- [x] Write tests for initialization
 
 ### Evolution Strategies
-- [ ] Implement enhancement strategy (uses EnhanceHypothesis + EvolveHypothesis)
-- [ ] Write tests for enhancement
-- [ ] Add combination strategy (uses CrossoverHypotheses)
-- [ ] Write tests for combination
-- [ ] Implement simplification strategy (uses EvolveHypothesis)
-- [ ] Write tests for simplification
-- [ ] Add paradigm shift strategy (uses MutateHypothesis)
-- [ ] Write tests for paradigm shifts
+- [x] Implement enhancement strategy (uses EnhanceHypothesis + EvolveHypothesis)
+- [x] Write tests for enhancement
+- [x] Add combination strategy (uses CrossoverHypotheses)
+- [x] Write tests for combination
+- [x] Implement simplification strategy (uses EvolveHypothesis)
+- [x] Write tests for simplification
+- [x] Add paradigm shift strategy (uses MutateHypothesis)
+- [x] Write tests for paradigm shifts
 
 ### Phase 13 Integration Tests
 - [ ] Create tests/integration/test_phase13_evolution_agent.py

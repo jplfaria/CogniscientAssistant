@@ -188,8 +188,13 @@ extract_current_task() {
     for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18; do
         pattern="## Phase $phase_num:"
 
-        # Get the phase section content
-        phase_content=$(grep -A200 "$pattern" IMPLEMENTATION_PLAN.md 2>/dev/null)
+        # Get the phase section content - stop at next ## Phase heading
+        # This prevents capturing tasks from subsequent phases
+        phase_content=$(awk -v pattern="$pattern" '
+            $0 ~ pattern { found=1; print; next }
+            found && /^## Phase/ { exit }
+            found { print }
+        ' IMPLEMENTATION_PLAN.md)
 
         if [ -z "$phase_content" ]; then
             continue
@@ -201,26 +206,50 @@ extract_current_task() {
         if [ ! -z "$first_unchecked" ]; then
             # Try to detect if this task is part of a section
             # Look for the most recent ### heading before this task
-            section_header=$(echo "$phase_content" | \
-                awk '
-                    /^### / {current_section=$0; gsub(/^### /, "", current_section)}
-                    /^- \[ \]/ && !found {print current_section; found=1; exit}
-                ')
+            # Use simpler awk with explicit found variable handling
+            section_header=$(echo "$phase_content" | awk '
+                /^### / {
+                    current_section = $0
+                    gsub(/^### /, "", current_section)
+                }
+                /^- \[ \]/ {
+                    if (found == 0) {
+                        print current_section
+                        found = 1
+                        exit
+                    }
+                }
+                BEGIN { found = 0 }
+            ')
 
             if [ ! -z "$section_header" ]; then
                 # Count unchecked tasks in this section
                 # Extract from section header until next ### or ## or end
-                section_tasks=$(echo "$phase_content" | \
-                    awk -v header="$section_header" '
+                section_tasks=$(echo "$phase_content" | awk -v header="$section_header" '
                     /^### / {
-                        current=$0; gsub(/^### /, "", current)
-                        if (current == header) {in_section=1; next}
-                        else if (in_section) {exit}
+                        current = $0
+                        gsub(/^### /, "", current)
+                        if (current == header) {
+                            in_section = 1
+                            next
+                        } else if (in_section == 1) {
+                            exit
+                        }
                     }
-                    in_section && /^## / {exit}
-                    in_section && /^- \[ \]/ {count++}
-                    END {print count+0}
-                    ')
+                    /^## / && in_section == 1 {
+                        exit
+                    }
+                    in_section == 1 && /^- \[ \]/ {
+                        count++
+                    }
+                    END {
+                        print count + 0
+                    }
+                    BEGIN {
+                        in_section = 0
+                        count = 0
+                    }
+                ')
 
                 # Only use section info if we found multiple related tasks
                 if [ "$section_tasks" -gt 1 ]; then
