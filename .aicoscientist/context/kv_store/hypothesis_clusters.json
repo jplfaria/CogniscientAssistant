@@ -1,0 +1,25 @@
+[
+  {
+    "cluster_id": "cluster_023a6170",
+    "member_hypotheses": [
+      "864ef42d-20e4-4d8a-80fc-eed510ec3278",
+      "6f570c1a-e962-4e2e-9a2c-afee29c5b167",
+      "2c0200f1-b509-4649-ab2f-5eb27a65852b"
+    ],
+    "cluster_theme": "Precision therapeutics that neutralize antibiotic-resistant bacteria by directly targeting or disabling their resistance determinants, rather than relying on traditional broad-spectrum antibiotics.",
+    "representative_hypothesis": "6f570c1a-e962-4e2e-9a2c-afee29c5b167",
+    "internal_similarity": 0.75,
+    "shared_concepts": [
+      "Targeted disruption of antimicrobial resistance mechanisms",
+      "Next-generation therapeutics as alternatives/add-ons to antibiotics",
+      "Need for delivery systems that reach pathogenic bacteria in vivo",
+      "Selective action to spare non-resistant or commensal microbiota",
+      "Combination or adjunct strategies to restore antibiotic efficacy"
+    ],
+    "distinguishing_features": [
+      "Therapeutic modality differs: bacteriophages vs. CRISPR gene editors vs. small-molecule/peptide adjuvants",
+      "Primary mechanism of bacterial kill/inhibition: lytic infection, gene knock-out, or chemical inhibition of resistance proteins",
+      "Delivery challenges vary (phage selection and amplification, CRISPR vector delivery, pharmacokinetics/toxicity of adjuvants)"
+    ]
+  }
+]

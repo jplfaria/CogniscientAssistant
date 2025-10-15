@@ -1,0 +1,10 @@
+{
+  "match_id": "bd91e56a-4dde-4fbd-a6a6-c53fecf090ce",
+  "hypothesis1_id": "65bbfc47-3535-4ca2-a751-3bf405b865c0",
+  "hypothesis2_id": "98cb6965-9417-4919-89e2-98285ca36b9a",
+  "winner_id": "65bbfc47-3535-4ca2-a751-3bf405b865c0",
+  "decision_rationale": "Hypothesis 1 was chosen due to its higher scientific merit and novelty. The CRISPR/Cas9 approach offers an allele-specific solution, providing precision in targeting mutant huntingtin, which is a significant advancement in genetic therapies for Huntington's disease. Although both hypotheses show promise, the CRISPR/Cas9 strategy represents a more innovative and potentially impactful intervention, with a clearer mechanism of action and potential for long-term therapeutic benefits.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-14T19:58:25.226434+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "match_id": "ebe0f9b3-6615-4c63-9e46-420147ee2d79",
+  "hypothesis1_id": "35bc41cd-4d12-40d9-b62f-2f53483aab98",
+  "hypothesis2_id": "eb0f6040-945a-4514-8214-e7824bcf951d",
+  "winner_id": "35bc41cd-4d12-40d9-b62f-2f53483aab98",
+  "decision_rationale": "Hypothesis 1 was chosen due to its strong foundation in existing research, making it scientifically rigorous and feasible. Metformin has a well-documented mechanism through AMPK activation, and its effects on aging are already supported by preliminary evidence. While telomerase gene therapy is highly novel, it faces significant feasibility and safety challenges, and lacks robust evidence support compared to metformin.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-14T19:59:09.530795+00:00"
+}

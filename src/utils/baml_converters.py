@@ -206,6 +206,36 @@ def datetime_to_iso(dt: datetime) -> str:
     return dt.isoformat()
 
 
+def enum_to_baml_name(enum_value) -> str:
+    """Convert Python enum to BAML enum name (capitalized).
+
+    Python enums use lowercase values: ReviewType.FULL = "full"
+    BAML enums use capitalized names: Full @alias("full")
+
+    This function converts the Python enum name to match BAML's capitalized format.
+
+    Args:
+        enum_value: Python enum (e.g., ReviewType.FULL)
+
+    Returns:
+        Capitalized enum name for BAML (e.g., "Full")
+
+    Example:
+        >>> enum_to_baml_name(ReviewType.FULL)
+        'Full'
+        >>> enum_to_baml_name(ReviewType.DEEP_VERIFICATION)
+        'DeepVerification'
+    """
+    # Get the enum member name (e.g., "FULL", "DEEP_VERIFICATION")
+    name = enum_value.name
+
+    # Convert SNAKE_CASE to PascalCase for BAML
+    # FULL → Full
+    # DEEP_VERIFICATION → DeepVerification
+    parts = name.split('_')
+    return ''.join(part.capitalize() for part in parts)
+
+
 def python_review_to_baml(review: PythonReview):
     """Convert Python Review model to BAML Review format.
 
@@ -288,8 +318,8 @@ def python_review_to_baml(review: PythonReview):
         id=str(review.id),
         hypothesis_id=str(review.hypothesis_id),
         reviewer_agent_id=review.reviewer_agent_id,
-        review_type=review.review_type.value,  # Enum → string
-        decision=review.decision.value,  # Enum → string
+        review_type=enum_to_baml_name(review.review_type),  # FULL → "Full"
+        decision=enum_to_baml_name(review.decision),  # REVISE → "Revise"
         scores=scores,
         narrative_feedback=review.narrative_feedback,
         key_strengths=review.key_strengths,
