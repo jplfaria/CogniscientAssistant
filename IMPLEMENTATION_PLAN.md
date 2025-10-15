@@ -604,24 +604,26 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests for overview
 
 ### Phase 15 Integration Tests
-- [ ] Create tests/integration/test_phase15_meta_review_agent.py
-- [ ] Implement test_meta_review_initialization
-- [ ] Implement test_pattern_extraction
-- [ ] Implement test_feedback_generation
-- [ ] Implement test_research_overview_synthesis
-- [ ] Implement test_meta_review_safety_audit
-- [ ] Implement test_cross_agent_pattern_detection
-- [ ] Implement test_meta_review_quality (may_fail)
-- [ ] Implement test_synthesis_performance (may_fail)
+- [x] Create tests/integration/test_phase15_meta_review_agent.py
+- [x] Implement test_meta_review_initialization
+- [x] Implement test_pattern_extraction
+- [x] Implement test_feedback_generation
+- [x] Implement test_research_overview_synthesis
+- [x] Implement test_meta_review_safety_audit
+- [x] Implement test_cross_agent_pattern_detection
+- [x] Implement test_meta_review_quality
+- [x] Implement test_synthesis_performance
+- [x] Implement test_full_research_cycle
+- [x] Implement test_meta_review_synthesis
 
 ### Real LLM Tests
-- [ ] Create tests/integration/test_phase15_meta_review_real.py
-- [ ] Implement test_synthesis_quality with @pytest.mark.real_llm
-- [ ] Implement test_pattern_identification with @pytest.mark.real_llm
-- [ ] Implement test_cross_hypothesis_insights with @pytest.mark.real_llm
-- [ ] Verify behavioral expectations with actual models (synthesis across multiple reviews)
-- [ ] Keep token usage minimal (<150 per test - synthesizes multiple inputs)
-- [ ] Note: Meta-Review has highest resource allocation (40.0 compute, 600s timeout)
+- [x] Create tests/integration/test_phase15_meta_review_real.py
+- [x] Implement test_synthesis_quality with @pytest.mark.real_llm
+- [x] Implement test_pattern_identification with @pytest.mark.real_llm
+- [x] Implement test_cross_hypothesis_insights with @pytest.mark.real_llm
+- [x] Verify behavioral expectations with actual models (synthesis across multiple reviews)
+- [x] Keep token usage minimal (<150 per test - synthesizes multiple inputs)
+- [x] Note: Meta-Review has highest resource allocation (40.0 compute, 600s timeout)
 
 ## Phase 16: Natural Language Interface
 
