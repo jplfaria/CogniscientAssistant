@@ -584,12 +584,12 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 ## Phase 15: Meta-Review Agent
 
 ### BAML Functions Required
-- [ ] Implement SynthesizeFindings BAML function
-- [ ] Implement ExtractPatterns BAML function (enhanced version of existing ExtractResearchPatterns)
-- [ ] Implement GenerateInsights BAML function
-- [ ] Add wrapper methods in BAMLWrapper
-- [ ] Update test mocks in conftest.py
-- [ ] Write tests for BAML functions
+- [x] Implement SynthesizeFindings BAML function
+- [x] Implement ExtractPatterns BAML function (enhanced version of existing ExtractResearchPatterns)
+- [x] Implement GenerateInsights BAML function
+- [x] Add wrapper methods in BAMLWrapper
+- [x] Update test mocks in conftest.py
+- [x] Write tests for BAML functions
 
 ### Agent Structure
 - [ ] Create MetaReviewAgent class

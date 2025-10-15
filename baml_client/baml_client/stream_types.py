@@ -23,8 +23,13 @@ class StreamState(BaseModel, typing.Generic[StreamStateValueT]):
     value: StreamStateValueT
     state: typing_extensions.Literal["Pending", "Incomplete", "Complete"]
 # #########################################################################
-# Generated classes (21)
+# Generated classes (31)
 # #########################################################################
+
+class AgentFeedback(BaseModel):
+    strengths: typing.List[str]
+    improvement_areas: typing.List[str]
+    specific_recommendations: typing.List[str]
 
 class AgentRequest(BaseModel):
     request_id: typing.Optional[str] = None
@@ -37,6 +42,12 @@ class AgentResponse(BaseModel):
     status: typing.Optional[types.ResponseStatus] = None
     response: typing.Optional["ResponseData"] = None
     error: typing.Optional["ErrorInfo"] = None
+
+class AgentSpecificFeedback(BaseModel):
+    generation_agent: typing.Optional["AgentFeedback"] = None
+    reflection_agent: typing.Optional["AgentFeedback"] = None
+    ranking_agent: typing.Optional["AgentFeedback"] = None
+    evolution_agent: typing.Optional["AgentFeedback"] = None
 
 class AssumptionDecomposition(BaseModel):
     assumption: typing.Optional[str] = None
@@ -61,6 +72,13 @@ class ClusterSummary(BaseModel):
     shared_concepts: typing.List[str]
     distinguishing_features: typing.List[str]
     cluster_size: typing.Optional[int] = None
+
+class CommonPattern(BaseModel):
+    pattern_type: typing.Optional[str] = None
+    frequency: typing.Optional[int] = None
+    description: typing.Optional[str] = None
+    impact_on_quality: typing.Optional[str] = None
+    examples: typing.List[str]
 
 class ComparisonResult(BaseModel):
     winner_id: typing.Optional[str] = None
@@ -112,6 +130,23 @@ class HypothesisSummary(BaseModel):
     feasibility_assessment: typing.Optional[str] = None
     next_steps: typing.List[str]
 
+class IterationImprovements(BaseModel):
+    metrics_comparison: typing.Optional["MetricsComparison"] = None
+    progress_indicators: typing.List[str]
+    next_iteration_priorities: typing.List[str]
+
+class MetaReviewCritique(BaseModel):
+    synthesis_summary: typing.Optional[str] = None
+    common_patterns: typing.List["CommonPattern"]
+    agent_specific_feedback: typing.Optional["AgentSpecificFeedback"] = None
+    iteration_improvements: typing.Optional["IterationImprovements"] = None
+
+class MetricsComparison(BaseModel):
+    previous_iteration_metrics: typing.Dict[str, float]
+    current_iteration_metrics: typing.Dict[str, float]
+    improvements: typing.List[str]
+    regressions: typing.List[str]
+
 class ParsedResearchGoal(BaseModel):
     primary_objective: typing.Optional[str] = None
     sub_objectives: typing.List[str]
@@ -120,10 +155,38 @@ class ParsedResearchGoal(BaseModel):
     key_terms: typing.List[str]
     success_criteria: typing.List[str]
 
+class ProposedExperiment(BaseModel):
+    experiment_description: typing.Optional[str] = None
+    expected_outcomes: typing.Optional[str] = None
+    resource_requirements: typing.Optional[str] = None
+
 class RequestContent(BaseModel):
     prompt: typing.Optional[str] = None
     context: typing.Dict[str, str]
     parameters: typing.Dict[str, str]
+
+class ResearchArea(BaseModel):
+    area_title: typing.Optional[str] = None
+    importance_justification: typing.Optional[str] = None
+    key_hypotheses: typing.List[str]
+    proposed_experiments: typing.List["ProposedExperiment"]
+    related_literature: typing.List["Citation"]
+
+class ResearchContact(BaseModel):
+    name: typing.Optional[str] = None
+    institution: typing.Optional[str] = None
+    expertise_areas: typing.List[str]
+    relevance_reasoning: typing.Optional[str] = None
+    relevant_publications: typing.List["Citation"]
+    contact_priority: typing.Optional[str] = None
+
+class ResearchOverview(BaseModel):
+    executive_summary: typing.Optional[str] = None
+    research_areas: typing.List["ResearchArea"]
+    cross_cutting_themes: typing.List[str]
+    innovation_highlights: typing.List[str]
+    risk_assessment: typing.Optional[str] = None
+    recommended_next_steps: typing.List[str]
 
 class ResearchPatterns(BaseModel):
     identified_patterns: typing.List[str]

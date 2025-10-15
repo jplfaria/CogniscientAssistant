@@ -91,6 +91,18 @@ class SpecificationRelevanceScorer:
         """
         task_lower = task_description.lower()
 
+        # Priority 0: For agent implementation phases (8-15), guarantee phase-specific agent spec
+        # This ensures agent specs are always included even for infrastructure tasks like BAML
+        if task_analysis and 'phase' in task_analysis:
+            phase = task_analysis['phase']
+            # Agent implementation phases
+            if phase in [8, 9, 10, 11, 12, 13, 14, 15]:
+                phase_specs = self.get_phase_specific_specs(phase)
+                if phase_specs and phase_specs[0].endswith('-agent.md'):
+                    # This is an agent spec - guarantee it for agent phases
+                    logger.info(f"✓ Component spec detected via phase: {phase_specs[0]} (Phase {phase} agent implementation)")
+                    return phase_specs[0]
+
         # Priority 1: Check task analysis for explicit components
         if task_analysis and 'components' in task_analysis:
             components = task_analysis['components']
@@ -436,6 +448,21 @@ class SpecificationRelevanceScorer:
         elif domain == 'infrastructure' and any(infra in spec_file for infra in ['queue', 'memory', 'context']):
             enhanced_score += 0.2
 
+        # For agent phases, boost related agent specs (agents that interact with the primary)
+        phase = task_analysis['phase']
+        if phase in [8, 9, 10, 11, 12, 13, 14, 15]:
+            # Boost agent interaction protocol spec
+            if spec_file == '013-agent-interaction-protocols.md':
+                enhanced_score += 0.3
+            # Boost multi-agent architecture for understanding coordination
+            if spec_file == '004-multi-agent-architecture.md':
+                enhanced_score += 0.25
+
+            # Phase-specific related agents that should be included
+            related_agents = self.get_related_agent_specs(phase)
+            if spec_file in related_agents:
+                enhanced_score += 0.35  # Strong boost for related agents
+
         return min(1.0, enhanced_score)
 
     def get_phase_specific_specs(self, phase: int) -> List[str]:
@@ -461,6 +488,25 @@ class SpecificationRelevanceScorer:
         }
 
         return phase_spec_map.get(phase, [])
+
+    def get_related_agent_specs(self, phase: int) -> List[str]:
+        """Get agent specs that are related/interact with the phase's primary agent.
+
+        This helps include specs for agents that the current phase's agent depends on
+        or interacts with frequently.
+        """
+        related_agents_map = {
+            8: [],  # Supervisor - orchestrates all, but doesn't need others yet
+            9: ['005-supervisor-agent.md'],  # Generation - called by Supervisor
+            10: ['005-supervisor-agent.md', '007-generation-agent.md'],  # Generation continued
+            11: ['007-generation-agent.md'],  # Reflection - reviews Generation outputs
+            12: ['007-generation-agent.md', '008-reflection-agent.md'],  # Ranking - uses both
+            13: ['007-generation-agent.md', '009-ranking-agent.md'],  # Evolution - improves based on ranking
+            14: ['007-generation-agent.md'],  # Proximity - clusters hypotheses
+            15: ['008-reflection-agent.md', '009-ranking-agent.md'],  # Meta-Review - analyzes Reflection & Ranking
+        }
+
+        return related_agents_map.get(phase, [])
 
     def get_phase_confidence_boost(self, phase: int, selected_specs: List[str]) -> float:
         """Calculate confidence boost based on phase-appropriate spec inclusion."""

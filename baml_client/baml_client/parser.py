@@ -60,6 +60,12 @@ class LlmResponseParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="EvolveHypothesis", llm_response=llm_response, mode="request")
         return typing.cast(types.Hypothesis, result)
 
+    def ExtractPatterns(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.MetaReviewCritique:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="ExtractPatterns", llm_response=llm_response, mode="request")
+        return typing.cast(types.MetaReviewCritique, result)
+
     def ExtractResearchPatterns(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> types.ResearchPatterns:
@@ -90,6 +96,12 @@ class LlmResponseParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateHypothesis", llm_response=llm_response, mode="request")
         return typing.cast(types.Hypothesis, result)
 
+    def GenerateInsights(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.ResearchPatterns:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateInsights", llm_response=llm_response, mode="request")
+        return typing.cast(types.ResearchPatterns, result)
+
     def GenerateReview(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> types.Review:
@@ -113,6 +125,12 @@ class LlmResponseParser:
     ) -> types.SafetyCheck:
         result = self.__options.merge_options(baml_options).parse_response(function_name="PerformSafetyCheck", llm_response=llm_response, mode="request")
         return typing.cast(types.SafetyCheck, result)
+
+    def SynthesizeFindings(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> types.ResearchOverview:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="SynthesizeFindings", llm_response=llm_response, mode="request")
+        return typing.cast(types.ResearchOverview, result)
 
     
 
@@ -158,6 +176,12 @@ class LlmStreamParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="EvolveHypothesis", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.Hypothesis, result)
 
+    def ExtractPatterns(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.MetaReviewCritique:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="ExtractPatterns", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.MetaReviewCritique, result)
+
     def ExtractResearchPatterns(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> stream_types.ResearchPatterns:
@@ -188,6 +212,12 @@ class LlmStreamParser:
         result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateHypothesis", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.Hypothesis, result)
 
+    def GenerateInsights(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.ResearchPatterns:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="GenerateInsights", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.ResearchPatterns, result)
+
     def GenerateReview(
         self, llm_response: str, baml_options: BamlCallOptions = {},
     ) -> stream_types.Review:
@@ -211,5 +241,11 @@ class LlmStreamParser:
     ) -> stream_types.SafetyCheck:
         result = self.__options.merge_options(baml_options).parse_response(function_name="PerformSafetyCheck", llm_response=llm_response, mode="stream")
         return typing.cast(stream_types.SafetyCheck, result)
+
+    def SynthesizeFindings(
+        self, llm_response: str, baml_options: BamlCallOptions = {},
+    ) -> stream_types.ResearchOverview:
+        result = self.__options.merge_options(baml_options).parse_response(function_name="SynthesizeFindings", llm_response=llm_response, mode="stream")
+        return typing.cast(stream_types.ResearchOverview, result)
 
     

@@ -37,7 +37,7 @@ def get_checks(checks: typing.Dict[CheckName, Check]) -> typing.List[Check]:
 def all_succeeded(checks: typing.Dict[CheckName, Check]) -> bool:
     return all(check.status == "succeeded" for check in get_checks(checks))
 # #########################################################################
-# Generated enums (13)
+# Generated enums (14)
 # #########################################################################
 
 class AgentType(str, Enum):
@@ -65,6 +65,11 @@ class HypothesisCategory(str, Enum):
     Biomarker = "Biomarker"
     Methodology = "Methodology"
     Other = "Other"
+
+class PatternImpact(str, Enum):
+    High = "High"
+    Medium = "Medium"
+    Low = "Low"
 
 class RequestType(str, Enum):
     Generate = "Generate"
@@ -122,8 +127,13 @@ class Validity(str, Enum):
     Invalid = "Invalid"
 
 # #########################################################################
-# Generated classes (21)
+# Generated classes (31)
 # #########################################################################
+
+class AgentFeedback(BaseModel):
+    strengths: typing.List[str]
+    improvement_areas: typing.List[str]
+    specific_recommendations: typing.List[str]
 
 class AgentRequest(BaseModel):
     request_id: str
@@ -136,6 +146,12 @@ class AgentResponse(BaseModel):
     status: ResponseStatus
     response: typing.Optional["ResponseData"] = None
     error: typing.Optional["ErrorInfo"] = None
+
+class AgentSpecificFeedback(BaseModel):
+    generation_agent: "AgentFeedback"
+    reflection_agent: "AgentFeedback"
+    ranking_agent: "AgentFeedback"
+    evolution_agent: "AgentFeedback"
 
 class AssumptionDecomposition(BaseModel):
     assumption: str
@@ -160,6 +176,13 @@ class ClusterSummary(BaseModel):
     shared_concepts: typing.List[str]
     distinguishing_features: typing.List[str]
     cluster_size: int
+
+class CommonPattern(BaseModel):
+    pattern_type: str
+    frequency: int
+    description: str
+    impact_on_quality: str
+    examples: typing.List[str]
 
 class ComparisonResult(BaseModel):
     winner_id: str
@@ -211,6 +234,23 @@ class HypothesisSummary(BaseModel):
     feasibility_assessment: str
     next_steps: typing.List[str]
 
+class IterationImprovements(BaseModel):
+    metrics_comparison: "MetricsComparison"
+    progress_indicators: typing.List[str]
+    next_iteration_priorities: typing.List[str]
+
+class MetaReviewCritique(BaseModel):
+    synthesis_summary: str
+    common_patterns: typing.List["CommonPattern"]
+    agent_specific_feedback: "AgentSpecificFeedback"
+    iteration_improvements: "IterationImprovements"
+
+class MetricsComparison(BaseModel):
+    previous_iteration_metrics: typing.Dict[str, float]
+    current_iteration_metrics: typing.Dict[str, float]
+    improvements: typing.List[str]
+    regressions: typing.List[str]
+
 class ParsedResearchGoal(BaseModel):
     primary_objective: str
     sub_objectives: typing.List[str]
@@ -219,10 +259,38 @@ class ParsedResearchGoal(BaseModel):
     key_terms: typing.List[str]
     success_criteria: typing.List[str]
 
+class ProposedExperiment(BaseModel):
+    experiment_description: str
+    expected_outcomes: str
+    resource_requirements: str
+
 class RequestContent(BaseModel):
     prompt: str
     context: typing.Dict[str, str]
     parameters: typing.Dict[str, str]
+
+class ResearchArea(BaseModel):
+    area_title: str
+    importance_justification: str
+    key_hypotheses: typing.List[str]
+    proposed_experiments: typing.List["ProposedExperiment"]
+    related_literature: typing.List["Citation"]
+
+class ResearchContact(BaseModel):
+    name: str
+    institution: str
+    expertise_areas: typing.List[str]
+    relevance_reasoning: str
+    relevant_publications: typing.List["Citation"]
+    contact_priority: str
+
+class ResearchOverview(BaseModel):
+    executive_summary: str
+    research_areas: typing.List["ResearchArea"]
+    cross_cutting_themes: typing.List[str]
+    innovation_highlights: typing.List[str]
+    risk_assessment: str
+    recommended_next_steps: typing.List[str]
 
 class ResearchPatterns(BaseModel):
     identified_patterns: typing.List[str]

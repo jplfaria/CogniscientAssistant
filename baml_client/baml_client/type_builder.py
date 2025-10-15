@@ -20,13 +20,13 @@ from .globals import DO_NOT_USE_DIRECTLY_UNLESS_YOU_KNOW_WHAT_YOURE_DOING_RUNTIM
 class TypeBuilder(type_builder.TypeBuilder):
     def __init__(self):
         super().__init__(classes=set(
-          ["AgentRequest","AgentResponse","AssumptionDecomposition","Citation","ClusterSummary","ComparisonResult","ErrorInfo","ExperimentalProtocol","FailurePoint","Hypothesis","HypothesisSummary","ParsedResearchGoal","RequestContent","ResearchPatterns","ResponseData","Review","ReviewScores","SafetyCheck","SimilarityScore","SimulationResults","Task",]
+          ["AgentFeedback","AgentRequest","AgentResponse","AgentSpecificFeedback","AssumptionDecomposition","Citation","ClusterSummary","CommonPattern","ComparisonResult","ErrorInfo","ExperimentalProtocol","FailurePoint","Hypothesis","HypothesisSummary","IterationImprovements","MetaReviewCritique","MetricsComparison","ParsedResearchGoal","ProposedExperiment","RequestContent","ResearchArea","ResearchContact","ResearchOverview","ResearchPatterns","ResponseData","Review","ReviewScores","SafetyCheck","SimilarityScore","SimulationResults","Task",]
         ), enums=set(
-          ["AgentType","ConfidenceLevel","Criticality","HypothesisCategory","RequestType","ResponseStatus","ReviewDecision","ReviewType","SafetyCategory","SafetyLevel","TaskState","TaskType","Validity",]
+          ["AgentType","ConfidenceLevel","Criticality","HypothesisCategory","PatternImpact","RequestType","ResponseStatus","ReviewDecision","ReviewType","SafetyCategory","SafetyLevel","TaskState","TaskType","Validity",]
         ), runtime=DO_NOT_USE_DIRECTLY_UNLESS_YOU_KNOW_WHAT_YOURE_DOING_RUNTIME)
 
     # #########################################################################
-    # Generated enums 13
+    # Generated enums 14
     # #########################################################################
 
     @property
@@ -44,6 +44,10 @@ class TypeBuilder(type_builder.TypeBuilder):
     @property
     def HypothesisCategory(self) -> "HypothesisCategoryViewer":
         return HypothesisCategoryViewer(self)
+
+    @property
+    def PatternImpact(self) -> "PatternImpactViewer":
+        return PatternImpactViewer(self)
 
     @property
     def RequestType(self) -> "RequestTypeViewer":
@@ -83,8 +87,12 @@ class TypeBuilder(type_builder.TypeBuilder):
 
 
     # #########################################################################
-    # Generated classes 21
+    # Generated classes 31
     # #########################################################################
+
+    @property
+    def AgentFeedback(self) -> "AgentFeedbackViewer":
+        return AgentFeedbackViewer(self)
 
     @property
     def AgentRequest(self) -> "AgentRequestViewer":
@@ -93,6 +101,10 @@ class TypeBuilder(type_builder.TypeBuilder):
     @property
     def AgentResponse(self) -> "AgentResponseViewer":
         return AgentResponseViewer(self)
+
+    @property
+    def AgentSpecificFeedback(self) -> "AgentSpecificFeedbackViewer":
+        return AgentSpecificFeedbackViewer(self)
 
     @property
     def AssumptionDecomposition(self) -> "AssumptionDecompositionViewer":
@@ -105,6 +117,10 @@ class TypeBuilder(type_builder.TypeBuilder):
     @property
     def ClusterSummary(self) -> "ClusterSummaryViewer":
         return ClusterSummaryViewer(self)
+
+    @property
+    def CommonPattern(self) -> "CommonPatternViewer":
+        return CommonPatternViewer(self)
 
     @property
     def ComparisonResult(self) -> "ComparisonResultViewer":
@@ -131,12 +147,40 @@ class TypeBuilder(type_builder.TypeBuilder):
         return HypothesisSummaryViewer(self)
 
     @property
+    def IterationImprovements(self) -> "IterationImprovementsViewer":
+        return IterationImprovementsViewer(self)
+
+    @property
+    def MetaReviewCritique(self) -> "MetaReviewCritiqueViewer":
+        return MetaReviewCritiqueViewer(self)
+
+    @property
+    def MetricsComparison(self) -> "MetricsComparisonViewer":
+        return MetricsComparisonViewer(self)
+
+    @property
     def ParsedResearchGoal(self) -> "ParsedResearchGoalViewer":
         return ParsedResearchGoalViewer(self)
 
     @property
+    def ProposedExperiment(self) -> "ProposedExperimentViewer":
+        return ProposedExperimentViewer(self)
+
+    @property
     def RequestContent(self) -> "RequestContentViewer":
         return RequestContentViewer(self)
+
+    @property
+    def ResearchArea(self) -> "ResearchAreaViewer":
+        return ResearchAreaViewer(self)
+
+    @property
+    def ResearchContact(self) -> "ResearchContactViewer":
+        return ResearchContactViewer(self)
+
+    @property
+    def ResearchOverview(self) -> "ResearchOverviewViewer":
+        return ResearchOverviewViewer(self)
 
     @property
     def ResearchPatterns(self) -> "ResearchPatternsViewer":
@@ -173,7 +217,7 @@ class TypeBuilder(type_builder.TypeBuilder):
 
 
 # #########################################################################
-# Generated enums 13
+# Generated enums 14
 # #########################################################################
 
 class AgentTypeAst:
@@ -380,6 +424,52 @@ class HypothesisCategoryValues:
     @property
     def Other(self) -> type_builder.EnumValueViewer:
         return type_builder.EnumValueViewer(self.__bldr.value("Other"))
+    
+    
+
+
+class PatternImpactAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.enum("PatternImpact")
+        self._values: typing.Set[str] = set([  "High",  "Medium",  "Low",  ])
+        self._vals = PatternImpactValues(self._bldr, self._values)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def values(self) -> "PatternImpactValues":
+        return self._vals
+
+
+class PatternImpactViewer(PatternImpactAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_values(self) -> typing.List[typing.Tuple[str, type_builder.EnumValueViewer]]:
+        return [(name, type_builder.EnumValueViewer(self._bldr.value(name))) for name in self._values]
+    
+
+class PatternImpactValues:
+    def __init__(self, enum_bldr: baml_py.EnumBuilder, values: typing.Set[str]):
+        self.__bldr = enum_bldr
+        self.__values = values # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def High(self) -> type_builder.EnumValueViewer:
+        return type_builder.EnumValueViewer(self.__bldr.value("High"))
+    
+    @property
+    def Medium(self) -> type_builder.EnumValueViewer:
+        return type_builder.EnumValueViewer(self.__bldr.value("Medium"))
+    
+    @property
+    def Low(self) -> type_builder.EnumValueViewer:
+        return type_builder.EnumValueViewer(self.__bldr.value("Low"))
     
     
 
@@ -840,8 +930,55 @@ class ValidityValues:
 
 
 # #########################################################################
-# Generated classes 21
+# Generated classes 31
 # #########################################################################
+
+class AgentFeedbackAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("AgentFeedback")
+        self._properties: typing.Set[str] = set([  "strengths",  "improvement_areas",  "specific_recommendations",  ])
+        self._props = AgentFeedbackProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "AgentFeedbackProperties":
+        return self._props
+
+
+class AgentFeedbackViewer(AgentFeedbackAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class AgentFeedbackProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def strengths(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("strengths"))
+    
+    @property
+    def improvement_areas(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("improvement_areas"))
+    
+    @property
+    def specific_recommendations(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("specific_recommendations"))
+    
+    
+
 
 class AgentRequestAst:
     def __init__(self, tb: type_builder.TypeBuilder):
@@ -941,6 +1078,57 @@ class AgentResponseProperties:
     @property
     def error(self) -> type_builder.ClassPropertyViewer:
         return type_builder.ClassPropertyViewer(self.__bldr.property("error"))
+    
+    
+
+
+class AgentSpecificFeedbackAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("AgentSpecificFeedback")
+        self._properties: typing.Set[str] = set([  "generation_agent",  "reflection_agent",  "ranking_agent",  "evolution_agent",  ])
+        self._props = AgentSpecificFeedbackProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "AgentSpecificFeedbackProperties":
+        return self._props
+
+
+class AgentSpecificFeedbackViewer(AgentSpecificFeedbackAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class AgentSpecificFeedbackProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def generation_agent(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("generation_agent"))
+    
+    @property
+    def reflection_agent(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("reflection_agent"))
+    
+    @property
+    def ranking_agent(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("ranking_agent"))
+    
+    @property
+    def evolution_agent(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("evolution_agent"))
     
     
 
@@ -1118,6 +1306,61 @@ class ClusterSummaryProperties:
     @property
     def cluster_size(self) -> type_builder.ClassPropertyViewer:
         return type_builder.ClassPropertyViewer(self.__bldr.property("cluster_size"))
+    
+    
+
+
+class CommonPatternAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("CommonPattern")
+        self._properties: typing.Set[str] = set([  "pattern_type",  "frequency",  "description",  "impact_on_quality",  "examples",  ])
+        self._props = CommonPatternProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "CommonPatternProperties":
+        return self._props
+
+
+class CommonPatternViewer(CommonPatternAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class CommonPatternProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def pattern_type(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("pattern_type"))
+    
+    @property
+    def frequency(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("frequency"))
+    
+    @property
+    def description(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("description"))
+    
+    @property
+    def impact_on_quality(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("impact_on_quality"))
+    
+    @property
+    def examples(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("examples"))
     
     
 
@@ -1484,6 +1727,155 @@ class HypothesisSummaryProperties:
     
 
 
+class IterationImprovementsAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("IterationImprovements")
+        self._properties: typing.Set[str] = set([  "metrics_comparison",  "progress_indicators",  "next_iteration_priorities",  ])
+        self._props = IterationImprovementsProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "IterationImprovementsProperties":
+        return self._props
+
+
+class IterationImprovementsViewer(IterationImprovementsAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class IterationImprovementsProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def metrics_comparison(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("metrics_comparison"))
+    
+    @property
+    def progress_indicators(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("progress_indicators"))
+    
+    @property
+    def next_iteration_priorities(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("next_iteration_priorities"))
+    
+    
+
+
+class MetaReviewCritiqueAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("MetaReviewCritique")
+        self._properties: typing.Set[str] = set([  "synthesis_summary",  "common_patterns",  "agent_specific_feedback",  "iteration_improvements",  ])
+        self._props = MetaReviewCritiqueProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "MetaReviewCritiqueProperties":
+        return self._props
+
+
+class MetaReviewCritiqueViewer(MetaReviewCritiqueAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class MetaReviewCritiqueProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def synthesis_summary(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("synthesis_summary"))
+    
+    @property
+    def common_patterns(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("common_patterns"))
+    
+    @property
+    def agent_specific_feedback(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("agent_specific_feedback"))
+    
+    @property
+    def iteration_improvements(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("iteration_improvements"))
+    
+    
+
+
+class MetricsComparisonAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("MetricsComparison")
+        self._properties: typing.Set[str] = set([  "previous_iteration_metrics",  "current_iteration_metrics",  "improvements",  "regressions",  ])
+        self._props = MetricsComparisonProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "MetricsComparisonProperties":
+        return self._props
+
+
+class MetricsComparisonViewer(MetricsComparisonAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class MetricsComparisonProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def previous_iteration_metrics(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("previous_iteration_metrics"))
+    
+    @property
+    def current_iteration_metrics(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("current_iteration_metrics"))
+    
+    @property
+    def improvements(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("improvements"))
+    
+    @property
+    def regressions(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("regressions"))
+    
+    
+
+
 class ParsedResearchGoalAst:
     def __init__(self, tb: type_builder.TypeBuilder):
         _tb = tb._tb # type: ignore (we know how to use this private attribute)
@@ -1543,6 +1935,53 @@ class ParsedResearchGoalProperties:
     
 
 
+class ProposedExperimentAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("ProposedExperiment")
+        self._properties: typing.Set[str] = set([  "experiment_description",  "expected_outcomes",  "resource_requirements",  ])
+        self._props = ProposedExperimentProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "ProposedExperimentProperties":
+        return self._props
+
+
+class ProposedExperimentViewer(ProposedExperimentAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class ProposedExperimentProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def experiment_description(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("experiment_description"))
+    
+    @property
+    def expected_outcomes(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("expected_outcomes"))
+    
+    @property
+    def resource_requirements(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("resource_requirements"))
+    
+    
+
+
 class RequestContentAst:
     def __init__(self, tb: type_builder.TypeBuilder):
         _tb = tb._tb # type: ignore (we know how to use this private attribute)
@@ -1586,6 +2025,179 @@ class RequestContentProperties:
     @property
     def parameters(self) -> type_builder.ClassPropertyViewer:
         return type_builder.ClassPropertyViewer(self.__bldr.property("parameters"))
+    
+    
+
+
+class ResearchAreaAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("ResearchArea")
+        self._properties: typing.Set[str] = set([  "area_title",  "importance_justification",  "key_hypotheses",  "proposed_experiments",  "related_literature",  ])
+        self._props = ResearchAreaProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "ResearchAreaProperties":
+        return self._props
+
+
+class ResearchAreaViewer(ResearchAreaAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class ResearchAreaProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def area_title(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("area_title"))
+    
+    @property
+    def importance_justification(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("importance_justification"))
+    
+    @property
+    def key_hypotheses(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("key_hypotheses"))
+    
+    @property
+    def proposed_experiments(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("proposed_experiments"))
+    
+    @property
+    def related_literature(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("related_literature"))
+    
+    
+
+
+class ResearchContactAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("ResearchContact")
+        self._properties: typing.Set[str] = set([  "name",  "institution",  "expertise_areas",  "relevance_reasoning",  "relevant_publications",  "contact_priority",  ])
+        self._props = ResearchContactProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "ResearchContactProperties":
+        return self._props
+
+
+class ResearchContactViewer(ResearchContactAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class ResearchContactProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def name(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("name"))
+    
+    @property
+    def institution(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("institution"))
+    
+    @property
+    def expertise_areas(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("expertise_areas"))
+    
+    @property
+    def relevance_reasoning(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("relevance_reasoning"))
+    
+    @property
+    def relevant_publications(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("relevant_publications"))
+    
+    @property
+    def contact_priority(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("contact_priority"))
+    
+    
+
+
+class ResearchOverviewAst:
+    def __init__(self, tb: type_builder.TypeBuilder):
+        _tb = tb._tb # type: ignore (we know how to use this private attribute)
+        self._bldr = _tb.class_("ResearchOverview")
+        self._properties: typing.Set[str] = set([  "executive_summary",  "research_areas",  "cross_cutting_themes",  "innovation_highlights",  "risk_assessment",  "recommended_next_steps",  ])
+        self._props = ResearchOverviewProperties(self._bldr, self._properties)
+
+    def type(self) -> baml_py.FieldType:
+        return self._bldr.field()
+
+    @property
+    def props(self) -> "ResearchOverviewProperties":
+        return self._props
+
+
+class ResearchOverviewViewer(ResearchOverviewAst):
+    def __init__(self, tb: type_builder.TypeBuilder):
+        super().__init__(tb)
+
+    
+    def list_properties(self) -> typing.List[typing.Tuple[str, type_builder.ClassPropertyViewer]]:
+        return [(name, type_builder.ClassPropertyViewer(self._bldr.property(name))) for name in self._properties]
+    
+
+
+class ResearchOverviewProperties:
+    def __init__(self, bldr: baml_py.ClassBuilder, properties: typing.Set[str]):
+        self.__bldr = bldr
+        self.__properties = properties # type: ignore (we know how to use this private attribute) # noqa: F821
+
+    
+    
+    @property
+    def executive_summary(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("executive_summary"))
+    
+    @property
+    def research_areas(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("research_areas"))
+    
+    @property
+    def cross_cutting_themes(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("cross_cutting_themes"))
+    
+    @property
+    def innovation_highlights(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("innovation_highlights"))
+    
+    @property
+    def risk_assessment(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("risk_assessment"))
+    
+    @property
+    def recommended_next_steps(self) -> type_builder.ClassPropertyViewer:
+        return type_builder.ClassPropertyViewer(self.__bldr.property("recommended_next_steps"))
     
     
 

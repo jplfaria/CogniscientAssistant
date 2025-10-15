@@ -325,3 +325,84 @@ class ClusterSummary {
     distinguishing_features string[] @description("Ways cluster members differ from each other")
     cluster_size int @description("Number of hypotheses in the cluster")
 }
+
+// Meta-Review Agent Classes (Phase 15)
+
+enum PatternImpact {
+    High @alias("high")
+    Medium @alias("medium")
+    Low @alias("low")
+}
+
+class CommonPattern {
+    pattern_type string @description("Type of pattern identified")
+    frequency int @description("Number of times this pattern appeared")
+    description string @description("Detailed description of the pattern")
+    impact_on_quality string @description("Impact level: high, medium, or low")
+    examples string[] @description("Example hypothesis IDs demonstrating this pattern")
+}
+
+class AgentFeedback {
+    strengths string[] @description("Identified strengths of the agent")
+    improvement_areas string[] @description("Areas needing improvement")
+    specific_recommendations string[] @description("Actionable recommendations")
+}
+
+class MetricsComparison {
+    previous_iteration_metrics map<string, float> @description("Metrics from previous iteration")
+    current_iteration_metrics map<string, float> @description("Metrics from current iteration")
+    improvements string[] @description("Areas showing improvement")
+    regressions string[] @description("Areas showing decline")
+}
+
+class IterationImprovements {
+    metrics_comparison MetricsComparison @description("Comparison of metrics across iterations")
+    progress_indicators string[] @description("Indicators of progress")
+    next_iteration_priorities string[] @description("Priorities for next iteration")
+}
+
+class AgentSpecificFeedback {
+    generation_agent AgentFeedback @description("Feedback for Generation Agent")
+    reflection_agent AgentFeedback @description("Feedback for Reflection Agent")
+    ranking_agent AgentFeedback @description("Feedback for Ranking Agent")
+    evolution_agent AgentFeedback @description("Feedback for Evolution Agent")
+}
+
+class MetaReviewCritique {
+    synthesis_summary string @description("High-level synthesis of all reviews")
+    common_patterns CommonPattern[] @description("Recurring patterns identified")
+    agent_specific_feedback AgentSpecificFeedback @description("Feedback tailored to each agent")
+    iteration_improvements IterationImprovements @description("Iteration-over-iteration improvements")
+}
+
+class ProposedExperiment {
+    experiment_description string @description("Description of the proposed experiment")
+    expected_outcomes string @description("Expected outcomes")
+    resource_requirements string @description("Required resources")
+}
+
+class ResearchArea {
+    area_title string @description("Title of the research area")
+    importance_justification string @description("Why this area is important")
+    key_hypotheses string[] @description("IDs of key hypotheses in this area")
+    proposed_experiments ProposedExperiment[] @description("Experiments to conduct")
+    related_literature Citation[] @description("Relevant literature citations")
+}
+
+class ResearchOverview {
+    executive_summary string @description("High-level summary of research")
+    research_areas ResearchArea[] @description("Organized research areas")
+    cross_cutting_themes string[] @description("Themes across multiple areas")
+    innovation_highlights string[] @description("Key innovations identified")
+    risk_assessment string @description("Assessment of research risks")
+    recommended_next_steps string[] @description("Recommended next steps")
+}
+
+class ResearchContact {
+    name string @description("Name of the researcher (redacted if needed)")
+    institution string @description("Institution affiliation")
+    expertise_areas string[] @description("Areas of expertise")
+    relevance_reasoning string @description("Why this contact is relevant")
+    relevant_publications Citation[] @description("Relevant publications")
+    contact_priority string @description("Priority level: high, medium, or low")
+}

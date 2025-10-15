@@ -175,6 +175,20 @@ class BamlSyncClient:
                 "original_hypothesis": original_hypothesis,"evolution_strategy": evolution_strategy,"feedback": feedback,"research_goal": research_goal,
             })
             return typing.cast(types.Hypothesis, result.cast_to(types, types, stream_types, False, __runtime__))
+    def ExtractPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],tournament_results: typing.Dict[str, float],focus_areas: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> types.MetaReviewCritique:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.ExtractPatterns(hypotheses=hypotheses,reviews=reviews,tournament_results=tournament_results,focus_areas=focus_areas,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="ExtractPatterns", args={
+                "hypotheses": hypotheses,"reviews": reviews,"tournament_results": tournament_results,"focus_areas": focus_areas,
+            })
+            return typing.cast(types.MetaReviewCritique, result.cast_to(types, types, stream_types, False, __runtime__))
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
         baml_options: BamlCallOptions = {},
     ) -> types.ResearchPatterns:
@@ -245,6 +259,20 @@ class BamlSyncClient:
                 "goal": goal,"constraints": constraints,"existing_hypotheses": existing_hypotheses,"focus_area": focus_area,"generation_method": generation_method,
             })
             return typing.cast(types.Hypothesis, result.cast_to(types, types, stream_types, False, __runtime__))
+    def GenerateInsights(self, patterns: typing.List["types.CommonPattern"],synthesis_summary: str,research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> types.ResearchPatterns:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.GenerateInsights(patterns=patterns,synthesis_summary=synthesis_summary,research_goal=research_goal,iteration_number=iteration_number,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="GenerateInsights", args={
+                "patterns": patterns,"synthesis_summary": synthesis_summary,"research_goal": research_goal,"iteration_number": iteration_number,
+            })
+            return typing.cast(types.ResearchPatterns, result.cast_to(types, types, stream_types, False, __runtime__))
     def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> types.Review:
@@ -301,6 +329,20 @@ class BamlSyncClient:
                 "target_type": target_type,"target_content": target_content,"trust_level": trust_level,"safety_criteria": safety_criteria,
             })
             return typing.cast(types.SafetyCheck, result.cast_to(types, types, stream_types, False, __runtime__))
+    def SynthesizeFindings(self, top_hypotheses: typing.List["types.Hypothesis"],research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> types.ResearchOverview:
+        # Check if on_tick is provided
+        if 'on_tick' in baml_options:
+            stream = self.stream.SynthesizeFindings(top_hypotheses=top_hypotheses,research_goal=research_goal,iteration_number=iteration_number,
+                baml_options=baml_options)
+            return stream.get_final_response()
+        else:
+            # Original non-streaming code
+            result = self.__options.merge_options(baml_options).call_function_sync(function_name="SynthesizeFindings", args={
+                "top_hypotheses": top_hypotheses,"research_goal": research_goal,"iteration_number": iteration_number,
+            })
+            return typing.cast(types.ResearchOverview, result.cast_to(types, types, stream_types, False, __runtime__))
     
 
 
@@ -382,6 +424,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.Hypothesis, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def ExtractPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],tournament_results: typing.Dict[str, float],focus_areas: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.MetaReviewCritique, types.MetaReviewCritique]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="ExtractPatterns", args={
+            "hypotheses": hypotheses,"reviews": reviews,"tournament_results": tournament_results,"focus_areas": focus_areas,
+        })
+        return baml_py.BamlSyncStream[stream_types.MetaReviewCritique, types.MetaReviewCritique](
+          result,
+          lambda x: typing.cast(stream_types.MetaReviewCritique, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.MetaReviewCritique, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlSyncStream[stream_types.ResearchPatterns, types.ResearchPatterns]:
@@ -442,6 +496,18 @@ class BamlStreamClient:
           lambda x: typing.cast(types.Hypothesis, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
+    def GenerateInsights(self, patterns: typing.List["types.CommonPattern"],synthesis_summary: str,research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.ResearchPatterns, types.ResearchPatterns]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="GenerateInsights", args={
+            "patterns": patterns,"synthesis_summary": synthesis_summary,"research_goal": research_goal,"iteration_number": iteration_number,
+        })
+        return baml_py.BamlSyncStream[stream_types.ResearchPatterns, types.ResearchPatterns](
+          result,
+          lambda x: typing.cast(stream_types.ResearchPatterns, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.ResearchPatterns, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
     def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.BamlSyncStream[stream_types.Review, types.Review]:
@@ -488,6 +554,18 @@ class BamlStreamClient:
           result,
           lambda x: typing.cast(stream_types.SafetyCheck, x.cast_to(types, types, stream_types, True, __runtime__)),
           lambda x: typing.cast(types.SafetyCheck, x.cast_to(types, types, stream_types, False, __runtime__)),
+          ctx,
+        )
+    def SynthesizeFindings(self, top_hypotheses: typing.List["types.Hypothesis"],research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.BamlSyncStream[stream_types.ResearchOverview, types.ResearchOverview]:
+        ctx, result = self.__options.merge_options(baml_options).create_sync_stream(function_name="SynthesizeFindings", args={
+            "top_hypotheses": top_hypotheses,"research_goal": research_goal,"iteration_number": iteration_number,
+        })
+        return baml_py.BamlSyncStream[stream_types.ResearchOverview, types.ResearchOverview](
+          result,
+          lambda x: typing.cast(stream_types.ResearchOverview, x.cast_to(types, types, stream_types, True, __runtime__)),
+          lambda x: typing.cast(types.ResearchOverview, x.cast_to(types, types, stream_types, False, __runtime__)),
           ctx,
         )
     
@@ -540,6 +618,13 @@ class BamlHttpRequestClient:
             "original_hypothesis": original_hypothesis,"evolution_strategy": evolution_strategy,"feedback": feedback,"research_goal": research_goal,
         }, mode="request")
         return result
+    def ExtractPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],tournament_results: typing.Dict[str, float],focus_areas: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="ExtractPatterns", args={
+            "hypotheses": hypotheses,"reviews": reviews,"tournament_results": tournament_results,"focus_areas": focus_areas,
+        }, mode="request")
+        return result
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -575,6 +660,13 @@ class BamlHttpRequestClient:
             "goal": goal,"constraints": constraints,"existing_hypotheses": existing_hypotheses,"focus_area": focus_area,"generation_method": generation_method,
         }, mode="request")
         return result
+    def GenerateInsights(self, patterns: typing.List["types.CommonPattern"],synthesis_summary: str,research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateInsights", args={
+            "patterns": patterns,"synthesis_summary": synthesis_summary,"research_goal": research_goal,"iteration_number": iteration_number,
+        }, mode="request")
+        return result
     def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -601,6 +693,13 @@ class BamlHttpRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="PerformSafetyCheck", args={
             "target_type": target_type,"target_content": target_content,"trust_level": trust_level,"safety_criteria": safety_criteria,
+        }, mode="request")
+        return result
+    def SynthesizeFindings(self, top_hypotheses: typing.List["types.Hypothesis"],research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="SynthesizeFindings", args={
+            "top_hypotheses": top_hypotheses,"research_goal": research_goal,"iteration_number": iteration_number,
         }, mode="request")
         return result
     
@@ -653,6 +752,13 @@ class BamlHttpStreamRequestClient:
             "original_hypothesis": original_hypothesis,"evolution_strategy": evolution_strategy,"feedback": feedback,"research_goal": research_goal,
         }, mode="stream")
         return result
+    def ExtractPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],tournament_results: typing.Dict[str, float],focus_areas: typing.List[str],
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="ExtractPatterns", args={
+            "hypotheses": hypotheses,"reviews": reviews,"tournament_results": tournament_results,"focus_areas": focus_areas,
+        }, mode="stream")
+        return result
     def ExtractResearchPatterns(self, hypotheses: typing.List["types.Hypothesis"],reviews: typing.List["types.Review"],focus: str,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -688,6 +794,13 @@ class BamlHttpStreamRequestClient:
             "goal": goal,"constraints": constraints,"existing_hypotheses": existing_hypotheses,"focus_area": focus_area,"generation_method": generation_method,
         }, mode="stream")
         return result
+    def GenerateInsights(self, patterns: typing.List["types.CommonPattern"],synthesis_summary: str,research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="GenerateInsights", args={
+            "patterns": patterns,"synthesis_summary": synthesis_summary,"research_goal": research_goal,"iteration_number": iteration_number,
+        }, mode="stream")
+        return result
     def GenerateReview(self, hypothesis: types.Hypothesis,review_type: types.ReviewType,evaluation_criteria: typing.List[str],literature_enabled: bool,tournament_context: typing.Optional[str] = None,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
@@ -714,6 +827,13 @@ class BamlHttpStreamRequestClient:
     ) -> baml_py.baml_py.HTTPRequest:
         result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="PerformSafetyCheck", args={
             "target_type": target_type,"target_content": target_content,"trust_level": trust_level,"safety_criteria": safety_criteria,
+        }, mode="stream")
+        return result
+    def SynthesizeFindings(self, top_hypotheses: typing.List["types.Hypothesis"],research_goal: str,iteration_number: int,
+        baml_options: BamlCallOptions = {},
+    ) -> baml_py.baml_py.HTTPRequest:
+        result = self.__options.merge_options(baml_options).create_http_request_sync(function_name="SynthesizeFindings", args={
+            "top_hypotheses": top_hypotheses,"research_goal": research_goal,"iteration_number": iteration_number,
         }, mode="stream")
         return result
     

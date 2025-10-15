@@ -141,35 +141,21 @@ detect_implementation_phase() {
         echo "0"
         return
     fi
-    
+
     # Check phases in order - return the first one with uncompleted tasks
-    # Note: Phase 7.5 exists, so we need to handle it specially
+    # Use same pattern matching as extract_current_task() for consistency
     for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18; do
-        # Get the phase header pattern
-        case $phase_num in
-            1) pattern="## Phase 1: Project Setup and Structure" ;;
-            2) pattern="## Phase 2: Core Data Models" ;;
-            3) pattern="## Phase 3: Task Queue Implementation" ;;
-            4) pattern="## Phase 4: Context Memory Implementation" ;;
-            5) pattern="## Phase 5: Safety Framework" ;;
-            6) pattern="## Phase 6: LLM Abstraction Layer" ;;
-            7) pattern="## Phase 7: BAML Infrastructure Setup" ;;
-            7.5) pattern="## Phase 7.5: Development Workflow Optimization" ;;
-            8) pattern="## Phase 8: Argo Gateway Integration" ;;
-            9) pattern="## Phase 9: Supervisor Agent" ;;
-            10) pattern="## Phase 10: Generation Agent" ;;
-            11) pattern="## Phase 11: Reflection Agent" ;;
-            12) pattern="## Phase 12: Ranking Agent" ;;
-            13) pattern="## Phase 13: Evolution Agent" ;;
-            14) pattern="## Phase 14: Proximity Agent" ;;
-            15) pattern="## Phase 15: Meta-Review Agent" ;;
-            16) pattern="## Phase 16: Natural Language Interface" ;;
-            17) pattern="## Phase 17: Integration and Polish" ;;
-            18) pattern="## Phase 18: Final Validation" ;;
-        esac
-        
-        # Check if this phase has uncompleted tasks
-        if grep -A30 "$pattern" IMPLEMENTATION_PLAN.md | grep -q "^\- \[ \]"; then
+        pattern="## Phase $phase_num:"
+
+        # Get the phase section content - stop at next ## Phase heading
+        phase_section=$(awk -v pattern="$pattern" '
+            $0 ~ pattern { found=1; print; next }
+            found && /^## Phase/ { exit }
+            found { print }
+        ' IMPLEMENTATION_PLAN.md)
+
+        # Check if this phase has any unchecked tasks
+        if echo "$phase_section" | grep -q "^\- \[ \]"; then
             echo "$phase_num"
             return
         fi
@@ -280,7 +266,32 @@ optimize_context_selection() {
         return 1
     fi
 
-    echo "🎯 Phase $CURRENT_PHASE: $CURRENT_TASK" >&2
+    # Validate phase consistency - extract phase number from CURRENT_TASK
+    TASK_PHASE=$(echo "$CURRENT_TASK" | grep -o "^Phase [0-9.]*" | grep -o "[0-9.]*")
+
+    # Debug logging for phase detection (helps diagnose issues)
+    echo "   Phase detection: detect_implementation_phase=$CURRENT_PHASE, extract_current_task=$TASK_PHASE" >&2
+
+    if [ "$CURRENT_PHASE" != "$TASK_PHASE" ]; then
+        echo "" >&2
+        echo "❌ ERROR: Phase detection mismatch detected!" >&2
+        echo "   detect_implementation_phase() returned: $CURRENT_PHASE" >&2
+        echo "   extract_current_task() returned phase: $TASK_PHASE" >&2
+        echo "   Task description: $CURRENT_TASK" >&2
+        echo "" >&2
+        echo "   This indicates a bug in phase detection logic or stale IMPLEMENTATION_PLAN.md." >&2
+        echo "   Aborting iteration to prevent implementing wrong phase." >&2
+        echo "" >&2
+        echo "   Please verify:" >&2
+        echo "   1. Run 'git diff IMPLEMENTATION_PLAN.md' to check for uncommitted changes" >&2
+        echo "   2. Check that all Phase $TASK_PHASE tasks are marked [x] if phase $CURRENT_PHASE is active" >&2
+        echo "   3. Report this bug with the log file to maintainers" >&2
+        echo "" >&2
+        return 1
+    fi
+
+    echo "✅ Phase validation passed: Phase $CURRENT_PHASE" >&2
+    echo "🎯 $CURRENT_TASK" >&2
 
     # Save current directory and ensure we're in project root for Python imports
     ORIG_DIR=$(pwd)
@@ -313,8 +324,19 @@ try:
     task_analysis = scorer.analyze_task_context('$CURRENT_TASK', $CURRENT_PHASE)
     print('ANALYSIS:' + str(task_analysis), file=sys.stderr)
 
+    # Determine max_specs based on phase complexity
+    # Agent implementation phases need more specs to understand agent interactions
+    if $CURRENT_PHASE >= 8 and $CURRENT_PHASE <= 15:
+        max_specs = 9  # Agent phases: need agent spec + related agents + infrastructure
+    elif $CURRENT_PHASE >= 16:
+        max_specs = 8  # Integration phases: need multiple system specs
+    else:
+        max_specs = 6  # Infrastructure phases: simpler, fewer dependencies
+
+    print(f'MAX_SPECS: {max_specs} (Phase {$CURRENT_PHASE})', file=sys.stderr)
+
     # Select specs with enhanced analysis
-    recommendation = scorer.select_optimal_specs_with_analysis('$CURRENT_TASK', task_analysis, max_specs=6)
+    recommendation = scorer.select_optimal_specs_with_analysis('$CURRENT_TASK', task_analysis, max_specs=max_specs)
 
     print('SPECS:' + ' '.join(recommendation.specs))
     print('CONFIDENCE:' + str(recommendation.confidence_score))

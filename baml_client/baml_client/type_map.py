@@ -16,11 +16,17 @@ from . import stream_types
 
 type_map = {
 
+    "types.AgentFeedback": types.AgentFeedback,
+    "stream_types.AgentFeedback": stream_types.AgentFeedback,
+
     "types.AgentRequest": types.AgentRequest,
     "stream_types.AgentRequest": stream_types.AgentRequest,
 
     "types.AgentResponse": types.AgentResponse,
     "stream_types.AgentResponse": stream_types.AgentResponse,
+
+    "types.AgentSpecificFeedback": types.AgentSpecificFeedback,
+    "stream_types.AgentSpecificFeedback": stream_types.AgentSpecificFeedback,
 
     "types.AssumptionDecomposition": types.AssumptionDecomposition,
     "stream_types.AssumptionDecomposition": stream_types.AssumptionDecomposition,
@@ -30,6 +36,9 @@ type_map = {
 
     "types.ClusterSummary": types.ClusterSummary,
     "stream_types.ClusterSummary": stream_types.ClusterSummary,
+
+    "types.CommonPattern": types.CommonPattern,
+    "stream_types.CommonPattern": stream_types.CommonPattern,
 
     "types.ComparisonResult": types.ComparisonResult,
     "stream_types.ComparisonResult": stream_types.ComparisonResult,
@@ -49,11 +58,32 @@ type_map = {
     "types.HypothesisSummary": types.HypothesisSummary,
     "stream_types.HypothesisSummary": stream_types.HypothesisSummary,
 
+    "types.IterationImprovements": types.IterationImprovements,
+    "stream_types.IterationImprovements": stream_types.IterationImprovements,
+
+    "types.MetaReviewCritique": types.MetaReviewCritique,
+    "stream_types.MetaReviewCritique": stream_types.MetaReviewCritique,
+
+    "types.MetricsComparison": types.MetricsComparison,
+    "stream_types.MetricsComparison": stream_types.MetricsComparison,
+
     "types.ParsedResearchGoal": types.ParsedResearchGoal,
     "stream_types.ParsedResearchGoal": stream_types.ParsedResearchGoal,
 
+    "types.ProposedExperiment": types.ProposedExperiment,
+    "stream_types.ProposedExperiment": stream_types.ProposedExperiment,
+
     "types.RequestContent": types.RequestContent,
     "stream_types.RequestContent": stream_types.RequestContent,
+
+    "types.ResearchArea": types.ResearchArea,
+    "stream_types.ResearchArea": stream_types.ResearchArea,
+
+    "types.ResearchContact": types.ResearchContact,
+    "stream_types.ResearchContact": stream_types.ResearchContact,
+
+    "types.ResearchOverview": types.ResearchOverview,
+    "stream_types.ResearchOverview": stream_types.ResearchOverview,
 
     "types.ResearchPatterns": types.ResearchPatterns,
     "stream_types.ResearchPatterns": stream_types.ResearchPatterns,
@@ -87,6 +117,8 @@ type_map = {
     "types.Criticality": types.Criticality,
 
     "types.HypothesisCategory": types.HypothesisCategory,
+
+    "types.PatternImpact": types.PatternImpact,
 
     "types.RequestType": types.RequestType,
 

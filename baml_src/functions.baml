@@ -1536,6 +1536,408 @@ function GenerateClusterSummary(
   "#
 }
 
+// ============================================================================
+// Meta-Review Agent Functions (Phase 15)
+// ============================================================================
+
+// Synthesize findings across multiple hypotheses to create research overview
+// Used by Meta-Review Agent to generate comprehensive research summaries
+function SynthesizeFindings(
+  top_hypotheses: Hypothesis[] @description("Top-ranked hypotheses to synthesize (typically top 10-20)"),
+  research_goal: string @description("Original research goal for context"),
+  iteration_number: int @description("Current iteration number")
+) -> ResearchOverview {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a research synthesis expert specialized in creating comprehensive research overviews.
+    You excel at organizing hypotheses into coherent research areas, identifying cross-cutting themes,
+    and highlighting innovations. You provide executive summaries and strategic recommendations.
+    You ALWAYS return complete ResearchOverview objects with all required fields.
+
+    {{ _.role("user") }}
+    Please synthesize the following top-performing hypotheses into a comprehensive research overview.
+
+    Research Goal: {{ research_goal }}
+    Iteration Number: {{ iteration_number }}
+    Number of Hypotheses to Synthesize: {{ top_hypotheses | length }}
+
+    Top-Ranked Hypotheses:
+    {% for hyp in top_hypotheses %}
+    {{ loop.index }}. ID: {{ hyp.id }}
+       Elo Rating: {{ hyp.elo_rating if hyp.elo_rating else "N/A" }}
+       Summary: {{ hyp.summary }}
+       Category: {{ hyp.category }}
+       Novelty: {{ hyp.novelty_claim }}
+       Experimental Objective: {{ hyp.experimental_protocol.objective }}
+
+    {% endfor %}
+
+    SYNTHESIS INSTRUCTIONS:
+    1. Create an executive summary synthesizing the research landscape
+    2. Organize hypotheses into logical research areas (3-7 areas typically)
+    3. For each area, select key representative hypotheses
+    4. Propose concrete experiments that advance each research area
+    5. Identify cross-cutting themes that span multiple areas
+    6. Highlight key innovations across all hypotheses
+    7. Assess overall research risks and mitigation strategies
+    8. Recommend next steps for advancing this research program
+
+    Your research overview should:
+    - Provide clear, actionable organization of the research landscape
+    - Group related hypotheses into coherent themes
+    - Propose specific experiments with expected outcomes
+    - Identify synergies and connections between research areas
+    - Highlight the most promising innovations
+    - Assess risks realistically with mitigation strategies
+    - Guide future research priorities
+
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    REQUIRED FIELDS:
+    - executive_summary: High-level summary of the entire research landscape (200+ characters)
+    - research_areas: Array of 3-7 ResearchArea objects, each with:
+      - area_title: Clear, descriptive title for this research area
+      - importance_justification: Why this area matters (100+ characters)
+      - key_hypotheses: Array of 2-5 hypothesis IDs representing this area
+      - proposed_experiments: Array of 1-3 ProposedExperiment objects with:
+        - experiment_description: Detailed description of the experiment
+        - expected_outcomes: What results would indicate success
+        - resource_requirements: What resources are needed
+      - related_literature: Array of 1-3 relevant citations
+    - cross_cutting_themes: Array of 3-5 themes that span multiple research areas
+    - innovation_highlights: Array of 3-5 key innovations identified
+    - risk_assessment: Comprehensive risk assessment (150+ characters)
+    - recommended_next_steps: Array of 3-5 specific actionable next steps
+
+    IMPORTANT: Return the ResearchOverview object DIRECTLY as JSON.
+    Do NOT wrap it in {"overview": ...} or any other container.
+    Do NOT return prose analysis - return structured JSON.
+
+    Example format:
+    {
+      "executive_summary": "This research program explores novel therapeutic approaches for liver fibrosis through three main avenues: epigenetic modulation, immune system targeting, and regenerative medicine strategies. The most promising innovations involve HDAC inhibitors and stellate cell reprogramming.",
+      "research_areas": [
+        {
+          "area_title": "Epigenetic Modulation for Fibrosis Reversal",
+          "importance_justification": "Epigenetic changes are reversible and offer potential for non-invasive intervention in fibrotic progression, addressing a critical unmet medical need.",
+          "key_hypotheses": ["hyp_001", "hyp_002", "hyp_003"],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Screen HDAC6-specific inhibitors in activated hepatic stellate cells",
+              "expected_outcomes": "30-50% reduction in fibrotic markers (α-SMA, collagen I) with IC50 < 100nM",
+              "resource_requirements": "Primary stellate cells, HDAC inhibitor library, qPCR equipment, 6 months timeline"
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": ["Smith, J", "Jones, A"],
+              "title": "HDAC inhibitors in liver disease",
+              "journal": "Hepatology",
+              "year": 2023,
+              "doi": "10.1002/hep.xxxxx",
+              "url": "https://..."
+            }
+          ]
+        }
+      ],
+      "cross_cutting_themes": [
+        "Targeting cellular plasticity and phenotype switching",
+        "Combining small molecule and biological approaches",
+        "Focus on reversibility rather than prevention"
+      ],
+      "innovation_highlights": [
+        "First proposal to target KDM4A in hepatic stellate cells",
+        "Novel combination of HDAC and BET inhibitors",
+        "Use of CRISPR-based screening for fibrosis targets"
+      ],
+      "risk_assessment": "Primary risks include off-target effects of epigenetic modulators, difficulty translating in vitro findings to in vivo models, and potential liver toxicity. Mitigation strategies include early toxicity screening and use of liver-specific delivery systems.",
+      "recommended_next_steps": [
+        "Prioritize HDAC6 and KDM4A for immediate experimental validation",
+        "Establish patient-derived organoid models for testing",
+        "Initiate medicinal chemistry optimization of lead compounds",
+        "Secure funding for Phase I safety studies",
+        "Establish collaborations with hepatology clinics"
+      ]
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
+  "#
+}
+
+// Extract comprehensive patterns across hypotheses and reviews
+// Enhanced version of ExtractResearchPatterns with more detailed analysis
+function ExtractPatterns(
+  hypotheses: Hypothesis[] @description("All hypotheses to analyze"),
+  reviews: Review[] @description("All reviews to analyze"),
+  tournament_results: map<string, float> @description("Map of hypothesis_id to elo_rating"),
+  focus_areas: string[] @description("Focus areas to analyze: methodology, assumptions, themes, etc.")
+) -> MetaReviewCritique {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a meta-analysis expert specialized in pattern extraction from research data.
+    You identify recurring patterns, common strengths and weaknesses, and provide agent-specific feedback.
+    You analyze iteration-over-iteration improvements and provide strategic recommendations.
+    You ALWAYS return complete MetaReviewCritique objects with all required fields.
+
+    {{ _.role("user") }}
+    Please perform comprehensive pattern extraction and meta-analysis on the following research corpus.
+
+    Corpus Statistics:
+    - Number of hypotheses: {{ hypotheses | length }}
+    - Number of reviews: {{ reviews | length }}
+    - Focus areas: {{ focus_areas | join(", ") }}
+
+    Hypothesis Overview:
+    {% for hyp in hypotheses %}
+    - {{ hyp.id }}: {{ hyp.category }} | {{ hyp.generation_method }} | Elo: {{ tournament_results[hyp.id] if tournament_results[hyp.id] else "N/A" }}
+      Summary: {{ hyp.summary }}
+    {% endfor %}
+
+    Review Insights (Sample):
+    {% for review in reviews[:20] %}
+    - {{ review.review_type }}: {{ review.decision }} | Correctness: {{ review.scores.correctness }} | Novelty: {{ review.scores.novelty }}
+      Feedback: {{ review.narrative_feedback[:100] }}...
+    {% endfor %}
+    {% if reviews | length > 20 %}
+    ... and {{ reviews | length - 20 }} more reviews
+    {% endif %}
+
+    PATTERN EXTRACTION INSTRUCTIONS:
+    1. Synthesize high-level summary of the entire corpus
+    2. Identify recurring patterns in {{ focus_areas | join(", ") }}
+    3. For each pattern, determine:
+       - Pattern type and description
+       - Frequency of occurrence
+       - Impact on hypothesis quality (high, medium, low)
+       - Example hypothesis IDs demonstrating the pattern
+    4. Provide agent-specific feedback for each agent type:
+       - Generation Agent: What works well? What needs improvement?
+       - Reflection Agent: Review quality? Missed issues?
+       - Ranking Agent: Tournament effectiveness? Consistency?
+       - Evolution Agent: Strategy effectiveness? Diversity?
+    5. Compare metrics across iterations (if available)
+    6. Identify progress indicators and regressions
+    7. Set priorities for the next iteration
+
+    Your meta-review should:
+    - Identify both positive and negative patterns
+    - Provide specific, actionable feedback for each agent
+    - Quantify pattern frequency and impact
+    - Track improvement over iterations
+    - Guide system optimization
+
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    REQUIRED FIELDS:
+    - synthesis_summary: High-level summary of corpus analysis (200+ characters)
+    - common_patterns: Array of 5-10 CommonPattern objects, each with:
+      - pattern_type: Type of pattern (e.g., "methodology_gap", "assumption_weakness")
+      - frequency: Number of times pattern appeared (integer)
+      - description: Detailed description of the pattern (100+ characters)
+      - impact_on_quality: "high", "medium", or "low"
+      - examples: Array of 2-5 hypothesis IDs demonstrating this pattern
+    - agent_specific_feedback: AgentSpecificFeedback object with feedback for each agent:
+      - generation_agent: AgentFeedback with strengths, improvement_areas, specific_recommendations
+      - reflection_agent: AgentFeedback with strengths, improvement_areas, specific_recommendations
+      - ranking_agent: AgentFeedback with strengths, improvement_areas, specific_recommendations
+      - evolution_agent: AgentFeedback with strengths, improvement_areas, specific_recommendations
+    - iteration_improvements: IterationImprovements object with:
+      - metrics_comparison: Comparison of metrics across iterations
+      - progress_indicators: Array of 3-5 indicators of progress
+      - next_iteration_priorities: Array of 3-5 priorities for next iteration
+
+    Each AgentFeedback object must have:
+    - strengths: Array of 2-4 identified strengths
+    - improvement_areas: Array of 2-4 areas needing improvement
+    - specific_recommendations: Array of 3-5 actionable recommendations
+
+    IMPORTANT: Return the MetaReviewCritique object DIRECTLY as JSON.
+    Do NOT wrap it in {"critique": ...} or any other container.
+    Do NOT return prose analysis - return structured JSON.
+
+    Example format:
+    {
+      "synthesis_summary": "Analysis of 87 hypotheses and 245 reviews reveals strong performance in mechanistic hypothesis generation (avg correctness 0.82) but recurring gaps in experimental feasibility assessment. Top-performing hypotheses demonstrate clear literature grounding and well-defined success metrics.",
+      "common_patterns": [
+        {
+          "pattern_type": "missing_safety_protocols",
+          "frequency": 23,
+          "description": "Hypotheses lack specific safety considerations despite proposing human interventions, particularly missing IRB approval requirements and biosafety levels",
+          "impact_on_quality": "high",
+          "examples": ["hyp_012", "hyp_034", "hyp_056"]
+        }
+      ],
+      "agent_specific_feedback": {
+        "generation_agent": {
+          "strengths": [
+            "Excellent literature grounding (95% of hypotheses have 2+ citations)",
+            "Creative combination of existing mechanisms",
+            "Strong novelty claims with clear differentiation"
+          ],
+          "improvement_areas": [
+            "Experimental protocols lack practical resource estimates",
+            "Success metrics often too vague or unmeasurable",
+            "Insufficient consideration of scalability"
+          ],
+          "specific_recommendations": [
+            "Add template for resource estimation (time, budget, equipment)",
+            "Require quantitative success metrics (e.g., 'p < 0.05', '50% reduction')",
+            "Include scalability assessment in generation prompt"
+          ]
+        },
+        "reflection_agent": {
+          "strengths": ["Consistent scoring across review types", "Thorough identification of assumption gaps"],
+          "improvement_areas": ["Missed safety issues in 18% of reviews", "Inconsistent novelty assessment"],
+          "specific_recommendations": ["Add explicit safety checklist to all review types", "Standardize novelty assessment criteria"]
+        },
+        "ranking_agent": {
+          "strengths": ["Fair tournament pairing", "Meaningful Elo progression"],
+          "improvement_areas": ["Debate quality varies significantly", "Some decisive factors too generic"],
+          "specific_recommendations": ["Provide more structured debate prompts", "Require evidence-based decisive factors"]
+        },
+        "evolution_agent": {
+          "strengths": ["Effective refinement strategy", "Good diversity in mutations"],
+          "improvement_areas": ["Combination strategy produces verbose hypotheses", "Simplification sometimes loses key details"],
+          "specific_recommendations": ["Add length constraints to combination outputs", "Preserve core assumptions during simplification"]
+        }
+      },
+      "iteration_improvements": {
+        "metrics_comparison": {
+          "previous_iteration_metrics": {"avg_correctness": 0.78, "avg_novelty": 0.72},
+          "current_iteration_metrics": {"avg_correctness": 0.82, "avg_novelty": 0.76},
+          "improvements": ["Correctness scores improved 5%", "Novelty scores improved 6%"],
+          "regressions": ["Feasibility scores declined 2%"]
+        },
+        "progress_indicators": [
+          "Elo rating convergence faster (15 matches vs. 23 previously)",
+          "Fewer rejected hypotheses (12% vs. 18% previously)",
+          "Higher acceptance rate in full reviews (65% vs. 58%)"
+        ],
+        "next_iteration_priorities": [
+          "Focus on improving experimental feasibility",
+          "Address recurring safety protocol gaps",
+          "Standardize success metrics quantification"
+        ]
+      }
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
+  "#
+}
+
+// Generate actionable insights from meta-analysis
+// Used by Meta-Review Agent to create strategic recommendations
+function GenerateInsights(
+  patterns: CommonPattern[] @description("Patterns identified from ExtractPatterns"),
+  synthesis_summary: string @description("Synthesis summary from ExtractPatterns"),
+  research_goal: string @description("Original research goal for context"),
+  iteration_number: int @description("Current iteration number")
+) -> ResearchPatterns {
+  client ProductionClient
+
+  prompt #"
+    {{ _.role("system") }}
+    You are a strategic research advisor specialized in translating patterns into actionable insights.
+    You excel at identifying high-impact improvements, emerging themes, and strategic recommendations.
+    You provide concrete, implementable guidance for enhancing research quality.
+    You ALWAYS return complete ResearchPatterns objects with all required fields.
+
+    {{ _.role("user") }}
+    Please generate strategic insights and recommendations based on identified patterns.
+
+    Research Goal: {{ research_goal }}
+    Iteration Number: {{ iteration_number }}
+
+    Synthesis Summary:
+    {{ synthesis_summary }}
+
+    Identified Patterns:
+    {% for pattern in patterns %}
+    {{ loop.index }}. {{ pattern.pattern_type }} (frequency: {{ pattern.frequency }}, impact: {{ pattern.impact_on_quality }})
+       Description: {{ pattern.description }}
+    {% endfor %}
+
+    INSIGHT GENERATION INSTRUCTIONS:
+    1. Synthesize patterns into high-level identified_patterns (3-7 key patterns)
+    2. Extract common_strengths that lead to high-quality hypotheses (3-5 strengths)
+    3. Identify common_weaknesses that need systematic addressing (3-5 weaknesses)
+    4. Detect emerging_themes in the research direction (2-4 themes)
+    5. Provide strategic recommendations for future iterations (5-10 recommendations)
+    6. Create overall synthesis_summary tying everything together
+
+    Your insights should:
+    - Be specific and actionable
+    - Prioritize high-impact improvements
+    - Identify both quick wins and long-term strategies
+    - Connect patterns to concrete system improvements
+    - Guide future hypothesis generation and evaluation
+
+    CRITICAL: You MUST provide ALL required fields with appropriate detail:
+
+    REQUIRED FIELDS:
+    - identified_patterns: Array of 3-7 high-level patterns distilled from input (strings)
+    - common_strengths: Array of 3-5 recurring strengths across hypotheses (strings)
+    - common_weaknesses: Array of 3-5 recurring weaknesses to address (strings)
+    - emerging_themes: Array of 2-4 emerging research themes (strings)
+    - recommendations: Array of 5-10 strategic recommendations (strings)
+    - synthesis_summary: Overall synthesis tying patterns, strengths, weaknesses together (200+ characters)
+
+    IMPORTANT: Return the ResearchPatterns object DIRECTLY as JSON.
+    Do NOT wrap it in {"insights": ...} or any other container.
+    Do NOT return prose analysis - return structured JSON.
+
+    Example format:
+    {
+      "identified_patterns": [
+        "Strong mechanistic hypothesis generation with consistent literature grounding",
+        "Experimental protocols frequently lack quantitative success metrics",
+        "Safety considerations systematically under-specified, especially for human studies",
+        "High novelty hypotheses correlate with lower initial correctness scores",
+        "Evolution strategies effectively improve hypothesis quality (avg +0.15 Elo)"
+      ],
+      "common_strengths": [
+        "Excellent scientific rigor in mechanistic reasoning",
+        "Creative combination of established principles",
+        "Strong literature grounding with relevant citations",
+        "Clear novelty claims with good differentiation",
+        "Effective use of cross-domain inspiration"
+      ],
+      "common_weaknesses": [
+        "Experimental protocols lack resource and timeline specificity",
+        "Success metrics often qualitative rather than quantitative",
+        "Safety considerations missing IRB and biosafety details",
+        "Scalability and translation potential under-addressed",
+        "Some assumptions remain unchallenged in reviews"
+      ],
+      "emerging_themes": [
+        "Shift toward epigenetic approaches in therapeutic hypotheses",
+        "Increased focus on reversibility rather than prevention",
+        "Growing integration of AI/ML methods in experimental design",
+        "More emphasis on patient-derived models for validation"
+      ],
+      "recommendations": [
+        "Add quantitative metric requirements to generation templates (e.g., 'p < 0.05', 'IC50 < X')",
+        "Create standardized safety checklist for all hypothesis types",
+        "Implement resource estimation tool for experimental protocols",
+        "Strengthen novelty assessment with explicit literature comparison",
+        "Add scalability evaluation to reflection agent criteria",
+        "Develop cross-domain inspiration database for generation agent",
+        "Implement automated assumption challenge in review process",
+        "Create feedback loop from tournament results to generation strategies",
+        "Add experimental feasibility scoring to ranking criteria",
+        "Establish metrics tracking dashboard for iteration comparison"
+      ],
+      "synthesis_summary": "The research program demonstrates strong scientific foundations with excellent mechanistic reasoning and literature grounding. However, systematic gaps exist in experimental feasibility assessment, particularly around resource requirements and quantitative success metrics. Safety considerations need standardization, especially for human studies. The shift toward epigenetic and reversibility-focused approaches represents a promising emerging theme. Implementing structured templates for resources, metrics, and safety would address the majority of quality gaps while preserving the system's creative strengths."
+    }
+
+    Do NOT leave any required arrays empty - provide meaningful content for all fields.
+  "#
+}
+
 // Test blocks can be added later with correct BAML test syntax
 
 // Test configurations are in clients.baml

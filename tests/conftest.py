@@ -409,7 +409,183 @@ def pytest_configure(config):
     mock_b.CrossoverHypotheses = AsyncMock(side_effect=crossover_hypotheses_side_effect)
     mock_b.MutateHypothesis = AsyncMock(side_effect=mutate_hypothesis_side_effect)
 
-    # Phase 15: Meta-Review
+    # Phase 15: Meta-Review - New BAML functions
+    def synthesize_findings_side_effect(*args, **kwargs):
+        """Mock for SynthesizeFindings BAML function."""
+        top_hypotheses = kwargs.get('top_hypotheses', [])
+        research_goal = kwargs.get('research_goal', '')
+        iteration_number = kwargs.get('iteration_number', 1)
+
+        # Create mock research overview
+        mock_overview = MagicMock()
+        mock_overview.executive_summary = f"Research overview for {len(top_hypotheses)} hypotheses at iteration {iteration_number}"
+
+        # Mock research areas
+        mock_area = MagicMock()
+        mock_area.area_title = "Epigenetic Modulation for Disease Treatment"
+        mock_area.importance_justification = "Epigenetic changes are reversible and offer non-invasive intervention potential"
+        mock_area.key_hypotheses = [h.id for h in top_hypotheses[:3]] if top_hypotheses else ["hyp_001", "hyp_002"]
+
+        # Mock proposed experiments
+        mock_experiment = MagicMock()
+        mock_experiment.experiment_description = "Screen HDAC6-specific inhibitors in target cells"
+        mock_experiment.expected_outcomes = "30-50% reduction in disease markers"
+        mock_experiment.resource_requirements = "Primary cells, inhibitor library, 6 months timeline"
+        mock_area.proposed_experiments = [mock_experiment]
+
+        # Mock citations
+        mock_citation = MagicMock()
+        mock_citation.authors = ["Smith, J", "Jones, A"]
+        mock_citation.title = "HDAC inhibitors in disease"
+        mock_citation.journal = "Nature Medicine"
+        mock_citation.year = 2023
+        mock_citation.doi = "10.1038/test"
+        mock_citation.url = "https://test.com"
+        mock_area.related_literature = [mock_citation]
+
+        mock_overview.research_areas = [mock_area]
+        mock_overview.cross_cutting_themes = [
+            "Targeting cellular plasticity",
+            "Reversibility over prevention",
+            "Combining multiple approaches"
+        ]
+        mock_overview.innovation_highlights = [
+            "Novel KDM4A targeting approach",
+            "HDAC-BET inhibitor combination",
+            "CRISPR-based screening methodology"
+        ]
+        mock_overview.risk_assessment = "Primary risks include off-target effects and translation challenges. Mitigation: early toxicity screening."
+        mock_overview.recommended_next_steps = [
+            "Validate top candidates experimentally",
+            "Establish patient-derived models",
+            "Initiate medicinal chemistry optimization"
+        ]
+
+        return mock_overview
+
+    def extract_patterns_side_effect(*args, **kwargs):
+        """Mock for ExtractPatterns BAML function."""
+        hypotheses = kwargs.get('hypotheses', [])
+        reviews = kwargs.get('reviews', [])
+        focus_areas = kwargs.get('focus_areas', [])
+
+        # Create mock meta-review critique
+        mock_critique = MagicMock()
+        mock_critique.synthesis_summary = f"Analysis of {len(hypotheses)} hypotheses and {len(reviews)} reviews reveals strong mechanistic reasoning"
+
+        # Mock common patterns
+        mock_pattern = MagicMock()
+        mock_pattern.pattern_type = "missing_safety_protocols"
+        mock_pattern.frequency = 15
+        mock_pattern.description = "Hypotheses lack specific safety protocols for human studies"
+        mock_pattern.impact_on_quality = "high"
+        mock_pattern.examples = [hypotheses[i].id for i in range(min(3, len(hypotheses)))] if hypotheses else ["hyp_001", "hyp_002"]
+        mock_critique.common_patterns = [mock_pattern]
+
+        # Mock agent-specific feedback
+        mock_agent_feedback = MagicMock()
+
+        # Generation agent feedback
+        mock_gen_feedback = MagicMock()
+        mock_gen_feedback.strengths = [
+            "Excellent literature grounding",
+            "Creative mechanism combinations"
+        ]
+        mock_gen_feedback.improvement_areas = [
+            "Resource estimates need detail",
+            "Success metrics too vague"
+        ]
+        mock_gen_feedback.specific_recommendations = [
+            "Add quantitative metrics template",
+            "Include resource estimation tool"
+        ]
+        mock_agent_feedback.generation_agent = mock_gen_feedback
+
+        # Reflection agent feedback
+        mock_ref_feedback = MagicMock()
+        mock_ref_feedback.strengths = ["Consistent scoring", "Good assumption analysis"]
+        mock_ref_feedback.improvement_areas = ["Missed safety issues", "Inconsistent novelty assessment"]
+        mock_ref_feedback.specific_recommendations = ["Add safety checklist", "Standardize novelty criteria"]
+        mock_agent_feedback.reflection_agent = mock_ref_feedback
+
+        # Ranking agent feedback
+        mock_rank_feedback = MagicMock()
+        mock_rank_feedback.strengths = ["Fair tournament pairing", "Meaningful Elo progression"]
+        mock_rank_feedback.improvement_areas = ["Debate quality varies", "Generic decisive factors"]
+        mock_rank_feedback.specific_recommendations = ["Structure debate prompts", "Require evidence-based factors"]
+        mock_agent_feedback.ranking_agent = mock_rank_feedback
+
+        # Evolution agent feedback
+        mock_evo_feedback = MagicMock()
+        mock_evo_feedback.strengths = ["Effective refinement", "Good mutation diversity"]
+        mock_evo_feedback.improvement_areas = ["Verbose combinations", "Simplification loses details"]
+        mock_evo_feedback.specific_recommendations = ["Add length constraints", "Preserve core assumptions"]
+        mock_agent_feedback.evolution_agent = mock_evo_feedback
+
+        mock_critique.agent_specific_feedback = mock_agent_feedback
+
+        # Mock iteration improvements
+        mock_improvements = MagicMock()
+        mock_metrics_comparison = MagicMock()
+        mock_metrics_comparison.previous_iteration_metrics = {"avg_correctness": 0.78, "avg_novelty": 0.72}
+        mock_metrics_comparison.current_iteration_metrics = {"avg_correctness": 0.82, "avg_novelty": 0.76}
+        mock_metrics_comparison.improvements = ["Correctness improved 5%", "Novelty improved 6%"]
+        mock_metrics_comparison.regressions = ["Feasibility declined 2%"]
+        mock_improvements.metrics_comparison = mock_metrics_comparison
+        mock_improvements.progress_indicators = [
+            "Faster Elo convergence",
+            "Fewer rejections"
+        ]
+        mock_improvements.next_iteration_priorities = [
+            "Improve feasibility assessment",
+            "Address safety gaps"
+        ]
+        mock_critique.iteration_improvements = mock_improvements
+
+        return mock_critique
+
+    def generate_insights_side_effect(*args, **kwargs):
+        """Mock for GenerateInsights BAML function."""
+        patterns = kwargs.get('patterns', [])
+        synthesis_summary = kwargs.get('synthesis_summary', '')
+
+        # Create mock research patterns
+        mock_insights = MagicMock()
+        mock_insights.identified_patterns = [
+            "Strong mechanistic hypothesis generation",
+            "Experimental protocols lack quantitative metrics",
+            "Safety considerations under-specified"
+        ]
+        mock_insights.common_strengths = [
+            "Excellent scientific rigor",
+            "Creative combinations",
+            "Strong literature grounding"
+        ]
+        mock_insights.common_weaknesses = [
+            "Resource specificity lacking",
+            "Success metrics too qualitative",
+            "Safety details missing"
+        ]
+        mock_insights.emerging_themes = [
+            "Shift toward epigenetic approaches",
+            "Focus on reversibility",
+            "Integration of AI methods"
+        ]
+        mock_insights.recommendations = [
+            "Add quantitative metrics requirements",
+            "Create safety checklist",
+            "Implement resource estimation tool",
+            "Standardize novelty assessment"
+        ]
+        mock_insights.synthesis_summary = "Strong scientific foundations with systematic gaps in feasibility assessment and safety protocols"
+
+        return mock_insights
+
+    mock_b.SynthesizeFindings = AsyncMock(side_effect=synthesize_findings_side_effect)
+    mock_b.ExtractPatterns = AsyncMock(side_effect=extract_patterns_side_effect)
+    mock_b.GenerateInsights = AsyncMock(side_effect=generate_insights_side_effect)
+
+    # Legacy Phase 15 mocks (kept for backward compatibility)
     mock_b.GenerateAgentFeedback = AsyncMock()
     mock_b.FormatResearchOverview = AsyncMock()
     
@@ -488,6 +664,18 @@ def pytest_configure(config):
     mock_types.RequestContent = MockBAMLType
     mock_types.RequestType = MagicMock()
     mock_types.RequestType.Generate = MockEnumValue("Generate")
+
+    # Phase 15 Meta-Review types
+    mock_types.MetaReviewCritique = MockBAMLType
+    mock_types.ResearchOverview = MockBAMLType
+    mock_types.CommonPattern = MockBAMLType
+    mock_types.AgentFeedback = MockBAMLType
+    mock_types.AgentSpecificFeedback = MockBAMLType
+    mock_types.IterationImprovements = MockBAMLType
+    mock_types.MetricsComparison = MockBAMLType
+    mock_types.ResearchArea = MockBAMLType
+    mock_types.ProposedExperiment = MockBAMLType
+    mock_types.ResearchContact = MockBAMLType
     
     # Add missing enums
     mock_types.SafetyLevel = MagicMock()

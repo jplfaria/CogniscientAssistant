@@ -15,10 +15,13 @@ from baml_client.baml_client.types import (
     AgentRequest,
     AgentResponse,
     AgentType,
+    CommonPattern,
     ComparisonResult,
     Hypothesis,
+    MetaReviewCritique,
     ParsedResearchGoal,
     RequestType,
+    ResearchOverview,
     ResearchPatterns,
     ResponseStatus,
     Review,
@@ -629,6 +632,144 @@ class BAMLWrapper:
 
         except Exception as e:
             logger.error(f"Error generating cluster summary: {e}")
+            raise
+
+    async def synthesize_findings(
+        self,
+        top_hypotheses: List[Hypothesis],
+        research_goal: str,
+        iteration_number: int,
+    ) -> ResearchOverview:
+        """Synthesize findings across top hypotheses to create research overview.
+
+        Used by Meta-Review Agent (Phase 15) to generate comprehensive research summaries
+        organizing hypotheses into research areas with proposed experiments and next steps.
+
+        Args:
+            top_hypotheses: Top-ranked hypotheses to synthesize (typically top 10-20)
+            research_goal: Original research goal for context
+            iteration_number: Current iteration number
+
+        Returns:
+            ResearchOverview with executive summary, research areas, and recommendations
+        """
+        async def _synthesize():
+            """Inner function for BAML call."""
+            return await self._client.SynthesizeFindings(
+                top_hypotheses=top_hypotheses,
+                research_goal=research_goal,
+                iteration_number=iteration_number,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _synthesize,
+                client_name="ProductionClient",
+                function_name="SynthesizeFindings"
+            )
+
+            logger.info(f"Synthesized findings for {len(top_hypotheses)} hypotheses at iteration {iteration_number}")
+            return result
+
+        except Exception as e:
+            logger.error(f"Error synthesizing findings: {e}")
+            raise
+
+    async def extract_patterns(
+        self,
+        hypotheses: List[Hypothesis],
+        reviews: List[Review],
+        tournament_results: Dict[str, float],
+        focus_areas: List[str],
+    ) -> MetaReviewCritique:
+        """Extract comprehensive patterns across hypotheses and reviews.
+
+        Enhanced version of extract_research_patterns with more detailed analysis.
+        Used by Meta-Review Agent (Phase 15) to identify patterns, provide agent-specific
+        feedback, and track iteration-over-iteration improvements.
+
+        Args:
+            hypotheses: All hypotheses to analyze
+            reviews: All reviews to analyze
+            tournament_results: Map of hypothesis_id to elo_rating
+            focus_areas: Focus areas to analyze (methodology, assumptions, themes, etc.)
+
+        Returns:
+            MetaReviewCritique with patterns, agent feedback, and iteration improvements
+        """
+        async def _extract():
+            """Inner function for BAML call."""
+            return await self._client.ExtractPatterns(
+                hypotheses=hypotheses,
+                reviews=reviews,
+                tournament_results=tournament_results,
+                focus_areas=focus_areas,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _extract,
+                client_name="ProductionClient",
+                function_name="ExtractPatterns"
+            )
+
+            logger.info(
+                f"Extracted patterns from {len(hypotheses)} hypotheses and "
+                f"{len(reviews)} reviews focusing on {', '.join(focus_areas)}"
+            )
+            return result
+
+        except Exception as e:
+            logger.error(f"Error extracting patterns: {e}")
+            raise
+
+    async def generate_insights(
+        self,
+        patterns: List[CommonPattern],
+        synthesis_summary: str,
+        research_goal: str,
+        iteration_number: int,
+    ) -> ResearchPatterns:
+        """Generate actionable insights from meta-analysis.
+
+        Used by Meta-Review Agent (Phase 15) to create strategic recommendations
+        based on identified patterns.
+
+        Args:
+            patterns: Patterns identified from extract_patterns
+            synthesis_summary: Synthesis summary from extract_patterns
+            research_goal: Original research goal for context
+            iteration_number: Current iteration number
+
+        Returns:
+            ResearchPatterns with identified patterns, strengths, weaknesses, and recommendations
+        """
+        async def _generate():
+            """Inner function for BAML call."""
+            return await self._client.GenerateInsights(
+                patterns=patterns,
+                synthesis_summary=synthesis_summary,
+                research_goal=research_goal,
+                iteration_number=iteration_number,
+            )
+
+        try:
+            # Use error handler for retry logic and fallback
+            result = await self.error_handler.call_with_retry(
+                _generate,
+                client_name="ProductionClient",
+                function_name="GenerateInsights"
+            )
+
+            logger.info(
+                f"Generated insights from {len(patterns)} patterns at iteration {iteration_number}"
+            )
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating insights: {e}")
             raise
 
     def convert_to_agent_request(
