@@ -95,6 +95,43 @@ If implementation fails with optimized context:
 - Temporarily disables optimization
 - Re-enables after 5 successful iterations
 
+### 4. Phase-Aware Context Optimization (NEW - October 2025)
+
+**Dynamic max_specs based on phase complexity**:
+- Infrastructure phases (1-7): 6 specs - simpler, fewer dependencies
+- **Agent phases (8-15): 9 specs** - need agent + related agents + infrastructure
+- Integration phases (16-17): 8 specs - multiple system interactions
+
+**Priority 0: Phase-Specific Agent Spec Guarantee**:
+- Agent implementation phases (8-15) automatically guarantee the agent's own specification
+- Ensures agent specs included even when task focuses on infrastructure (e.g., "Implement BAML function for Ranking Agent")
+
+**Related Agent Detection**:
+- Automatically includes specs for agents that interact with the current phase's agent
+- Example: Phase 15 (Meta-Review) includes Reflection Agent and Ranking Agent specs
+- Score boosting: Related agents (+0.35), interaction protocols (+0.3), multi-agent architecture (+0.25)
+
+**Benefits**:
+- Agent implementations have complete context about dependencies
+- Better understanding of agent coordination patterns
+- Reduced risk of missing critical inter-agent specifications
+- Slightly larger context (+10-15%) but significantly better quality
+
+**Example - Phase 15 Meta-Review Agent**:
+
+Before improvements (6 specs) - Missing critical context:
+- ❌ 012-meta-review-agent.md
+- ❌ 008-reflection-agent.md (Meta-Review analyzes Reflection outputs)
+- ❌ 009-ranking-agent.md (Meta-Review analyzes tournament results)
+- ❌ 013-agent-interaction-protocols.md
+
+After improvements (9 specs) - Complete context:
+- ✅ All core system specs
+- ✅ 012-meta-review-agent.md (guaranteed via Priority 0)
+- ✅ 008-reflection-agent.md (related agent)
+- ✅ 009-ranking-agent.md (related agent)
+- ✅ 013-agent-interaction-protocols.md (boosted for agent phases)
+
 ## Usage in Development Loop
 
 ### Default Behavior
@@ -229,9 +266,12 @@ During project start:
 
 ### 3. Phase-Appropriate Usage
 
-- **Phases 1-3**: Minimal optimization (foundational specs needed)
-- **Phases 4-8**: Moderate optimization (component-focused)
-- **Phases 9+**: Aggressive optimization (agent-specific)
+The system automatically adjusts based on phase:
+- **Phases 1-7** (Infrastructure): 6 specs - Foundation, task queue, memory, safety
+- **Phases 8-15** (Agent Implementation): 9 specs - Agent + related agents + infrastructure
+- **Phases 16-17** (Integration): 8 specs - Multiple system components
+
+No manual adjustment needed - the loop detects phase and sets appropriate max_specs!
 
 ### 4. Handle Special Cases
 
