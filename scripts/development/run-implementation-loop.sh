@@ -254,6 +254,33 @@ extract_current_task() {
     return 1
 }
 
+extract_unchecked_tasks() {
+    # Extract specific unchecked tasks for Claude to mark as complete
+    # This ensures Claude knows which checkboxes to update in IMPLEMENTATION_PLAN.md
+
+    local phase_num=$1
+
+    if [ -z "$phase_num" ]; then
+        return 1
+    fi
+
+    pattern="## Phase $phase_num:"
+
+    # Get the phase section content
+    phase_content=$(awk -v pattern="$pattern" '
+        $0 ~ pattern { found=1; print; next }
+        found && /^## Phase/ { exit }
+        found { print }
+    ' IMPLEMENTATION_PLAN.md)
+
+    if [ -z "$phase_content" ]; then
+        return 1
+    fi
+
+    # Extract all unchecked tasks (up to 10 to avoid overwhelming)
+    echo "$phase_content" | grep "^\- \[ \]" | head -10
+}
+
 optimize_context_selection() {
     echo "📖 Analyzing task context requirements..." >&2
 
@@ -381,12 +408,30 @@ generate_optimized_prompt() {
 
     echo "📝 Generating optimized prompt..." >&2
 
+    # Extract phase number from task
+    local phase_num=$(echo "$task" | grep -o "^Phase [0-9.]*" | grep -o "[0-9.]*")
+
+    # Get unchecked tasks for this phase
+    local unchecked_tasks=""
+    if [ -n "$phase_num" ]; then
+        unchecked_tasks=$(extract_unchecked_tasks "$phase_num")
+    fi
+
     cat > optimized_prompt.md << EOF
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
 $task
 
+$(if [ -n "$unchecked_tasks" ]; then
+echo "## Specific Tasks to Complete"
+echo "Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:"
+echo ""
+echo "$unchecked_tasks"
+echo ""
+echo "**CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing."
+echo ""
+fi)
 ## Relevant Specifications
 $(for spec in $selected_specs; do
     if [ -f "specs/$spec" ]; then
