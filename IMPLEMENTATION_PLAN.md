@@ -573,12 +573,13 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Implement test_cache_persistence
 
 ### Real LLM Tests
-- [ ] Create tests/integration/test_phase14_proximity_real.py
-- [ ] Implement test_similarity_understanding with @pytest.mark.real_llm
-- [ ] Implement test_cluster_coherence with @pytest.mark.real_llm
-- [ ] Verify behavioral expectations with actual models
-- [ ] Keep token usage minimal (<50 per test - primarily uses embeddings, not LLM)
-- [ ] Note: Proximity Agent uses embeddings for similarity calculation; LLM only for cluster summaries
+- [x] Create tests/integration/test_phase14_proximity_real.py
+- [x] Implement test_cluster_theme_generation_quality with @pytest.mark.real_llm
+- [x] Implement test_cluster_coherence_with_diverse_hypotheses with @pytest.mark.real_llm
+- [x] Implement test_semantic_similarity_understanding with @pytest.mark.real_llm
+- [x] Verify behavioral expectations with actual models (cluster theme generation quality)
+- [x] Keep token usage minimal (<50 per test - primarily uses embeddings, not LLM)
+- [x] Note: Proximity Agent uses embeddings for similarity calculation; LLM only for cluster summaries
 
 ## Phase 15: Meta-Review Agent
 
