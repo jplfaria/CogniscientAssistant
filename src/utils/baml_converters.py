@@ -21,6 +21,9 @@ from src.core.models import (
     Hypothesis as PythonHypothesis,
     ExperimentalProtocol as PythonProtocol,
     Citation as PythonCitation,
+    Review as PythonReview,
+    ReviewType,
+    ReviewDecision,
     HypothesisCategory,
 )
 
@@ -201,3 +204,101 @@ def datetime_to_iso(dt: datetime) -> str:
         ISO format string (e.g., "2024-10-02T10:30:00")
     """
     return dt.isoformat()
+
+
+def python_review_to_baml(review: PythonReview):
+    """Convert Python Review model to BAML Review format.
+
+    Args:
+        review: Python Review object from src.core.models
+
+    Returns:
+        BAML Review object compatible with BAML function calls
+
+    Example:
+        >>> python_review = Review(hypothesis_id=uuid4(), review_type=ReviewType.FULL, ...)
+        >>> baml_review = python_review_to_baml(python_review)
+        >>> await b.ExtractPatterns(hypotheses, [baml_review], ...)
+    """
+    from baml_client.baml_client.types import (
+        Review as BAMLReview,
+        ReviewScores as BAMLReviewScores,
+        AssumptionDecomposition as BAMLAssumptionDecomposition,
+        SimulationResults as BAMLSimulationResults,
+        FailurePoint as BAMLFailurePoint,
+        Citation as BAMLCitation,
+    )
+
+    # Convert scores
+    scores = BAMLReviewScores(
+        correctness=review.scores.correctness,
+        quality=review.scores.quality,
+        novelty=review.scores.novelty,
+        safety=review.scores.safety,
+        feasibility=review.scores.feasibility,
+    )
+
+    # Convert assumption decomposition if present
+    assumption_decomposition = None
+    if review.assumption_decomposition:
+        assumption_decomposition = [
+            BAMLAssumptionDecomposition(
+                assumption=ad.assumption,
+                validity=ad.validity,
+                evidence=ad.evidence,
+                criticality=ad.criticality,
+            )
+            for ad in review.assumption_decomposition
+        ]
+
+    # Convert simulation results if present
+    simulation_results = None
+    if review.simulation_results:
+        failure_points = [
+            BAMLFailurePoint(
+                step=fp.step,
+                probability=fp.probability,
+                impact=fp.impact,
+            )
+            for fp in review.simulation_results.failure_points
+        ]
+        simulation_results = BAMLSimulationResults(
+            mechanism_steps=review.simulation_results.mechanism_steps,
+            failure_points=failure_points,
+            predicted_outcomes=review.simulation_results.predicted_outcomes,
+        )
+
+    # Convert literature citations if present
+    literature_citations = None
+    if review.literature_citations:
+        literature_citations = [
+            BAMLCitation(
+                authors=citation.authors,
+                title=citation.title,
+                journal=citation.journal,
+                year=citation.year,
+                doi=citation.doi,
+                url=citation.url,
+            )
+            for citation in review.literature_citations
+        ]
+
+    # Create BAML review
+    return BAMLReview(
+        id=str(review.id),
+        hypothesis_id=str(review.hypothesis_id),
+        reviewer_agent_id=review.reviewer_agent_id,
+        review_type=review.review_type.value,  # Enum → string
+        decision=review.decision.value,  # Enum → string
+        scores=scores,
+        narrative_feedback=review.narrative_feedback,
+        key_strengths=review.key_strengths,
+        key_weaknesses=review.key_weaknesses,
+        improvement_suggestions=review.improvement_suggestions,
+        confidence_level=review.confidence_level,
+        assumption_decomposition=assumption_decomposition,
+        simulation_results=simulation_results,
+        literature_citations=literature_citations,
+        created_at=review.created_at.isoformat(),
+        time_spent_seconds=review.time_spent_seconds,
+    )
