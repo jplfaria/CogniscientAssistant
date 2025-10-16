@@ -269,21 +269,19 @@ class TestResourceAllocation:
     @pytest.mark.asyncio
     async def test_allocate_resources_within_budget(self, supervisor_with_resources):
         """Test resource allocation stays within budget."""
-        agent_type = 'generation'
-        
+        task_id = str(uuid.uuid4())
+
         # Mock context memory to return empty state
         supervisor_with_resources.context_memory.get.return_value = {}
-        
+
         allocation = await supervisor_with_resources.allocate_resources(
-            agent_type=agent_type,
-            task_complexity='high'
+            task_id=task_id,
+            priority=3  # High priority
         )
-        
-        assert 'compute_budget' in allocation
-        assert 'memory_mb' in allocation
-        assert 'timeout_seconds' in allocation
-        assert allocation['compute_budget'] <= supervisor_with_resources.resource_config['compute_budget']
-        assert allocation['memory_mb'] <= supervisor_with_resources.resource_config['memory_budget_mb']
+
+        assert allocation.compute_budget <= supervisor_with_resources.resource_config['compute_budget']
+        assert allocation.memory_mb <= supervisor_with_resources.resource_config['memory_budget_mb']
+        assert allocation.task_id == task_id
     
     @pytest.mark.asyncio
     async def test_reclaim_resources_on_completion(self, supervisor_with_resources):
@@ -307,28 +305,30 @@ class TestResourceAllocation:
     async def test_resource_allocation_scales_with_load(self, supervisor_with_resources):
         """Test resource allocation adjusts based on system load."""
         # Set high resource consumption to trigger load reduction
+        task_id = str(uuid.uuid4())
         supervisor_with_resources.resource_consumed = 450.0  # 90% of 500 budget
         supervisor_with_resources.context_memory.get.return_value = {}
-        
+
         allocation = await supervisor_with_resources.allocate_resources(
-            agent_type='generation',
-            task_complexity='normal'
+            task_id=task_id,
+            priority=2  # Normal priority
         )
-        
-        # Should allocate minimal resources under high load
-        assert allocation['compute_budget'] < 20.0  # Lower than normal
+
+        # Should allocate reduced resources under high load (load_factor=0.5)
+        assert allocation.compute_budget < 20.0  # Lower than normal (base 25.0 * 0.5 = 12.5)
     
     @pytest.mark.asyncio
     async def test_prevent_resource_overallocation(self, supervisor_with_resources):
         """Test prevents allocation beyond available resources."""
         # Consume most resources
+        task_id = str(uuid.uuid4())
         supervisor_with_resources.resource_consumed = 495.0  # Near 500 limit, leaves < 10
         supervisor_with_resources.context_memory.get.return_value = {}
-        
+
         with pytest.raises(RuntimeError, match="Insufficient resources"):
             await supervisor_with_resources.allocate_resources(
-                agent_type='generation',
-                task_complexity='high'
+                task_id=task_id,
+                priority=3  # High priority
             )
 
 

@@ -152,22 +152,22 @@ class TestResourceManagement:
             resource_config=resource_config
         )
         
-        # Test allocation for different agents
+        # Test allocation for different priority levels
         allocations = {}
-        for agent_type in ['generation', 'reflection', 'ranking']:
+        for priority in [1, 2, 3]:  # Low, medium, high
+            task_id = str(uuid.uuid4())
             allocation = await supervisor.allocate_resources(
-                agent_type=agent_type,
-                task_complexity='normal'
+                task_id=task_id,
+                priority=priority
             )
-            allocations[agent_type] = allocation
-            
-            assert 'compute_budget' in allocation
-            assert 'memory_mb' in allocation
-            assert 'timeout_seconds' in allocation
-            assert allocation['compute_budget'] <= resource_config['compute_budget']
-        
-        # Verify different agents get different allocations
-        assert allocations['generation']['compute_budget'] > allocations['ranking']['compute_budget']
+            allocations[priority] = allocation
+
+            assert allocation.compute_budget <= resource_config['compute_budget']
+            assert allocation.memory_mb <= resource_config['memory_budget_mb']
+            assert allocation.task_id == task_id
+
+        # Verify higher priority tasks get more resources
+        assert allocations[3].compute_budget > allocations[1].compute_budget  # High > Low
     
     @pytest.mark.asyncio
     async def test_resource_pressure_handling(self, test_environment):
@@ -188,23 +188,25 @@ class TestResourceManagement:
         
         # Consume most resources
         supervisor.resource_consumed = 85.0
-        
+        task_id = str(uuid.uuid4())
+
         # Allocation should succeed but be reduced
         allocation = await supervisor.allocate_resources(
-            agent_type='generation',
-            task_complexity='normal'
+            task_id=task_id,
+            priority=2  # Normal priority
         )
-        
-        assert allocation['compute_budget'] < 20.0  # Reduced due to load
-        
+
+        assert allocation.compute_budget < 20.0  # Reduced due to load
+
         # Consume almost all resources
         supervisor.resource_consumed = 95.0
-        
+        task_id2 = str(uuid.uuid4())
+
         # Should fail to allocate
         with pytest.raises(RuntimeError, match="Insufficient resources"):
             await supervisor.allocate_resources(
-                agent_type='meta_review',
-                task_complexity='high'
+                task_id=task_id2,
+                priority=3  # High priority
             )
 
 
