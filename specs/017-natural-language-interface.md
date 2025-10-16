@@ -1,16 +1,26 @@
 # Natural Language Interface Specification
 
-**Type**: Interface  
+**Type**: Conceptual Interface
 **Interactions**: Scientist (User), Supervisor Agent, Context Memory
 
+**Technical Implementations**:
+- See: 017a-cli-interface.md - Command-line interface (CLI) for expert developers
+- See: 017b-mcp-server.md - Model Context Protocol (MCP) server for AI assistants
+- See: 017c-integration-architecture.md - Shared architecture between interfaces
+
 ## Prerequisites
-- Read: System Overview Specification
-- Read: Core Principles Specification
+- Read: 001-system-overview.md - System overview
+- Read: 002-core-principles.md - Core principles
 - Understand: Expert-in-the-loop design concepts
 
 ## Purpose
 
-The Natural Language Interface enables scientists to interact with the AI Co-Scientist system using natural language, providing research goals, feedback, and guidance throughout the scientific discovery process.
+This specification defines the **conceptual layer** of how scientists interact with the AI Co-Scientist system using natural language. It describes the interaction patterns, communication modes, and behavioral contracts that apply to all interface implementations.
+
+For technical implementation details, see:
+- **Spec 017a**: CLI interface using Typer framework
+- **Spec 017b**: MCP server using FastMCP framework
+- **Spec 017c**: Integration architecture and shared business logic
 
 ## Core Behaviors
 
@@ -359,3 +369,69 @@ hypotheses."
 - Maintains consistent interaction patterns
 
 This specification defines how scientists interact naturally with the AI Co-Scientist system, enabling productive collaboration while maintaining scientific rigor and system efficiency.
+
+## Technical Implementations
+
+This conceptual specification is implemented through two technical interfaces:
+
+### CLI Interface (spec 017a)
+**Purpose**: Expert developers, automation, debugging
+**Audience**: Scientists familiar with command-line tools
+**Key Features**:
+- Typer-based commands (research, hypotheses, review, results)
+- JSON/YAML output for AI assistant consumption
+- Interactive and non-interactive modes
+- Shell completion and scripting support
+- Local authentication + OAuth 2.1
+
+**Use Cases**:
+- Shell scripts and automation
+- CI/CD pipelines
+- Debugging and transparency
+- Integration with development workflows
+
+### MCP Server (spec 017b)
+**Purpose**: AI assistants (Claude Desktop, Cursor, etc.)
+**Audience**: AI-mediated research workflows
+**Key Features**:
+- FastMCP tool definitions (start_research, generate_hypotheses, etc.)
+- Resource exposure (research://, hypothesis://)
+- Prompt templates for guided workflows
+- OAuth 2.1 with PKCE authentication
+- Fine-grained scoping
+
+**Use Cases**:
+- Claude Desktop integration
+- Cursor IDE integration
+- AI-assisted research exploration
+- Guided hypothesis generation
+
+### Integration Architecture (spec 017c)
+**Purpose**: Shared business logic between interfaces
+**Key Components**:
+- ResearchManager, HypothesisManager, ReviewManager (shared)
+- Interface adapters (CLI commands, MCP tools)
+- Consistent behavior across interfaces
+- Unified testing strategy
+
+**Benefits**:
+- CLI and MCP produce identical results
+- Single source of truth for business rules
+- Reduced code duplication
+- Simplified maintenance
+
+## Implementation Notes
+
+The natural language interaction patterns defined in this specification apply to both CLI and MCP:
+
+- **Research Goal Specification**: Both accept natural language goals
+- **Interactive Collaboration**: Both support hypothesis review and feedback
+- **Communication Modes**: Both provide conversational refinement
+- **Input Processing**: Both parse natural language without rigid syntax
+- **Feedback Integration**: Both influence ongoing research
+
+The difference is in **presentation and access pattern**:
+- **CLI**: Commands, flags, exit codes, terminal output
+- **MCP**: Tools, resources, prompts, JSON-RPC responses
+
+Both implementations maintain alignment with the system's core principles (spec 002) including expert-in-the-loop collaboration, safety framework enforcement, and transparency requirements.

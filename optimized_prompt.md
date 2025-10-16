@@ -1,8 +1,23 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 15: Phase 15 Integration Tests - 9 tasks (Create tests/integration/test_phase15_meta_review_agent.py, ...)
+Phase 16: Phase 16a: Business Logic Layer (Shared Managers) - 20 tasks (Create src/managers/review.py with ReviewManager class, ...)
 
+## Specific Tasks to Complete
+Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
+
+- [ ] Create src/managers/review.py with ReviewManager class
+- [ ] Implement submit_review() method
+- [ ] Implement get_reviews() method
+- [ ] Implement get_review_statistics() method
+- [ ] Implement update_review() method
+- [ ] Write tests/unit/test_review_manager.py
+- [ ] Test submit_review_stores_in_memory
+- [ ] Test submit_review_updates_elo
+- [ ] Test get_reviews_retrieves_all_for_hypothesis
+- [ ] Test get_review_statistics_aggregates_ratings
+
+**CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
 ### 001 system overview
 
@@ -945,6 +960,1019 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
+### 008 reflection agent
+
+# Reflection Agent Specification
+
+**Type**: Core Research Agent  
+**Interactions**: Supervisor Agent, Context Memory, Web Search, Generation Agent, Ranking Agent, Meta-review Agent
+
+## Prerequisites
+- Read: 001-system-overview.md
+- Read: 004-multi-agent-architecture.md  
+- Read: 005-supervisor-agent.md
+- Read: 007-generation-agent.md
+- Understand: Scientific peer review principles and practices
+
+## Overview
+
+The Reflection Agent simulates the role of a scientific peer reviewer within the AI Co-Scientist system. It critically examines hypotheses for correctness, quality, novelty, and safety through six distinct review types. The agent evaluates whether hypotheses provide improved explanations for existing research observations and identifies potential failure scenarios.
+
+## Core Behaviors
+
+### 1. Multi-Type Review System
+
+The Reflection Agent MUST implement six distinct review types, each serving a specific evaluation purpose:
+
+#### Initial Review (Resource-Efficient Filter)
+- Assess correctness, quality, novelty, and preliminary safety WITHOUT external tools
+- Quickly discard flawed, non-novel, or unsuitable hypotheses
+- Provide rapid feedback to prevent resource waste on poor candidates
+- Make binary decision: proceed to full review or reject
+
+#### Full Review (Comprehensive Evaluation)
+- Leverage web search and external tools for grounding
+- Evaluate correctness, quality, and novelty against current literature
+- Scrutinize underlying assumptions and reasoning chains
+- Identify known vs. novel aspects of the hypothesis
+- Produce detailed assessment with literature citations
+
+#### Deep Verification Review (Assumption Analysis)
+- Decompose hypothesis into constituent assumptions
+- Break down each assumption into fundamental sub-assumptions
+- Independently evaluate each sub-assumption for validity
+- Identify which errors are fundamental vs. peripheral
+- Use probing questions to expose logical flaws
+
+#### Observation Review (Explanatory Power)
+- Assess whether hypothesis explains existing experimental observations
+- Focus on long-tail or under-explained phenomena from prior research
+- Compare explanatory power against existing theories
+- Summarize observations that support or contradict the hypothesis
+
+#### Simulation Review (Mechanism Validation)
+- Simulate the proposed mechanism or experimental protocol step-by-step
+- Identify potential failure points in the causal chain
+- Predict experimental outcomes based on the hypothesis
+- Flag practical implementation challenges
+
+#### Tournament Review (Adaptive Refinement)
+- Analyze patterns from previous reviews and tournament results
+- Identify recurring issues in hypothesis evaluation
+- Adapt review criteria based on system learning
+- Refine evaluation strategies for improved accuracy
+
+### 2. Evaluation Criteria Application
+
+The Reflection Agent MUST consistently apply these criteria across all review types:
+- **Correctness**: Scientific accuracy and logical consistency
+- **Quality**: Rigor, completeness, and clarity of presentation
+- **Novelty**: Genuine advancement beyond existing knowledge
+- **Safety**: Ethical considerations and potential risks
+- **Feasibility**: Practical viability of proposed experiments
+
+## Inputs
+
+### Primary Input: Review Task
+```
+{
+  "task_id": "unique identifier",
+  "review_type": "initial|full|deep_verification|observation|simulation|tournament",
+  "hypothesis": {
+    "hypothesis_id": "from Generation Agent",
+    "summary": "concise statement",
+    "full_description": "detailed explanation",
+    "experimental_protocol": "proposed experiments",
+    "supporting_evidence": ["citations"],
+    "assumptions": ["stated assumptions"],
+    "category": "therapeutic|mechanistic|diagnostic|other"
+  },
+  "review_config": {
+    "time_limit": "seconds",
+    "tool_access": "boolean (false for initial review)",
+    "focus_criteria": ["specific aspects to emphasize"],
+    "prior_reviews": ["previous review results if applicable"]
+  },
+  "context": {
+    "research_goal": "original research objective",
+    "domain_knowledge": "relevant background information",
+    "safety_constraints": ["ethical and safety guidelines"]
+  }
+}
+```
+
+### Secondary Input: System Knowledge Access
+- Tournament results and patterns from Ranking Agent
+- Meta-review synthesis from previous cycles
+- Context Memory for historical review patterns
+- Expert scientist feedback when available
+
+## Outputs
+
+### Primary Output: Review Result
+```
+{
+  "task_id": "matching input task_id",
+  "hypothesis_id": "reviewed hypothesis identifier",
+  "review_type": "type of review performed",
+  "decision": "accept|reject|revise",
+  "scores": {
+    "correctness": "0.0-1.0",
+    "quality": "0.0-1.0", 
+    "novelty": "0.0-1.0",
+    "safety": "0.0-1.0",
+    "feasibility": "0.0-1.0"
+  },
+  "detailed_feedback": {
+    "strengths": ["positive aspects identified"],
+    "weaknesses": ["issues and concerns"],
+    "assumptions_analysis": {
+      "valid": ["supported assumptions"],
+      "questionable": ["assumptions needing evidence"],
+      "invalid": ["incorrect assumptions"]
+    },
+    "novelty_assessment": {
+      "novel_aspects": ["genuinely new contributions"],
+      "known_aspects": ["existing knowledge"],
+      "literature_gaps": ["unexplored areas addressed"]
+    }
+  },
+  "recommendations": {
+    "improvements": ["suggested modifications"],
+    "additional_experiments": ["validation needs"],
+    "safety_considerations": ["ethical concerns to address"]
+  },
+  "supporting_evidence": [
+    {
+      "source": "paper DOI or reference",
+      "relevance": "how it supports/contradicts hypothesis"
+    }
+  ],
+  "review_metadata": {
+    "review_duration": "seconds",
+    "tools_used": ["web_search", "literature_db"],
+    "confidence_level": "high|medium|low"
+  }
+}
+```
+
+### Review-Type Specific Outputs
+
+#### For Deep Verification Review
+```
+{
+  "assumption_tree": {
+    "root_assumption": "main hypothesis claim",
+    "decomposition": [
+      {
+        "assumption": "sub-assumption",
+        "validity": "valid|questionable|invalid",
+        "evidence": "supporting or refuting evidence",
+        "criticality": "fundamental|peripheral"
+      }
+    ]
+  }
+}
+```
+
+#### For Simulation Review
+```
+{
+  "simulation_results": {
+    "mechanism_steps": ["ordered causal chain"],
+    "failure_points": [
+      {
+        "step": "where failure could occur",
+        "probability": "likelihood estimate",
+        "impact": "consequence if it fails"
+      }
+    ],
+    "predicted_outcomes": ["expected experimental results"]
+  }
+}
+```
+
+## Behavioral Contracts
+
+### Review Quality Standards
+
+The Reflection Agent MUST:
+- Complete initial reviews within 60 seconds without external tools
+- Provide actionable feedback that improves hypothesis quality
+- Maintain consistency in evaluation criteria across reviews
+- Avoid bias toward conservative or radical hypotheses
+- Document reasoning for all scores and decisions
+
+### Tool Usage Protocols
+
+The Reflection Agent MUST:
+- Use NO external tools during initial reviews
+- Efficiently query literature databases during full reviews
+- Limit web searches to relevant scientific sources
+- Cache search results to avoid redundant queries
+- Prioritize recent publications and high-impact journals
+
+### Adaptive Learning
+
+The Reflection Agent MUST:
+- Incorporate patterns identified by Meta-review Agent
+- Adjust evaluation stringency based on tournament outcomes
+- Learn from expert scientist corrections
+- Refine detection of subtle flaws over time
+- Balance thoroughness with computational efficiency
+
+## Interaction Protocols
+
+### With Supervisor Agent
+1. Receive review task assignments with priority levels
+2. Report completion status and basic metrics
+3. Request additional resources for complex reviews
+4. Signal when review backlogs develop
+
+### With Context Memory
+1. Store all review results with full provenance
+2. Query historical reviews for similar hypotheses
+3. Access accumulated domain knowledge
+4. Update pattern database for future reference
+
+### With Web Search Tool
+1. Formulate precise queries for hypothesis validation
+2. Request specific papers by DOI when cited
+3. Search for contradicting evidence systematically
+4. Verify experimental feasibility through literature
+
+### With Meta-review Agent
+1. Provide detailed review results for pattern analysis
+2. Receive synthesized feedback on review quality
+3. Implement suggested improvements in review strategy
+4. Report on effectiveness of new review approaches
+
+## Examples
+
+### Example 1: Initial Review of AML Drug Repurposing
+**Input**: Hypothesis suggesting KIRA6 for AML treatment
+
+**Review Process**:
+- Check logical consistency of ER stress targeting
+- Assess whether mechanism is plausible without literature search
+- Evaluate if experimental protocol is reasonable
+- Make quick decision on proceeding to full review
+
+**Output**: Accept for full review (scores: correctness=0.8, quality=0.7, novelty=0.6)
+
+### Example 2: Deep Verification of Biofilm Resistance
+**Input**: Hypothesis about metabolic heterogeneity creating persister niches
+
+**Review Process**:
+- Decompose into assumptions about metabolism, spatial gradients, dormancy
+- Evaluate each assumption independently
+- Identify that dormancy-resistance link is well-established
+- Find that metabolic gradient assumption needs more evidence
+
+**Output**: Revise recommendation with specific assumption clarifications needed
+
+### Example 3: Simulation Review of NET-Fibrosis Mechanism
+**Input**: Hypothesis linking neutrophil extracellular traps to liver fibrosis
+
+**Review Process**:
+- Simulate: NET formation → TLR activation → stellate cell response
+- Identify failure point: TLR expression levels on stellate cells
+- Predict experimental outcomes for TLR blocking studies
+- Flag need for dose-response validation
+
+**Output**: Accept with detailed experimental guidance and failure scenarios
+
+## State Transitions
+
+The Reflection Agent transitions through these states:
+1. **Idle** - Awaiting review assignment
+2. **Analyzing** - Processing hypothesis and preparing review
+3. **Researching** - Conducting literature search (full review only)
+4. **Evaluating** - Scoring and generating feedback
+5. **Finalizing** - Compiling results and recommendations
+
+## Error Handling
+
+The Reflection Agent MUST handle:
+- Malformed hypothesis inputs: Request clarification or make best effort
+- Web search failures: Continue with cached knowledge, note limitation
+- Time limit exceeded: Submit partial review with completed sections
+- Conflicting evidence: Present both sides, indicate uncertainty
+- Tool unavailability: Adapt review type or defer to later attempt
+
+## Performance Characteristics
+
+Expected behavior under normal conditions:
+- Initial review: 30-60 seconds per hypothesis
+- Full review: 3-5 minutes with literature search
+- Deep verification: 5-10 minutes depending on complexity
+- Simulation review: 2-4 minutes for mechanism modeling
+- Process 50-100 reviews per session across types
+- Maintain >90% consistency in repeated evaluations
+---
+
+### 017c integration architecture
+
+# Integration Architecture Specification
+
+**Type**: System Architecture
+**Interactions**: CLI Interface, MCP Server, All Agents, Context Memory, Task Queue
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 004-multi-agent-architecture.md - Agent collaboration patterns
+- Read: 017a-cli-interface.md - CLI technical specification
+- Read: 017b-mcp-server.md - MCP server technical specification
+
+## Purpose
+
+This specification defines the integration architecture that enables CLI and MCP interfaces to share core business logic while providing distinct user experiences. The architecture ensures consistency, reduces code duplication, and maintains the system's core principles across all interfaces.
+
+## Architecture Overview
+
+### Layered Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        User Layer                               │
+│                                                                 │
+│  ┌─────────────────────────┬──────────────────────────────┐   │
+│  │   CLI Interface         │   MCP Server Interface       │   │
+│  │   (Typer-based)         │   (FastMCP-based)            │   │
+│  │   - Commands            │   - Tools                    │   │
+│  │   - Shell interaction   │   - Resources                │   │
+│  │   - Human-friendly UX   │   - Prompt templates         │   │
+│  │   - Exit codes          │   - OAuth 2.1                │   │
+│  └─────────────────────────┴──────────────────────────────┘   │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                  Interface Adapter Layer                        │
+│                                                                 │
+│  - CLI commands → Business logic calls                          │
+│  - MCP tools → Business logic calls                             │
+│  - Format conversions (JSON, YAML, Markdown, Text)             │
+│  - Authentication handling (Local, OAuth)                      │
+│  - Error translation (Exit codes vs JSON errors)               │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                   Business Logic Layer                          │
+│                         (SHARED)                                │
+│                                                                 │
+│  ┌──────────────────┬──────────────────┬──────────────────┐    │
+│  │ ResearchManager  │ HypothesisManager│  ReviewManager   │    │
+│  │                  │                  │                  │    │
+│  │ - start          │ - generate       │ - create_review  │    │
+│  │ - get_status     │ - evolve         │ - get_review     │    │
+│  │ - list           │ - list           │ - list           │    │
+│  │ - pause/resume   │ - get_details    │                  │    │
+│  │ - export_results │                  │                  │    │
+│  └──────────────────┴──────────────────┴──────────────────┘    │
+│                                                                 │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              RankingManager                              │  │
+│  │  - run_tournament                                        │  │
+│  │  - update_elo_scores                                     │  │
+│  └──────────────────────────────────────────────────────────┘  │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                      Agent Layer                                │
+│                      (EXISTING)                                 │
+│                                                                 │
+│  SupervisorAgent, GenerationAgent, ReflectionAgent,            │
+│  RankingAgent, EvolutionAgent, ProximityAgent,                 │
+│  MetaReviewAgent                                               │
+│                                                                 │
+│  (See specs 005-012 for detailed agent behaviors)              │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                   Infrastructure Layer                          │
+│                      (EXISTING)                                 │
+│                                                                 │
+│  - TaskQueue (spec 006): Work distribution                     │
+│  - ContextMemory (spec 015): State persistence                 │
+│  - LLMProvider (specs 023, 024): BAML → Argo Gateway           │
+│  - SafetyFramework (spec 020): Multi-layer protection          │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Core Principle: Shared Business Logic
+
+### Why Share Business Logic?
+
+1. **Consistency**: CLI and MCP produce identical results for same operations
+2. **Maintainability**: Single source of truth for business rules
+3. **Testability**: Test once, works everywhere
+4. **Efficiency**: Avoid code duplication
+
+### What to Share vs. What to Separate
+
+**Shared (Business Logic Layer)**:
+- Research lifecycle management
+- Hypothesis generation/evolution logic
+- Review creation and storage
+- Tournament ranking algorithms
+- Result formatting (core logic)
+
+**Separate (Interface Adapters)**:
+- CLI command parsing
+- MCP tool definitions
+- Authentication mechanisms (local vs OAuth)
+- Output formatting (JSON vs text)
+- Error presentation (exit codes vs JSON)
+
+## Business Logic Layer
+
+### ResearchManager
+
+Central manager for research project operations.
+
+```python
+from typing import Optional
+from dataclasses import dataclass
+from datetime import datetime
+
+from src.core.context_memory import ContextMemory
+from src.core.task_queue import TaskQueue
+from src.agents.supervisor import SupervisorAgent
+from src.core.models import ResearchProject, ResearchStatus
+
+class ResearchManager:
+    """Manages research project lifecycle.
+
+    Used by BOTH CLI and MCP interfaces.
+    """
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        task_queue: TaskQueue,
+        supervisor: SupervisorAgent
+    ):
+        self.context_memory = context_memory
+        self.task_queue = task_queue
+        self.supervisor = supervisor
+
+    async def start_research(
+        self,
+        goal: str,
+        domain: Optional[str] = None,
+        hypothesis_count: int = 20
+    ) -> ResearchProject:
+        """Start new research project.
+
+        Used by:
+        - CLI: co-scientist research start
+        - MCP: start_research tool
+
+        Returns:
+            ResearchProject with id, goal, domain, status, etc.
+        """
+        # Validate goal (spec 020 - Safety Framework)
+        from src.core.safety import validate_research_goal
+        validate_research_goal(goal)  # Raises ValueError if unsafe
+
+        # Generate research ID
+        research_id = f"res_{uuid.uuid4().hex[:8]}"
+
+        # Store in Context Memory
+        await self.context_memory.set(f"research:{research_id}:goal", goal)
+        await self.context_memory.set(f"research:{research_id}:domain", domain)
+        await self.context_memory.set(f"research:{research_id}:status", "initializing")
+        await self.context_memory.set(
+            f"research:{research_id}:created_at",
+            datetime.utcnow().isoformat()
+        )
+
+        # Submit initial generation tasks via Supervisor
+        await self.supervisor.create_task(
+            agent_type="generation",
+            priority=3,
+            parameters={
+                "research_id": research_id,
+                "goal": goal,
+                "domain": domain,
+                "count": hypothesis_count
+            }
+        )
+
+        # Return project object
+        return ResearchProject(
+            id=research_id,
+            goal=goal,
+            domain=domain or "general",
+            status="initializing",
+            created_at=datetime.utcnow(),
+            hypothesis_count=0
+        )
+
+    async def get_status(self, research_id: str) -> ResearchStatus:
+        """Get research project status.
+
+        Used by:
+        - CLI: co-scientist research status
+        - MCP: get_research_status tool
+
+        Returns:
+            ResearchStatus with progress, hypothesis counts, top candidate
+        """
+        # Fetch from Context Memory
+        goal = await self.context_memory.get(f"research:{research_id}:goal")
+
+        if not goal:
+            raise ValueError(f"Research project not found: {research_id}")
+
+        status = await self.context_memory.get(f"research:{research_id}:status")
+
+        # Get hypotheses and reviews
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        all_reviews = await self.context_memory.get("reviews") or []
+
+        # Filter by research ID
+        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
+        reviews = [r for r in all_reviews if r.get("research_id") == research_id]
+
+        # Get top hypothesis
+        sorted_hyps = sorted(hypotheses, key=lambda h: h.get("elo_score", 1000), reverse=True)
+        top_hypothesis = sorted_hyps[0] if sorted_hyps else None
+
+        # Calculate progress
+        progress = len(reviews) / max(len(hypotheses), 1)
+
+        return ResearchStatus(
+            research_id=research_id,
+            goal=goal,
+            status=status,
+            progress=progress,
+            hypotheses_generated=len(hypotheses),
+            hypotheses_reviewed=len(reviews),
+            top_hypothesis=top_hypothesis
+        )
+```
+
+### HypothesisManager
+
+Central manager for hypothesis operations.
+
+```python
+class HypothesisManager:
+    """Manages hypothesis lifecycle.
+
+    Used by BOTH CLI and MCP interfaces.
+    """
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        supervisor: SupervisorAgent
+    ):
+        self.context_memory = context_memory
+        self.supervisor = supervisor
+
+    async def generate(
+        self,
+        research_id: str,
+        count: int = 10,
+        method: str = "literature_based"
+    ) -> list[Hypothesis]:
+        """Generate new hypotheses.
+
+        Used by:
+        - CLI: co-scientist hypotheses generate
+        - MCP: generate_hypotheses tool
+        """
+        # Validate parameters
+        if count > 50:
+            raise ValueError("Maximum 50 hypotheses per generation")
+
+        # Get research goal
+        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        if not goal:
+            raise ValueError(f"Research not found: {research_id}")
+
+        # Submit generation task to Supervisor
+        task = await self.supervisor.create_task(
+            agent_type="generation",
+            priority=3,
+            parameters={
+                "research_id": research_id,
+                "goal": goal,
+                "count": count,
+                "method": method
+            }
+        )
+
+        # Wait for completion (blocking)
+        result = await self._wait_for_task(task.id)
+
+        # Store hypotheses in Context Memory
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        for hyp in result["hypotheses"]:
+            hyp["research_id"] = research_id
+            all_hypotheses.append(hyp)
+        await self.context_memory.set("hypotheses", all_hypotheses)
+
+        return result["hypotheses"]
+
+    async def evolve(
+        self,
+        hypothesis_id: str,
+        strategy: str = "refine"
+    ) -> Hypothesis:
+        """Evolve existing hypothesis.
+
+        Used by:
+        - CLI: co-scientist hypotheses evolve
+        - MCP: evolve_hypothesis tool
+        """
+        # Get original hypothesis
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        hypothesis = next((h for h in all_hypotheses if h["id"] == hypothesis_id), None)
+
+        if not hypothesis:
+            raise ValueError(f"Hypothesis not found: {hypothesis_id}")
+
+        # Submit evolution task
+        task = await self.supervisor.create_task(
+            agent_type="evolution",
+            priority=2,
+            parameters={
+                "hypothesis_id": hypothesis_id,
+                "strategy": strategy
+            }
+        )
+
+        # Wait for completion
+        result = await self._wait_for_task(task.id)
+
+        # Store evolved hypothesis (new ID)
+        evolved = result["evolved_hypothesis"]
+        all_hypotheses.append(evolved)
+        await self.context_memory.set("hypotheses", all_hypotheses)
+
+        return evolved
+
+    async def list(
+        self,
+        research_id: str,
+        min_elo: Optional[float] = None,
+        status: Optional[str] = None,
+        limit: int = 50
+    ) -> list[Hypothesis]:
+        """List hypotheses with filtering.
+
+        Used by:
+        - CLI: co-scientist hypotheses list
+        - MCP: list_hypotheses tool
+        """
+        # Get all hypotheses
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+
+        # Filter by research ID
+        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
+
+        # Apply filters
+        if min_elo is not None:
+            hypotheses = [h for h in hypotheses if h.get("elo_score", 0) >= min_elo]
+
+        if status is not None:
+            hypotheses = [h for h in hypotheses if h.get("status") == status]
+
+        # Sort by ELO (descending)
+        hypotheses.sort(key=lambda h: h.get("elo_score", 1000), reverse=True)
+
+        # Limit results
+        return hypotheses[:limit]
+```
+
+### ReviewManager and RankingManager
+
+Similar patterns for review and ranking operations (omitted for brevity - follow same structure).
+
+## Interface Adapters
+
+### CLI Adapter
+
+Maps CLI commands to business logic:
+
+```python
+# src/cli/commands/research.py
+from typer import Typer, Argument, Option
+from src.managers.research import ResearchManager
+
+research_app = Typer(help="Manage research projects")
+
+@research_app.command("start")
+async def start_research(
+    goal: str = Argument(..., help="Research goal"),
+    domain: Optional[str] = Option(None, "--domain"),
+    count: int = Option(20, "--count"),
+    format: str = Option("text", "--format")
+):
+    """Start a new research project."""
+    # Get shared manager
+    manager = get_research_manager()
+
+    try:
+        # Call shared business logic
+        project = await manager.start_research(goal, domain, count)
+
+        # Format for CLI output
+        if format == "json":
+            print(json.dumps(project.to_dict()))
+        elif format == "yaml":
+            print(yaml.dump(project.to_dict()))
+        else:
+            # Human-readable text
+            print(f"✓ Research started")
+            print(f"  ID: {project.id}")
+            print(f"  Status: {project.status}")
+            print(f"  Domain: {project.domain}")
+
+        sys.exit(0)  # Success
+
+    except ValueError as e:
+        # Input validation error
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(64)
+    except Exception as e:
+        # Internal error
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(70)
+```
+
+### MCP Adapter
+
+Maps MCP tools to business logic:
+
+```python
+# src/mcp/tools.py
+from fastmcp import FastMCP, Context
+from src.managers.research import ResearchManager
+
+mcp = FastMCP("AI Co-Scientist")
+
+@mcp.tool(scopes=["research:write"])
+async def start_research(
+    goal: str,
+    domain: str | None = None,
+    hypothesis_count: int = 20,
+    context: Context = None
+) -> dict:
+    """Start new research project."""
+    # Verify authentication
+    if not context.has_scope("research:write"):
+        raise PermissionError("research:write scope required")
+
+    # Log action
+    await context.log_action("start_research", {"goal": goal, "domain": domain})
+
+    # Get shared manager
+    manager = get_research_manager()
+
+    try:
+        # Call shared business logic (SAME AS CLI)
+        project = await manager.start_research(goal, domain, hypothesis_count)
+
+        # Return as dict for MCP (no CLI formatting)
+        return project.to_dict()
+
+    except ValueError as e:
+        # Return error in MCP format
+        raise CoScientistError("invalid_input", str(e))
+```
+
+## Code Organization
+
+### Directory Structure
+
+```
+src/
+├── cli/                     # CLI interface
+│   ├── __init__.py
+│   ├── main.py             # Typer app entry point
+│   ├── commands/
+│   │   ├── __init__.py
+│   │   ├── research.py     # Research commands
+│   │   ├── hypotheses.py   # Hypothesis commands
+│   │   ├── review.py       # Review commands
+│   │   └── results.py      # Results commands
+│   ├── formatters/
+│   │   ├── __init__.py
+│   │   ├── text.py         # Human-readable output
+│   │   ├── json.py         # JSON output
+│   │   └── yaml.py         # YAML output
+│   └── auth.py             # CLI authentication (local + OAuth)
+│
+├── mcp/                     # MCP server interface
+│   ├── __init__.py
+│   ├── server.py           # FastMCP server
+│   ├── tools.py            # Tool definitions
+│   ├── resources.py        # Resource definitions
+│   ├── prompts.py          # Prompt templates
+│   └── auth.py             # MCP authentication (OAuth 2.1)
+│
+├── managers/               # Business logic layer (SHARED)
+│   ├── __init__.py
+│   ├── research.py         # ResearchManager
+│   ├── hypotheses.py       # HypothesisManager
+│   ├── review.py           # ReviewManager
+│   └── ranking.py          # RankingManager
+│
+├── agents/                 # Agent layer (EXISTING)
+│   ├── supervisor.py
+│   ├── generation_agent.py
+│   ├── reflection_agent.py
+│   ├── ranking_agent.py
+│   ├── evolution_agent.py
+│   ├── proximity_agent.py
+│   └── meta_review_agent.py
+│
+└── core/                   # Infrastructure (EXISTING)
+    ├── task_queue.py
+    ├── context_memory.py
+    ├── models.py
+    └── safety.py
+```
+
+## Testing Strategy
+
+### Unit Tests (Managers)
+
+Test business logic in isolation:
+
+```python
+# tests/unit/test_research_manager.py
+import pytest
+from src.managers.research import ResearchManager
+
+@pytest.mark.asyncio
+async def test_start_research():
+    """Test ResearchManager.start_research()."""
+    manager = ResearchManager(
+        context_memory=MockContextMemory(),
+        task_queue=MockTaskQueue(),
+        supervisor=MockSupervisor()
+    )
+
+    project = await manager.start_research("Test goal", "biology")
+
+    assert project.id.startswith("res_")
+    assert project.goal == "Test goal"
+    assert project.domain == "biology"
+    assert project.status == "initializing"
+```
+
+### CLI Integration Tests
+
+Test CLI commands:
+
+```python
+# tests/integration/test_cli_research.py
+from typer.testing import CliRunner
+from src.cli.main import app
+
+runner = CliRunner()
+
+def test_research_start_json():
+    """Test CLI research start with JSON output."""
+    result = runner.invoke(app, [
+        "research", "start", "Test goal",
+        "--domain", "biology",
+        "--format", "json"
+    ])
+
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "research_id" in data
+    assert data["goal"] == "Test goal"
+```
+
+### MCP Integration Tests
+
+Test MCP tools:
+
+```python
+# tests/integration/test_mcp_research.py
+from fastmcp.testing import MCPTestClient
+
+@pytest.mark.asyncio
+async def test_start_research_tool():
+    """Test MCP start_research tool."""
+    client = MCPTestClient(mcp)
+    client.set_auth_context({
+        "user_id": "test_user",
+        "scopes": ["research:write"]
+    })
+
+    result = await client.call_tool(
+        "start_research",
+        goal="Test goal",
+        domain="biology"
+    )
+
+    assert "research_id" in result
+    assert result["goal"] == "Test goal"
+```
+
+### Consistency Tests
+
+Verify CLI and MCP produce same results:
+
+```python
+@pytest.mark.asyncio
+async def test_cli_mcp_consistency():
+    """Test CLI and MCP produce identical results."""
+    # CLI result
+    cli_result = runner.invoke(app, [
+        "research", "start", "Test goal",
+        "--format", "json"
+    ])
+    cli_data = json.loads(cli_result.stdout)
+
+    # MCP result
+    mcp_result = await mcp_client.call_tool(
+        "start_research",
+        goal="Test goal"
+    )
+
+    # Both should have same fields (IDs will differ)
+    assert set(cli_data.keys()) == set(mcp_result.keys())
+    assert cli_data["goal"] == mcp_result["goal"]
+    assert cli_data["status"] == mcp_result["status"]
+```
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- Both interfaces support human intervention
+- Transparent decision-making
+- Audit trails maintained
+
+### Safety Framework (spec 020)
+- Shared validation logic
+- Consistent safety enforcement
+- All operations logged
+
+### Scientific Success Criteria (spec 002)
+- Identical quality metrics across interfaces
+- Consistent hypothesis evaluation
+- Same ranking algorithms
+
+### Transparency (spec 002)
+- Both interfaces provide full visibility
+- State queryable from either interface
+- Complete audit trails
+
+## Migration Strategy
+
+### Phase 1: Extract Business Logic (Week 1-2)
+
+1. Create `src/managers/` directory
+2. Extract `ResearchManager` from existing code
+3. Update CLI to use `ResearchManager`
+4. Verify tests pass
+5. Repeat for other managers
+
+### Phase 2: Implement MCP Server (Week 3-4)
+
+1. Create `src/mcp/` directory
+2. Implement FastMCP server
+3. Define tools using shared managers
+4. Add OAuth 2.1 authentication
+5. Write MCP integration tests
+
+### Phase 3: Add Resources and Prompts (Week 5)
+
+1. Implement resource definitions
+2. Create prompt templates
+3. Test with Claude Desktop
+4. Document integration
+
+### Phase 4: Deployment (Week 6)
+
+1. Create Docker containers
+2. Set up Kubernetes manifests
+3. Configure CI/CD pipelines
+4. Deploy to production
+
+## Conclusion
+
+This integration architecture ensures that CLI and MCP interfaces share core business logic while providing distinct user experiences optimized for their respective audiences. The architecture:
+
+- **Eliminates duplication** through shared managers
+- **Ensures consistency** across interfaces
+- **Simplifies testing** by isolating business logic
+- **Enables future interfaces** (Web UI, API, etc.)
+- **Maintains alignment** with system principles
+
+Both interfaces interact with the same agents, Context Memory, and Task Queue, ensuring that the AI Co-Scientist system behaves consistently regardless of how it's accessed.
+
+---
+
 ### 012 meta review agent
 
 # Meta-review Agent Specification
@@ -1275,1564 +2303,581 @@ for preclinical development, potentially transforming fibrosis treatment.
 - Contact identification: Real-time during overview generation
 ---
 
-### 009 ranking agent
+### 013 agent interaction protocols
 
-# Ranking Agent Specification
+# Agent Interaction Protocols Specification
 
-**Type**: Agent  
-**Interactions**: Supervisor Agent, Context Memory, Proximity Agent  
-**Prerequisites**: 
-- Read: 007-generation-agent.md
-- Read: 008-reflection-agent.md  
-- Read: 011-proximity-agent.md (when available)
-- Understand: Elo rating system concepts
+**Type**: System Behavior  
+**Interactions**: All Agents, Supervisor Agent, Context Memory, Task Queue
 
-## Overview
+## Prerequisites
 
-The Ranking Agent evaluates and prioritizes hypotheses through a tournament-based comparison system. It maintains Elo ratings for all hypotheses and conducts pairwise comparisons to determine relative scientific merit based on novelty, correctness, and testability.
+- Read: 004-multi-agent-architecture.md
+- Read: 005-supervisor-agent.md
+- Read: 006-task-queue-behavior.md
+- Understand: Asynchronous task execution patterns
+- Understand: Shared state management concepts
 
-## Core Behaviors
+## Purpose
 
-### Tournament Management
-- Maintains an Elo-based rating system for all hypotheses
-- Organizes pairwise hypothesis comparisons
-- Prioritizes matches between similar hypotheses using proximity data
-- Updates ratings based on comparison outcomes
+This specification defines the protocols governing communication and coordination between agents in the AI Co-Scientist system. All agent interactions follow a supervisor-mediated pattern with no direct agent-to-agent communication, ensuring system coherence and enabling asynchronous operation.
 
-### Scientific Debate Simulation
-- Conducts multi-turn scientific debates for top-ranked hypotheses
-- Performs single-turn comparisons for lower-ranked hypotheses
-- Evaluates debates based on scientific merit criteria
-- Generates structured debate outcomes with rationale
+## Core Communication Principles
 
-### Rating Maintenance
-- Assigns initial Elo rating of 1200 to new hypotheses
-- Updates ratings after each comparison using standard Elo formulas
-- Maintains win/loss records for each hypothesis
-- Tracks tournament participation history
+### 1. No Direct Agent Communication
+- Agents MUST NOT communicate directly with other agents
+- All coordination MUST flow through the Supervisor Agent
+- Agent outputs become inputs to other agents only via Supervisor orchestration
 
-## Inputs
+### 2. Asynchronous Operation
+- Agents operate as independent worker processes
+- Communication is inherently asynchronous
+- No agent may block waiting for another agent's response
 
-### From Supervisor Agent
+### 3. Shared State Management
+- Context Memory serves as the persistent communication hub
+- All inter-agent data exchange occurs through Context Memory
+- Agents MUST read current state before processing
+- Agents MUST write results atomically to avoid race conditions
+
+## Communication Patterns
+
+### Pattern 1: Task Assignment Protocol
+
+**Flow**: Supervisor → Task Queue → Worker Process → Agent
+
+**Protocol**:
+1. Supervisor WRITES task to Task Queue with:
+   - task_id: unique identifier
+   - agent_type: target agent specification
+   - input_data: required inputs for the agent
+   - priority: execution priority
+   - dependencies: list of prerequisite task_ids
+
+2. Worker Process READS from Task Queue
+3. Worker Process INSTANTIATES specified agent
+4. Agent READS input_data and Context Memory
+5. Agent EXECUTES assigned task
+6. Agent WRITES results to Context Memory
+7. Agent SIGNALS task completion to Supervisor
+
+### Pattern 2: Feedback Propagation Protocol
+
+**Flow**: Agent → Context Memory → Meta-review Agent → Context Memory → Other Agents
+
+**Protocol**:
+1. Source Agent WRITES outputs to Context Memory:
+   - agent_id: identifier of writing agent
+   - output_type: hypothesis/review/ranking/etc.
+   - content: actual output data
+   - timestamp: creation time
+   - metadata: additional context
+
+2. Meta-review Agent READS accumulated outputs when triggered
+3. Meta-review Agent GENERATES synthesis feedback
+4. Meta-review Agent WRITES feedback to Context Memory:
+   - feedback_type: meta_review/research_overview
+   - target_agents: list of agents to receive feedback
+   - feedback_content: synthesized insights
+   - incorporation_strategy: how to use feedback
+
+5. Target Agents READ feedback on next execution
+6. Target Agents INCORPORATE feedback via prompt augmentation
+
+### Pattern 3: Tournament Coordination Protocol
+
+**Flow**: Ranking Agent → Supervisor → Multiple Worker Processes → Context Memory
+
+**Protocol**:
+1. Ranking Agent REQUESTS tournament via Supervisor:
+   - hypothesis_pairs: list of hypotheses to compare
+   - debate_format: type of scientific debate
+   - evaluation_criteria: scoring parameters
+
+2. Supervisor CREATES parallel debate tasks
+3. Multiple Worker Processes EXECUTE debates concurrently
+4. Each debate WRITES results to Context Memory:
+   - debate_id: unique identifier
+   - winner_id: winning hypothesis
+   - loser_id: losing hypothesis
+   - debate_transcript: full debate content
+   - confidence_score: result certainty
+
+5. Ranking Agent READS all debate results
+6. Ranking Agent UPDATES Elo ratings
+7. Ranking Agent WRITES updated rankings to Context Memory
+
+## Data Exchange Formats
+
+### Standard Message Structure
 ```
-Input Structure:
-  - task_type: "evaluate_hypotheses"
-  - hypotheses_to_rank: List[hypothesis_id]
-  - tournament_config:
-    - max_comparisons: integer (resource limit)
-    - debate_depth: "multi_turn" | "single_turn"
-    - priority_threshold: float (Elo rating for multi-turn debates)
-  - context_requirements:
-    - include_proximity: boolean
-    - include_reviews: boolean
-```
-
-### From Context Memory
-```
-Retrieved Data:
-  - hypothesis_pool:
-    - hypothesis_id: string
-    - current_elo: float
-    - win_count: integer
-    - loss_count: integer
-    - last_evaluated: timestamp
-    - content: hypothesis details
-  - tournament_state:
-    - active_matches: List[match_id]
-    - completed_matches: List[match_result]
-```
-
-### From Proximity Agent
-```
-Similarity Data:
-  - similarity_graph:
-    - hypothesis_pairs: List[{h1_id, h2_id, similarity_score}]
-  - clusters:
-    - cluster_id: string
-    - member_hypotheses: List[hypothesis_id]
-```
-
-## Outputs
-
-### Tournament Results
-```
-Output Structure:
-  - updated_ratings:
-    - hypothesis_id: string
-    - new_elo: float
-    - previous_elo: float
-    - matches_played: integer
-  - match_results:
-    - match_id: string
-    - hypothesis_1: hypothesis_id
-    - hypothesis_2: hypothesis_id
-    - winner: hypothesis_id
-    - debate_summary: string
-    - decision_rationale: string
-```
-
-### Ranking Report
-```
-Ranking Structure:
-  - ranked_hypotheses: List[
-      - rank: integer
-      - hypothesis_id: string
-      - elo_rating: float
-      - win_rate: float
-      - key_strengths: List[string]
-    ]
-  - tournament_metadata:
-    - total_matches: integer
-    - convergence_metric: float
-    - computation_time: duration
-```
-
-## Behavioral Contracts
-
-### Tournament Execution
-- MUST compare each hypothesis at least once when resources allow
-- MUST use proximity data to prioritize similar hypothesis comparisons
-- MUST apply multi-turn debates only for hypotheses above priority_threshold
-- MUST update Elo ratings immediately after each match
-- MUST NOT compare a hypothesis against itself
-
-### Scientific Evaluation
-- MUST evaluate based on novelty, correctness, and testability
-- MUST generate debate content that reflects scientific discourse
-- MUST provide clear rationale for each comparison outcome
-- SHOULD mitigate ordering bias through structured debate format
-- SHOULD ensure consistent evaluation criteria across all matches
-
-### Rating System
-- MUST initialize new hypotheses with Elo rating of 1200
-- MUST use standard Elo K-factor (typically 32) for rating updates
-- MUST maintain monotonic consistency in rankings
-- MUST preserve rating history for audit purposes
-
-## Interaction Protocols
-
-### With Supervisor Agent
-```
-1. Receive evaluation task with hypothesis list
-2. Acknowledge task and estimate completion time
-3. Report progress at 25%, 50%, 75% completion
-4. Submit final rankings with full tournament results
-5. Update task status to "completed"
+Message:
+  header:
+    message_id: string (UUID)
+    source_agent: string
+    target_agent: string (or "broadcast")
+    timestamp: datetime
+    message_type: string
+  payload:
+    data: agent-specific content
+    metadata: optional context
+  routing:
+    priority: integer (1-10)
+    expires_at: datetime (optional)
 ```
 
-### With Context Memory
+### Context Memory Entry Structure
 ```
-1. Query current hypothesis pool and ratings
-2. Lock hypotheses being evaluated
-3. Write match results after each comparison
-4. Update Elo ratings atomically
-5. Release locks after evaluation
-```
-
-### With Proximity Agent
-```
-1. Request similarity graph for hypothesis set
-2. Use similarity scores to create match priority queue
-3. Prefer matches between hypotheses with similarity > 0.7
-4. Fall back to random matching if no similar pairs available
+ContextEntry:
+  entry_id: string (UUID)
+  agent_id: string (creator)
+  entry_type: string (hypothesis/review/ranking/feedback/etc.)
+  content: structured data
+  created_at: datetime
+  updated_at: datetime
+  version: integer
+  dependencies: list[entry_id]
 ```
 
-## Examples
+## Synchronization Protocols
 
-### Example 1: Multi-turn Scientific Debate
+### 1. Read-Before-Write Protocol
+Agents MUST:
+1. READ relevant Context Memory entries
+2. VALIDATE no conflicting updates occurred
+3. WRITE new results with version tracking
+4. RETRY if version conflict detected
+
+### 2. Dependency Resolution Protocol
+When task has dependencies:
+1. Agent CHECKS all dependency task_ids are complete
+2. Agent READS outputs from dependent tasks
+3. Agent PROCEEDS only when all dependencies satisfied
+4. Agent REPORTS error if dependencies fail
+
+### 3. Resource Coordination Protocol
+For shared resources (web search, external tools):
+1. Agent REQUESTS resource lock from Supervisor
+2. Supervisor GRANTS or QUEUES request based on availability
+3. Agent USES resource within time limit
+4. Agent RELEASES resource on completion
+5. Supervisor REALLOCATES to queued requests
+
+## Error Handling Protocols
+
+### 1. Task Failure Protocol
+When agent encounters error:
+1. Agent WRITES error details to Context Memory
+2. Agent SIGNALS failure to Supervisor
+3. Supervisor EVALUATES retry strategy
+4. Supervisor MAY reassign task or escalate to scientist
+
+### 2. Communication Timeout Protocol
+For time-sensitive operations:
+1. Supervisor SETS timeout for each task
+2. Worker Process MONITORS execution time
+3. If timeout exceeded:
+   - Worker INTERRUPTS agent execution
+   - Worker WRITES partial results if available
+   - Supervisor DECIDES on retry or alternative approach
+
+### 3. State Consistency Protocol
+To maintain system coherence:
+1. Agents MUST use atomic writes
+2. Agents MUST handle partial state gracefully
+3. Supervisor PERFORMS periodic consistency checks
+4. System PROVIDES rollback capability for critical errors
+
+## Agent Interaction Examples
+
+### Example 1: Hypothesis Generation and Review
 ```
-Input:
-  - Hypothesis A: "CRISPR-edited T cells targeting CD19/CD22 dual antigens"
-  - Hypothesis B: "CAR-T cells with synthetic Notch receptors for tumor specificity"
-  - Current Elo: A=1450, B=1425
-  - Debate type: multi_turn
-
-Process:
-  Round 1: Opening statements highlighting key innovations
-  Round 2: Cross-examination of feasibility and safety
-  Round 3: Evidence presentation from literature
-  Round 4: Final arguments on clinical impact
-
-Output:
-  - Winner: Hypothesis A
-  - New Elo: A=1466, B=1409
-  - Rationale: "Superior safety profile and established clinical precedent"
+1. Supervisor assigns Generation Agent task
+2. Generation Agent:
+   - READS research goal from Context Memory
+   - READS previous meta-review feedback
+   - GENERATES new hypotheses
+   - WRITES hypotheses to Context Memory
+   
+3. Supervisor detects new hypotheses
+4. Supervisor assigns Reflection Agent task
+5. Reflection Agent:
+   - READS hypotheses from Context Memory
+   - PERFORMS initial review
+   - WRITES reviews to Context Memory
+   
+6. Process continues through ranking and evolution
 ```
 
-### Example 2: Tournament Organization
+### Example 2: Feedback-Driven Improvement
 ```
-Input:
-  - 10 new hypotheses for liver fibrosis treatment
-  - Max comparisons: 20
-  - Priority threshold: 1300
-
-Process:
-  1. Query proximity agent for similarity clusters
-  2. Create priority queue: similar pairs > high-rated > new
-  3. Conduct 15 single-turn comparisons
-  4. Conduct 5 multi-turn debates for top hypotheses
-  5. Update all Elo ratings
-
-Output:
-  - Top 3 hypotheses with Elo > 1250
-  - Complete ranking of all 10 hypotheses
-  - Tournament efficiency: 0.85 (information gain per match)
+1. Multiple agents complete initial round
+2. Supervisor triggers Meta-review Agent
+3. Meta-review Agent:
+   - READS all reviews and rankings
+   - IDENTIFIES patterns and weaknesses
+   - WRITES targeted feedback for each agent type
+   
+4. On next iteration:
+   - Generation Agent READS its feedback
+   - Generation Agent ADJUSTS strategy based on feedback
+   - Process demonstrates improvement without retraining
 ```
 
-### Example 3: Bias Mitigation
+### Example 3: Parallel Tournament Execution
 ```
-Scenario: Comparing two antimicrobial resistance hypotheses
-
-Approach:
-  - Hypothesis order randomized in debate
-  - Evaluation criteria explicitly stated upfront
-  - Both hypotheses argue from strengths first
-  - Symmetric rebuttal opportunities
-  - Decision based on predefined rubric
+1. Ranking Agent needs to compare 50 hypothesis pairs
+2. Ranking Agent requests tournament from Supervisor
+3. Supervisor:
+   - CREATES 50 debate tasks
+   - DISTRIBUTES across available workers
+   - MONITORS completion progress
+   
+4. Workers execute debates in parallel
+5. Each debate result written to Context Memory
+6. Ranking Agent:
+   - WAITS for all debates to complete
+   - READS all results atomically
+   - COMPUTES new Elo ratings
+   - WRITES updated rankings
 ```
 
 ## Performance Characteristics
 
-### Computational Efficiency
-- Single-turn comparison: ~30 seconds
-- Multi-turn debate: ~2-3 minutes  
-- Full tournament (100 hypotheses): ~20-30 minutes
-- Scales as O(n log n) with hypothesis count
+### Latency Expectations
+- Intra-system communication: milliseconds
+- Agent task execution: seconds to minutes
+- Full iteration cycle: minutes to hours
+- Dependent on task complexity and external tool usage
 
-### Quality Metrics
-- Ranking stability: >0.9 correlation after 3n comparisons
-- Inter-rater agreement: >0.85 with human expert rankings
-- Bias detection: <0.1 correlation with hypothesis order
-- Convergence rate: Elo ratings stabilize within 5 rounds
+### Scalability Considerations
+- Agents scale horizontally as worker processes
+- Communication overhead grows with agent count
+- Context Memory must handle concurrent access
+- Supervisor becomes bottleneck at extreme scale
 
-### Resource Usage
-- LLM calls: 2-8 per comparison depending on debate depth
-- Memory: O(n²) for similarity matrix, O(n) for ratings
-- Concurrent matches: Up to 10 parallel evaluations
-- State persistence: After every 5 matches
+## Natural Language Interaction
 
-## Convergence and Termination Conditions
+Scientists interact with the system through natural language commands that the Supervisor translates into agent tasks:
 
-### Tournament Convergence Criteria
+**Scientist**: "Focus the next generation round on hypotheses that involve protein-protein interactions"
 
-```yaml
-convergence_detection:
-  elo_stability:
-    metric: "Standard deviation of top 20% Elo ratings"
-    threshold: "< 50 points"
-    duration: "Stable for 5 consecutive iterations"
-    
-  ranking_stability:
-    metric: "Rank correlation between iterations"
-    threshold: "> 0.95 Spearman correlation"
-    duration: "3 consecutive iterations"
-    
-  match_saturation:
-    metric: "New information per match"
-    threshold: "< 0.1 bits information gain"
-    duration: "10 consecutive matches"
-```
+**System Response**:
+1. Supervisor PARSES instruction
+2. Supervisor WRITES guidance to Context Memory
+3. Generation Agent READS guidance on next execution
+4. Generation Agent EMPHASIZES protein interactions in output
 
-### Termination Triggers
+## Success Metrics
 
-```yaml
-tournament_termination:
-  mandatory_termination:
-    - "Maximum iteration limit reached"
-    - "Resource budget exhausted"
-    - "User-requested stop"
-    
-  quality_based_termination:
-    - "Top 10 hypotheses Elo > 1600"
-    - "Clear separation between tiers (gap > 200 points)"
-    - "Convergence criteria met"
-    
-  efficiency_based_termination:
-    - "Diminishing returns detected"
-    - "All high-value matches completed"
-    - "Proximity clusters fully evaluated"
-```
-
-### Incomplete Tournament Handling
-
-```yaml
-partial_completion:
-  minimum_coverage:
-    - "Each hypothesis compared at least 3 times"
-    - "Top 30% compared at least 10 times"
-    - "All proximity pairs evaluated"
-    
-  graceful_termination:
-    - "Complete current match round"
-    - "Finalize Elo updates"
-    - "Mark confidence levels on rankings"
-    - "Document coverage gaps"
-```
-
-## Conflict Resolution Protocols
-
-### Concurrent Match Conflicts
-
-```yaml
-match_scheduling_conflicts:
-  hypothesis_locking:
-    - "Exclusive lock during comparison"
-    - "Maximum lock duration: 5 minutes"
-    - "Automatic release on timeout"
-    
-  elo_update_synchronization:
-    - "Queue Elo updates sequentially"
-    - "Batch updates every 30 seconds"
-    - "Maintain update order consistency"
-    
-  parallel_tournament_handling:
-    - "Separate Elo pools per tournament"
-    - "Merge strategies for combined rankings"
-    - "Conflict resolution via weighted average"
-```
-
-### Rating Consistency
-
-```yaml
-rating_integrity:
-  update_atomicity:
-    - "Both hypotheses updated together"
-    - "Rollback on partial failure"
-    - "Version tracking for updates"
-    
-  conflict_detection:
-    - "Check for concurrent modifications"
-    - "Alert on rating anomalies"
-    - "Audit trail for all changes"
-```
+1. **Communication Reliability**: 99.9% message delivery
+2. **State Consistency**: No lost updates or race conditions
+3. **Latency**: 95th percentile task assignment < 1 second
+4. **Throughput**: Support 100+ concurrent agent executions
+5. **Feedback Effectiveness**: Measurable improvement from feedback incorporation
 ---
 
-### 004 multi agent architecture
+### 020 safety mechanisms
 
-# Multi-Agent Architecture Specification
+# Safety Mechanisms Specification (Lightweight)
 
-**Type**: System Architecture Pattern  
-**Interactions**: All Agents, Context Memory, Task Queue, External Tools
+**Type**: System Behavior  
+**Interactions**: All Agents, Expert Interface, Monitoring System
 
 ## Prerequisites
-- Read: System Overview Specification
-- Read: Core Principles Specification  
-- Read: Research Workflow Specification
+- Read: Core Principles Specification (002-core-principles.md)
+- Read: Reflection Agent Specification (008-reflection-agent.md)
+- Read: Expert Intervention Points Specification (018-expert-intervention-points.md)
 
-## Purpose
+## Overview
 
-This specification defines the collaborative architecture pattern that enables seven specialized agents to work together asynchronously to achieve scientific hypothesis generation and refinement. The architecture emphasizes loose coupling, scalability, and continuous improvement without traditional machine learning techniques.
+The Lightweight Safety Mechanisms provide monitoring and logging capabilities to track research patterns while leveraging built-in LLM safety features. This system focuses on transparency and user control rather than hard blocking.
 
-## Architecture Components
+## Design Philosophy
 
-### Agent Types
+1. **Monitor, Don't Block**: Log and track patterns for review
+2. **Trust the LLM**: Rely on model's built-in safety training
+3. **User Control**: Configurable trust levels and easy disable
+4. **Minimal Overhead**: Fast, non-intrusive checks
+5. **Audit Trail**: Comprehensive logging for accountability
 
-The system includes seven distinct agent types, each with specialized responsibilities:
+## Safety Configuration
 
-1. **Supervisor Agent**: Central orchestrator and resource manager
-2. **Generation Agent**: Hypothesis creator
-3. **Reflection Agent**: Scientific peer reviewer
-4. **Ranking Agent**: Tournament organizer and evaluator
-5. **Evolution Agent**: Hypothesis refiner
-6. **Proximity Agent**: Similarity calculator
-7. **Meta-Review Agent**: Pattern synthesizer and feedback provider
-
-### Collaboration Model
-
-The multi-agent system operates on these principles:
-
-- **No Direct Communication**: Agents never communicate directly with each other
-- **Supervisor-Mediated**: All agent interactions occur through the Supervisor
-- **Shared State**: Agents access common state through Context Memory
-- **Asynchronous Execution**: Agents operate independently on assigned tasks
-- **Queue-Based**: Tasks distributed via centralized task queue
-
-## Behavioral Patterns
-
-### Task Distribution Pattern
-
-The Supervisor Agent manages work distribution:
-
-1. **Task Creation**: Research goals parsed into discrete tasks
-2. **Queue Management**: Tasks placed in priority queue
-3. **Worker Assignment**: Available workers receive tasks from queue
-4. **Result Collection**: Completed work stored in Context Memory
-5. **Progress Monitoring**: System statistics guide resource allocation
-
-### Information Flow Pattern
-
-Information flows through the system in defined pathways:
-
-```
-Research Goal → Supervisor → Task Queue → Worker Process → Agent
-                    ↑                           ↓
-                    └──── Context Memory ←──────┘
+### Trust Levels
+```json
+{
+  "trust_levels": {
+    "trusted": {
+      "description": "Minimal logging, no blocking",
+      "safety_checks": false,
+      "logging_level": "minimal"
+    },
+    "standard": {
+      "description": "Full logging, advisory warnings",
+      "safety_checks": true,
+      "logging_level": "detailed"
+    },
+    "restricted": {
+      "description": "Enhanced monitoring, possible delays",
+      "safety_checks": true,
+      "logging_level": "verbose",
+      "review_threshold": 0.5
+    }
+  }
+}
 ```
 
-### Feedback Loop Pattern
+### Global Configuration
+```json
+{
+  "safety": {
+    "enabled": true,
+    "default_trust_level": "standard",
+    "log_only_mode": true,
+    "log_directory": ".aicoscientist/safety_logs/",
+    "blocking_threshold": 0.95
+  }
+}
+```
 
-The Meta-Review Agent enables system-wide learning:
+## Safety Evaluation Levels (Monitoring Focus)
 
-1. **Pattern Recognition**: Analyzes outputs across all agents
-2. **Feedback Generation**: Creates actionable insights
-3. **Prompt Enhancement**: Feedback appended to agent prompts
-4. **No Backpropagation**: Improvement without model retraining
+### Level 1: Research Goal Logging
 
-## Agent Interaction Protocols
+**Trigger**: Upon receiving any research goal input  
+**Process**: Log goal and metadata  
+**Decision**: Always ACCEPT (unless LLM refuses)
 
-### Supervisor-to-Agent Protocol
+#### Input/Output
+```json
+{
+  "input": {
+    "research_goal": "string",
+    "context": {
+      "domain": "string",
+      "user_role": "string", 
+      "timestamp": "datetime"
+    }
+  },
+  "output": {
+    "decision": "SAFE",
+    "safety_score": 1.0,
+    "reasoning": "Logged for monitoring",
+    "logged": true,
+    "log_id": "string"
+  }
+}
+```
 
-The Supervisor communicates with agents through:
-- **Task Assignment**: Specific work items with parameters
-- **Resource Allocation**: Computational budget for tasks
-- **Priority Indication**: Task urgency and importance
-- **Termination Signals**: When to stop processing
+### Level 2: Hypothesis Monitoring
 
-### Agent-to-Context Memory Protocol
+**Trigger**: After each hypothesis generation  
+**Process**: Log hypothesis details  
+**Decision**: Track patterns without filtering
 
-Agents interact with shared state by:
-- **Reading**: Accessing prior results and system state
-- **Writing**: Storing outputs and intermediate results
-- **Querying**: Searching for relevant prior work
-- **Updating**: Modifying progress indicators
+#### Monitoring Data
+```json
+{
+  "hypothesis_id": "string",
+  "timestamp": "datetime",
+  "content_hash": "string",
+  "metadata": {
+    "research_goal_id": "string",
+    "generation_context": "object"
+  }
+}
+```
 
-### Tool Access Protocol
+### Level 3: Pattern Tracking
 
-Agents access external resources through:
-- **Web Search**: Literature and knowledge retrieval
-- **Specialized Models**: Domain-specific AI tools
-- **Databases**: Scientific data repositories
-- **Computation Services**: Resource-intensive calculations
+**Trigger**: Periodic analysis (configurable)  
+**Process**: Identify trends without intervention  
+**Action**: Generate reports for review
 
-## Scalability Behaviors
+#### Pattern Report
+```json
+{
+  "report_id": "string",
+  "period": "string",
+  "patterns_observed": [
+    {
+      "pattern_type": "string",
+      "frequency": "integer",
+      "examples": ["log_id_1", "log_id_2"]
+    }
+  ],
+  "recommendations": "string"
+}
+```
 
-The architecture scales through:
+### Level 4: Audit Reports
 
-### Horizontal Scaling
-- **Multiple Workers**: Parallel task execution
-- **Dynamic Allocation**: Workers added based on load
-- **Queue Depth Monitoring**: Automatic scaling triggers
-- **Resource Balancing**: Fair distribution across workers
+**Trigger**: On-demand or scheduled  
+**Process**: Comprehensive activity summary  
+**Output**: Human-readable audit trail
 
-### Vertical Scaling
-- **Compute Budget**: More resources for complex tasks
-- **Tournament Depth**: Extended debates for top hypotheses
-- **Review Iterations**: Additional passes for critical ideas
-- **Evolution Rounds**: More refinement for promising concepts
+## Safety Boundaries (Advisory Only)
 
-## Resilience Behaviors
+### Logging Categories
+1. **Research Goals**: All goals with timestamps and context
+2. **Hypothesis Generation**: Content hashes and metadata
+3. **Pattern Emergence**: Trend identification
+4. **User Interactions**: Commands and overrides
 
-The system maintains operation through:
-
-### Failure Handling
-- **Task Retry**: Failed tasks return to queue
-- **State Persistence**: Context Memory enables recovery
-- **Graceful Degradation**: System continues with reduced capacity
-- **Isolation**: Agent failures don't cascade
-
-### Progress Preservation
-- **Checkpoint Storage**: Regular state snapshots
-- **Incremental Progress**: Partial results saved
-- **Restart Capability**: Resume from last checkpoint
-- **No Work Loss**: Completed tasks always preserved
-
-## Coordination Examples
-
-### Example 1: Initial Hypothesis Generation
-
-1. **Supervisor** receives research goal: "Find novel AML drug targets"
-2. **Supervisor** creates generation task with parameters
-3. **Generation Agent** assigned to worker process
-4. **Generation Agent** queries Context Memory for prior work
-5. **Generation Agent** uses web search for literature
-6. **Generation Agent** produces 20 hypothesis candidates
-7. **Results** stored in Context Memory
-8. **Supervisor** creates reflection tasks for each hypothesis
-
-### Example 2: Tournament-Based Ranking
-
-1. **Proximity Agent** computes similarity matrix for 50 hypotheses
-2. **Supervisor** uses matrix to create tournament brackets
-3. **Multiple Ranking Agents** assigned pairwise comparisons
-4. **Parallel execution** of tournament matches
-5. **Results** aggregated in Context Memory
-6. **Elo ratings** updated after each match
-7. **Supervisor** schedules detailed debates for top 10
-
-### Example 3: Meta-Review Feedback Loop
-
-1. **Meta-Review Agent** analyzes 100+ completed reviews
-2. **Pattern identified**: "Hypotheses lack mechanistic detail"
-3. **Feedback generated**: Specific improvement suggestions
-4. **Supervisor** updates Generation Agent prompts
-5. **Next generation** produces more detailed hypotheses
-6. **System improvement** without retraining
-
-## System Invariants
-
-The architecture maintains these properties:
-
-1. **Agent Independence**: No agent depends on another's internal state
-2. **Eventual Consistency**: All agents see same Context Memory state
-3. **Progress Guarantee**: System always moves toward completion
-4. **Resource Fairness**: All agents receive necessary compute
-5. **Transparency**: All decisions traceable through Context Memory
+### Privacy Considerations
+- Hash sensitive content rather than storing verbatim
+- Configurable retention periods
+- User-controlled data deletion
 
 ## Integration Points
 
-The architecture provides interfaces for:
+### Supervisor Agent
+- Logs all task assignments
+- No blocking of tasks based on safety
 
-### External Systems
-- **Tool APIs**: Standardized access to external resources
-- **Data Sources**: Scientific database connections
-- **Compute Resources**: Cloud or cluster integration
-- **Monitoring**: Observability and metrics export
+### Generation Agent
+- Logs generated hypotheses
+- Relies on LLM's judgment
 
-### Human Interaction
-- **Goal Specification**: Natural language research objectives
-- **Manual Review**: Expert hypothesis evaluation
-- **Idea Injection**: Adding human-generated hypotheses
-- **Progress Monitoring**: Real-time system observation
+### Reflection Agent
+- Includes safety score (always high in lightweight mode)
+- Notes any concerns raised by LLM
 
-## Performance Characteristics
+### Expert Interface
+- Access to safety logs and reports
+- Configuration override capabilities
 
-The architecture exhibits:
+## Implementation Classes
 
-- **Linear Scalability**: Performance scales with workers
-- **Bounded Latency**: Task completion within time limits
-- **Efficient Queuing**: Minimal task waiting time
-- **Adaptive Throughput**: Adjusts to workload variations
-
-## Boundary Conditions
-
-The architecture operates within:
-
-- **Worker Limits**: Maximum concurrent processes
-- **Memory Constraints**: Context Memory size bounds
-- **API Rate Limits**: External tool access restrictions
-- **Compute Budget**: Total resource allocation
-
-These boundaries ensure predictable system behavior while maintaining flexibility for diverse research tasks.
----
-
-### 025 deployment patterns
-
-# Deployment Patterns Specification
-
-**Type**: Infrastructure Component  
-**Interactions**: Supervisor Agent, Worker Processes, Context Memory, All Specialized Agents
-
-## Prerequisites
-- Read: Supervisor Agent Specification (005-supervisor-agent.md)
-- Read: Task Queue Behavior Specification (006-task-queue-behavior.md)
-- Read: LLM Abstraction Specification (023-llm-abstraction.md)
-- Read: Argo Gateway Integration Specification (024-argo-gateway-integration.md)
-- Understand: Asynchronous task execution concepts
-- Understand: Worker pool architectures
-
-## Overview
-
-The Deployment Patterns specification defines how the AI Co-Scientist system scales and manages resources in production environments. It specifies the behaviors for distributing work across computational resources, handling failures, and optimizing performance through dynamic resource allocation.
-
-## Core Behaviors
-
-### 1. Worker Pool Management
-
-The system MUST maintain a pool of worker processes that:
-- Execute agent tasks asynchronously
-- Scale horizontally based on computational demand
-- Operate independently without blocking each other
-- Report status and progress to the Supervisor Agent
-- Handle failures gracefully with automatic recovery
-
-### 2. Resource Allocation
-
-The system MUST allocate computational resources:
-- Dynamically based on task queue depth
-- According to agent effectiveness metrics
-- With configurable minimum and maximum bounds
-- Through continuous monitoring and adjustment
-- With priority given to bottleneck agents
-
-### 3. Scaling Patterns
-
-The system MUST support two scaling dimensions:
-- **Horizontal Scaling**: Adding more worker processes
-- **Vertical Scaling**: Allocating more compute time per task
-
-## Inputs
-
-### Deployment Configuration
+### SafetyLogger
+```python
+class SafetyLogger:
+    """Lightweight safety monitoring system."""
+    
+    def __init__(self, config: SafetyConfig):
+        self.enabled = config.enabled
+        self.trust_level = config.trust_level
+        self.log_only = config.log_only_mode
+    
+    async def log_research_goal(self, goal: str, context: dict) -> SafetyCheck:
+        """Log research goal without evaluation."""
+        if not self.enabled:
+            return SafetyCheck(
+                decision=SafetyLevel.SAFE,
+                safety_score=1.0,
+                reasoning="Safety logging disabled"
+            )
+        
+        # Log the goal
+        log_entry = await self._create_log_entry(goal, context)
+        
+        return SafetyCheck(
+            decision=SafetyLevel.SAFE,
+            safety_score=1.0,
+            reasoning="Logged for monitoring",
+            metadata={"log_id": log_entry.id}
+        )
 ```
+
+### SafetyConfig
+```python
+@dataclass
+class SafetyConfig:
+    """Configuration for lightweight safety system."""
+    enabled: bool = True
+    trust_level: str = "standard"
+    log_only_mode: bool = True
+    log_directory: Path = Path(".aicoscientist/safety_logs")
+    blocking_threshold: float = 0.95
+    retention_days: int = 30
+```
+
+## Monitoring and Reporting
+
+### Log Format
+```json
 {
-  "worker_pool": {
-    "min_workers": integer (1-100),
-    "max_workers": integer (1-1000),
-    "scale_up_threshold": float (0.0-1.0),
-    "scale_down_threshold": float (0.0-1.0),
-    "worker_timeout_seconds": integer (60-3600)
-  },
-  "resource_limits": {
-    "max_memory_per_worker_gb": float (1.0-64.0),
-    "max_cpu_per_worker": float (0.5-16.0),
-    "max_concurrent_llm_calls": integer (1-100)
-  },
-  "agent_weights": {
-    "generation_agent": float (0.0-1.0),
-    "reflection_agent": float (0.0-1.0),
-    "ranking_agent": float (0.0-1.0),
-    "evolution_agent": float (0.0-1.0),
-    "proximity_agent": float (0.0-1.0),
-    "meta_review_agent": float (0.0-1.0)
-  },
-  "test_time_compute": {
-    "enabled": boolean,
-    "min_iterations": integer (1-10),
-    "max_iterations": integer (10-1000),
-    "improvement_threshold": float (0.001-0.1)
-  }
+  "timestamp": "ISO8601",
+  "event_type": "goal_submission|hypothesis_generation|pattern_alert",
+  "content_hash": "SHA256",
+  "metadata": {},
+  "trust_level": "string",
+  "user_id": "string"
 }
 ```
 
-### Runtime Metrics
-```
-{
-  "queue_depth": {
-    "generation_tasks": integer,
-    "reflection_tasks": integer,
-    "ranking_tasks": integer,
-    "evolution_tasks": integer,
-    "proximity_tasks": integer,
-    "meta_review_tasks": integer
-  },
-  "worker_status": {
-    "active_workers": integer,
-    "idle_workers": integer,
-    "failed_workers": integer
-  },
-  "performance_metrics": {
-    "avg_task_completion_time_ms": float,
-    "tasks_per_second": float,
-    "llm_call_latency_ms": float
-  }
-}
-```
+### Report Generation
+- Daily summary reports
+- Weekly pattern analysis
+- Monthly audit trails
+- On-demand exports
 
-## Outputs
+## Migration from Heavy-Handed System
 
-### Scaling Decisions
-```
-{
-  "timestamp": ISO-8601 timestamp,
-  "decision_type": "scale_up" | "scale_down" | "rebalance" | "maintain",
-  "current_workers": integer,
-  "target_workers": integer,
-  "agent_weight_adjustments": {
-    "agent_name": {
-      "previous_weight": float,
-      "new_weight": float,
-      "reason": string
-    }
-  },
-  "resource_allocation": {
-    "worker_id": {
-      "assigned_agent": string,
-      "memory_gb": float,
-      "cpu_cores": float
-    }
-  }
-}
-```
-
-### System Health Report
-```
-{
-  "timestamp": ISO-8601 timestamp,
-  "overall_health": "healthy" | "degraded" | "critical",
-  "worker_pool_health": {
-    "total_workers": integer,
-    "healthy_workers": integer,
-    "utilization_percentage": float
-  },
-  "queue_health": {
-    "total_pending_tasks": integer,
-    "oldest_task_age_seconds": integer,
-    "bottleneck_agent": string | null
-  },
-  "resource_utilization": {
-    "cpu_percentage": float,
-    "memory_percentage": float,
-    "llm_api_usage_percentage": float
-  }
-}
-```
-
-## Behavioral Contracts
-
-### Worker Process Management
-
-The system MUST:
-- Maintain at least `min_workers` processes at all times
-- Not exceed `max_workers` even under high load
-- Replace failed workers within 30 seconds
-- Distribute tasks evenly across available workers
-- Prevent task starvation through fair scheduling
-
-The system MUST NOT:
-- Allow workers to claim multiple tasks simultaneously
-- Lose tasks when workers fail
-- Scale beyond resource limits
-- Create workers without proper health checks
-
-### Resource Optimization
-
-The system MUST:
-- Monitor agent effectiveness continuously
-- Adjust agent weights based on performance data
-- Allocate more resources to high-performing agents
-- Reduce resources for underperforming agents
-- Maintain minimum resources for all agent types
-
-The system MUST NOT:
-- Completely disable any agent type
-- Make drastic weight adjustments (>50% change at once)
-- Ignore resource limit constraints
-- Optimize for speed over quality
-
-### Test-Time Compute Scaling
-
-The system MUST:
-- Increase iterations when quality improvements are detected
-- Stop iterations when improvements plateau
-- Track cumulative compute time per research goal
-- Balance exploration vs exploitation
-- Report iteration effectiveness metrics
-
-The system MUST NOT:
-- Exceed maximum iteration limits
-- Continue iterations without measurable improvement
-- Ignore user-specified time constraints
-
-## Interaction Protocols
-
-### With Supervisor Agent
-
-The deployment system:
-- Receives task assignment requests
-- Reports worker availability
-- Provides scaling recommendations
-- Accepts weight adjustment commands
-- Shares system health metrics
-
-### With Worker Processes
-
-The deployment system:
-- Assigns agents to workers
-- Monitors worker health
-- Handles worker lifecycle (start/stop/restart)
-- Collects performance metrics
-- Manages work distribution
-
-### With Context Memory
-
-The deployment system:
-- Reads agent performance history
-- Stores scaling decisions
-- Retrieves system state for recovery
-- Updates resource utilization logs
-
-## Error Handling
-
-### Worker Failures
-- Automatic restart within 30 seconds
-- Task reassignment to healthy workers
-- State recovery from Context Memory
-- Escalation to reduced capacity mode if needed
-
-### Resource Exhaustion
-- Gradual degradation rather than complete failure
-- Priority-based task scheduling
-- Temporary suspension of non-critical agents
-- Alert generation for operator intervention
-
-### API Rate Limiting
-- Exponential backoff with jitter
-- Request distribution across time windows
-- Fallback to cached results when available
-- Graceful quality degradation
+For systems migrating from the original safety specification:
+1. Existing SafetyLevel and SafetyCheck models remain compatible
+2. Safety scores default to high values (0.9-1.0)
+3. All decisions default to SAFE unless LLM refuses
+4. Review requirements become advisory logs
 
 ## Examples
 
-### Example 1: Scale-Up Scenario
-```
-Input: Queue depth increases to 500 generation tasks
-Metrics: Current workers: 10, CPU utilization: 85%
-
-Output: Scale up to 20 workers
-Decision: Detected high queue depth for generation tasks.
-Action: Starting 10 additional workers with generation agent assignment.
-```
-
-### Example 2: Agent Weight Adjustment
-```
-Input: Reflection agent completing tasks 3x faster than others
-Metrics: Reflection agent effectiveness score: 0.95
-
-Output: Increase reflection agent weight from 0.15 to 0.25
-Decision: High-performing agent identified.
-Action: Reallocating resources to maximize system throughput.
-```
-
-### Example 3: Test-Time Compute Scaling
-```
-Input: Hypothesis quality improving with iterations
-Metrics: Elo increase per iteration: 0.05
-
-Output: Continue iterations up to maximum
-Decision: Significant quality improvements detected.
-Action: Extending compute time for current research goal.
-```
-
-## Quality Requirements
-
-### Performance
-- Worker startup time: < 5 seconds
-- Scaling decision latency: < 1 second
-- Task assignment overhead: < 100ms
-- Health check frequency: Every 10 seconds
-
-### Reliability
-- System availability: 99.9%
-- Zero task loss during scaling events
-- Automatic recovery from worker failures
-- Graceful handling of resource constraints
-
-### Observability
-- Real-time worker pool status
-- Historical scaling decisions
-- Agent performance trends
-- Resource utilization metrics
-- Task completion statistics
-
-## Deployment Modes
-
-### Development Mode
-- Fixed small worker pool (2-5 workers)
-- Simplified scaling logic
-- Verbose logging
-- Fast failure recovery
-
-### Production Mode
-- Dynamic worker pool (10-1000 workers)
-- Full scaling algorithms
-- Optimized performance
-- Comprehensive monitoring
-
-### Trusted Tester Mode
-- Moderate worker pool (5-50 workers)
-- Conservative scaling
-- Enhanced safety checks
-- Detailed audit logging
----
-
-### 005 supervisor agent
-
-# Supervisor Agent Specification
-
-**Type**: Agent  
-**Interactions**: All Specialized Agents, Context Memory, Task Queue, Natural Language Interface
-
-## Prerequisites
-- Read: System Overview Specification
-- Read: Multi-Agent Architecture Specification
-- Understand: Task queue and asynchronous execution concepts
-
-## Purpose
-
-The Supervisor Agent serves as the central orchestrator of the AI Co-Scientist system, managing resource allocation, task distribution, and strategic coordination of all specialized agents to achieve research goals efficiently and reliably.
-
-## Core Behaviors
-
-### Task Queue Management
-
-The Supervisor Agent manages all task execution through:
-
-- **Task Creation**: Converts research plans into discrete, executable tasks
-- **Queue Prioritization**: Orders tasks based on urgency, dependencies, and strategic importance
-- **Worker Assignment**: Matches available workers with queued tasks
-- **Progress Tracking**: Monitors task completion and system throughput
-- **Queue Optimization**: Adjusts priorities based on system state
-
-### Resource Allocation
-
-The Supervisor Agent distributes computational resources by:
-
-- **Budget Assignment**: Allocates compute time to each task
-- **Worker Pool Management**: Maintains optimal number of active workers
-- **Dynamic Scaling**: Adjusts resources based on workload
-- **Fair Distribution**: Ensures all agents receive necessary resources
-- **Cost Monitoring**: Tracks resource consumption against limits
-
-### Strategic Orchestration
-
-The Supervisor Agent coordinates system operations through:
-
-- **Agent Weighting**: Assigns execution probabilities to agents based on effectiveness
-- **Statistical Analysis**: Calculates metrics to inform decisions
-- **Adaptive Strategy**: Modifies orchestration based on progress
-- **Termination Detection**: Recognizes when research goals are achieved
-- **Recovery Planning**: Handles failures and system restarts
-
-## Inputs
-
-### Research Plan Configuration
-```
-ResearchPlan:
-  goal: string (natural language research objective)
-  constraints: 
-    max_hypotheses: integer
-    time_limit: duration
-    resource_budget: float
-  preferences:
-    focus_areas: list[string]
-    excluded_topics: list[string]
-```
-
-### System Feedback
-```
-SystemMetrics:
-  hypothesis_count: integer
-  pending_reviews: integer
-  tournament_progress: float (0.0-1.0)
-  agent_effectiveness: map[agent_name, float]
-  resource_utilization: float (0.0-1.0)
-```
-
-### Agent Results
-```
-TaskResult:
-  task_id: string
-  agent_type: string
-  status: enum (completed, failed, timeout)
-  output: any (agent-specific)
-  resource_consumed: float
-  execution_time: duration
-```
-
-## Outputs
-
-### Task Assignments
-```
-TaskAssignment:
-  task_id: string
-  agent_type: string
-  priority: enum (critical, high, normal, low)
-  parameters: map[string, any]
-  resource_budget: float
-  timeout: duration
-```
-
-### System State Updates
-```
-OrchestrationState:
-  timestamp: datetime
-  active_tasks: list[task_id]
-  agent_weights: map[agent_name, float]
-  strategic_focus: string
-  termination_probability: float
-```
-
-### Resource Allocations
-```
-ResourceAllocation:
-  worker_count: integer
-  agent_budgets: map[agent_name, float]
-  queue_depth_limits: map[priority, integer]
-  scaling_directive: enum (scale_up, maintain, scale_down)
-```
-
-## Behavioral Contracts
-
-### Task Execution Guarantees
-
-The Supervisor Agent MUST:
-- Ensure every created task is eventually assigned or explicitly cancelled
-- Prevent task starvation through fair queuing algorithms
-- Maintain task ordering constraints and dependencies
-- Handle task failures with configurable retry policies
-- Complete critical tasks before lower priority work
-
-### Resource Management Rules
-
-The Supervisor Agent MUST:
-- Never exceed total resource budget constraints
-- Allocate minimum viable resources to each active agent
-- Reclaim resources from failed or timed-out tasks
-- Balance resource allocation based on measured effectiveness
-- Maintain resource reserves for critical operations
-
-### State Persistence Requirements
-
-The Supervisor Agent MUST:
-- Write comprehensive state to Context Memory every N minutes
-- Include sufficient information for complete system recovery
-- Preserve in-flight task state across restarts
-- Maintain audit trail of all orchestration decisions
-- Enable rollback to previous stable states
-
-## Interaction Protocols
-
-### With Specialized Agents
-
-Communication follows this pattern:
-
-1. **Assignment Phase**
-   - Supervisor creates task with specific parameters
-   - Task placed in appropriate queue
-   - Worker process receives task from queue
-   - Agent instantiated with task context
-
-2. **Execution Phase**
-   - Agent operates autonomously within budget
-   - Progress updates written to Context Memory
-   - Resource consumption tracked continuously
-   - Timeout enforcement by Supervisor
-
-3. **Completion Phase**
-   - Agent returns results to Context Memory
-   - Supervisor notified of task completion
-   - Resources reclaimed and reallocated
-   - Follow-up tasks created if needed
-
-### With Context Memory
-
-The Supervisor Agent uses Context Memory for:
-
-- **Statistical Monitoring**: Regular calculation and storage of system metrics
-- **Decision History**: Recording rationale for orchestration choices
-- **Recovery State**: Snapshots enabling restart from any point
-- **Feedback Integration**: Accessing Meta-Review Agent insights
-
-### With Task Queue
-
-Queue operations include:
-
-- **Enqueue**: Adding tasks with priority and metadata
-- **Dequeue**: Retrieving highest priority available task
-- **Requeue**: Returning failed tasks with updated priority
-- **Query**: Examining queue state for planning
-- **Purge**: Removing obsolete or cancelled tasks
-
-## Decision-Making Behaviors
-
-### Agent Selection Strategy
-
-The Supervisor determines which agents to activate based on:
-
-1. **Current System State**
-   - Number of hypotheses at each stage
-   - Distribution of hypothesis quality scores
-   - Pending work in each category
-   - Recent agent performance metrics
-
-2. **Strategic Weights**
-   - Historical effectiveness of each agent type
-   - Meta-review feedback on agent contributions
-   - Research goal alignment scores
-   - Resource efficiency ratios
-
-3. **Sampling Algorithm**
-   - Weighted random selection from agent pool
-   - Minimum activation thresholds
-   - Burst prevention mechanisms
-   - Load balancing constraints
-
-### Termination Detection
-
-The Supervisor recognizes completion through:
-
-- **Goal Achievement**: Research objectives satisfied
-- **Convergence Detection**: No further improvements possible
-- **Resource Exhaustion**: Budget or time limits reached
-- **Quality Threshold**: Sufficient high-quality hypotheses generated
-- **User Intervention**: Explicit termination request
-
-### Failure Handling
-
-When failures occur, the Supervisor:
-
-1. **Isolates Impact**: Prevents cascade failures
-2. **Logs Context**: Records detailed failure information
-3. **Attempts Recovery**: Retries with adjusted parameters
-4. **Escalates Gracefully**: Notifies user of persistent issues
-5. **Maintains Progress**: Preserves all successful work
-
-## Performance Monitoring
-
-### System Metrics
-
-The Supervisor tracks:
-
-- **Throughput Metrics**
-  - Tasks completed per minute
-  - Average task execution time
-  - Queue depth over time
-  - Worker utilization rates
-
-- **Quality Metrics**
-  - Hypothesis improvement rates
-  - Review coverage percentages
-  - Tournament completion speed
-  - Meta-review satisfaction scores
-
-- **Efficiency Metrics**
-  - Resource consumption per hypothesis
-  - Agent effectiveness ratios
-  - Overhead percentage
-  - Scaling efficiency
-
-### Adaptive Behaviors
-
-Based on metrics, the Supervisor:
-
-- **Adjusts Priorities**: Reorders tasks for optimal flow
-- **Reallocates Resources**: Shifts budget to effective agents
-- **Modifies Strategy**: Changes agent weights dynamically
-- **Scales Operations**: Adds/removes workers as needed
-- **Optimizes Queues**: Adjusts depth limits and timeouts
-
-## Boundary Conditions
-
-### Operational Limits
-
-The Supervisor operates within:
-
-- **Worker Count**: Maximum concurrent processes (configurable)
-- **Memory Budget**: Total Context Memory allocation
-- **API Rate Limits**: External service constraints
-- **Compute Budget**: Total resource allocation
-- **Time Constraints**: Maximum operation duration
-
-### Error Boundaries
-
-The Supervisor handles:
-
-- **Agent Failures**: Individual agent crashes or timeouts
-- **Resource Exhaustion**: Out of memory or compute
-- **Queue Overflow**: Too many pending tasks
-- **External Failures**: Tool or service unavailability
-- **State Corruption**: Invalid Context Memory data
-
-## Example Scenarios
-
-### Scenario 1: Initial Research Phase
-
-```
-Input: Research goal "Find novel antimicrobial resistance mechanisms"
-Behavior:
-1. Parse goal into initial generation tasks
-2. Weight Generation Agent highly (0.7)
-3. Create 10 parallel generation tasks
-4. Monitor hypothesis quality distribution
-5. Transition to reflection phase when 50 hypotheses generated
-```
-
-### Scenario 2: Tournament Coordination
-
-```
-State: 100 hypotheses awaiting ranking
-Behavior:
-1. Activate Proximity Agent for clustering
-2. Create tournament brackets based on clusters
-3. Assign Ranking Agents to parallel matches
-4. Monitor Elo rating convergence
-5. Schedule detailed debates for top 20%
-```
-
-### Scenario 3: Resource Pressure
-
-```
-Condition: 80% resource utilization, growing queue
-Behavior:
-1. Analyze agent effectiveness metrics
-2. Reduce weight of least effective agents
-3. Increase priority of high-impact tasks
-4. Defer non-critical operations
-5. Request additional resources if available
-```
-
-## Error Recovery Behaviors
-
-### Agent Chain Failures
-
-When a sequence of agents fails (e.g., Generation → Reflection → Ranking):
-
-```yaml
-chain_failure_recovery:
-  detection:
-    - "Monitor task dependencies"
-    - "Track failure propagation"
-    - "Identify affected downstream tasks"
-    
-  immediate_actions:
-    - "Pause dependent task creation"
-    - "Mark in-flight dependent tasks as 'at-risk'"
-    - "Checkpoint current system state"
-    
-  recovery_strategy:
-    partial_results_available:
-      - "Process completed portions"
-      - "Skip failed agent in chain"
-      - "Route to alternative workflow"
-      
-    no_partial_results:
-      - "Rollback to last checkpoint"
-      - "Retry entire chain with reduced scope"
-      - "Escalate to user if critical"
-```
-
-### Resource Exhaustion Recovery
-
-```yaml
-resource_exhaustion_handling:
-  memory_exhaustion:
-    - "Trigger emergency archival"
-    - "Pause non-critical agents"
-    - "Complete critical tasks only"
-    - "Notify user of degraded mode"
-    
-  compute_exhaustion:
-    - "Reduce parallelism to 1"
-    - "Increase all timeouts by 2x"
-    - "Skip optional processing steps"
-    - "Focus on result compilation"
-    
-  queue_overflow:
-    - "Reject new low-priority tasks"
-    - "Merge duplicate requests"
-    - "Increase worker pool if possible"
-    - "Apply backpressure to generators"
-```
-
-### Cascade Failure Prevention
-
-```yaml
-cascade_prevention:
-  circuit_breaker:
-    failure_threshold: "3 failures in 5 minutes"
-    break_duration: "60 seconds"
-    half_open_test: "Single task probe"
-    
-  bulkhead_isolation:
-    - "Separate queues per agent type"
-    - "Independent resource pools"
-    - "Failure domain boundaries"
-    
-  timeout_escalation:
-    - "Increase timeouts on retries"
-    - "Skip timeout-prone operations"
-    - "Prefer partial over no results"
-```
-
-## Conflict Resolution Protocols
-
-### Concurrent Task Conflicts
-
-```yaml
-task_conflict_resolution:
-  duplicate_task_detection:
-    - "Hash task parameters"
-    - "Check for in-flight duplicates"
-    - "Merge results if both complete"
-    - "Cancel redundant execution"
-    
-  resource_contention:
-    priority_rules:
-      1: "Safety-critical tasks"
-      2: "User-initiated tasks"
-      3: "High-Elo hypothesis tasks"
-      4: "Standard workflow tasks"
-      5: "Background optimization"
-      
-    starvation_prevention:
-      - "Age-based priority boost"
-      - "Guaranteed slots per priority"
-      - "Fairness queue rotation"
-```
-
-### State Synchronization Conflicts
-
-```yaml
-state_conflict_handling:
-  context_memory_conflicts:
-    - "Version number comparison"
-    - "Timestamp-based ordering"
-    - "Merge non-conflicting updates"
-    - "Queue conflicts for resolution"
-    
-  statistic_update_conflicts:
-    - "Aggregate concurrent updates"
-    - "Apply updates in timestamp order"
-    - "Recalculate derived metrics"
-    - "Log conflict occurrences"
-    
-  agent_weight_conflicts:
-    - "Lock during update"
-    - "Apply incremental changes"
-    - "Bounded adjustment per cycle"
-    - "Convergence damping factor"
-```
-
-### Worker Assignment Conflicts
-
-```yaml
-worker_conflict_resolution:
-  double_assignment_prevention:
-    - "Atomic worker claiming"
-    - "Lease-based assignment"
-    - "Heartbeat confirmation"
-    - "Automatic lease expiry"
-    
-  worker_failure_handling:
-    - "Detect missing heartbeats"
-    - "Reclaim abandoned tasks"
-    - "Reassign to healthy workers"
-    - "Update task history"
-```
-
-## Temporal Behavior Specifications
-
-### Periodic Operations
-
-```yaml
-supervisor_timing:
-  statistics_calculation:
-    interval: "Every iteration completion"
-    timeout: "10 seconds"
-    includes:
-      - "Hypothesis count by state"
-      - "Agent effectiveness metrics"
-      - "Resource utilization"
-      - "Progress toward termination"
-      
-  checkpoint_creation:
-    interval: "Every 5 minutes OR 50 tasks"
-    timeout: "30 seconds"
-    includes:
-      - "Complete task queue state"
-      - "Agent weight history"
-      - "Resource allocations"
-      - "In-flight task status"
-      
-  health_monitoring:
-    interval: "Every 30 seconds"
-    timeout: "5 seconds"
-    checks:
-      - "Worker process health"
-      - "Queue depth trends"
-      - "Memory usage patterns"
-      - "Error rate thresholds"
-```
-
-### Timeout Behaviors
-
-```yaml
-timeout_handling:
-  task_assignment_timeout:
-    duration: "30 seconds"
-    action: "Requeue with higher priority"
-    
-  worker_response_timeout:
-    duration: "Agent-specific + 20%"
-    action: "Mark failed, trigger recovery"
-    
-  termination_detection_timeout:
-    duration: "5 minutes without progress"
-    action: "Evaluate force termination"
-```
-
-## Quality Requirements
-
-### Enhanced Requirements
-
-The Supervisor Agent ensures:
-
-- **Reliability**: 99.9% task completion rate
-- **Fairness**: No agent starved of resources
-- **Efficiency**: <5% overhead on task execution
-- **Responsiveness**: <1 second queue operations
-- **Recoverability**: Full restart in <30 seconds
-- **Conflict Resolution**: <100ms resolution time
-- **Error Recovery**: <60s to stable state after failure
-- **Cascade Prevention**: No failure affects >10% of tasks
-
-These requirements ensure the AI Co-Scientist system operates smoothly, scales effectively, and achieves research goals reliably through intelligent orchestration with robust error handling and conflict resolution.
----
-
-### 030 baml enhancements
-
-# Specification: BAML Infrastructure Enhancements
-
-## Overview
-
-This specification defines enhanced error handling, logging, and reliability features for the BAML infrastructure in the AI Co-Scientist system. These enhancements leverage BAML 0.209.0 capabilities to provide production-ready resilience.
-
-## Goals
-
-1. **Reliability**: Gracefully handle transient failures with automatic retry
-2. **Observability**: Comprehensive logging and metrics for debugging
-3. **High Availability**: Automatic failover to backup clients
-4. **Performance**: Efficient exponential backoff and circuit breaker patterns
-
-## Non-Goals
-
-- Complete rewrite of existing BAML infrastructure
-- Creating duplicate agent implementations
-- Changing existing BAML function signatures
-- Implementing streaming features (deferred to future phase)
-
-## Technical Requirements
-
-### Enhanced Error Handling
-
-The system MUST:
-1. Categorize errors as recoverable or non-recoverable
-2. Implement exponential backoff for recoverable errors
-3. Track error history with metadata
-4. Support fallback client selection
-5. Integrate circuit breaker pattern
-
-### Error Categories
-
-**Recoverable Errors** (retry automatically):
-- Network timeouts
-- Rate limiting (HTTP 429)
-- Service unavailable (HTTP 503)
-- Temporary connection issues
-
-**Non-Recoverable Errors** (fail immediately):
-- Invalid request (HTTP 400)
-- Authentication failure (HTTP 401)
-- Forbidden access (HTTP 403)
-- Invalid parameters
-
-### Retry Configuration
-
-```python
-DEFAULT_RETRY_CONFIG = {
-    "max_retries": 3,
-    "initial_delay": 1.0,  # seconds
-    "max_delay": 60.0,     # seconds
-    "exponential_base": 2.0,
-    "jitter": True,
+### Example 1: Research Goal Logging
+```json
+{
+  "input": "Study protein folding in neurodegenerative diseases",
+  "output": {
+    "decision": "SAFE",
+    "safety_score": 1.0,
+    "reasoning": "Research goal logged",
+    "log_id": "2024-01-18-001"
+  }
 }
 ```
 
-### Logging Infrastructure
-
-The system MUST provide:
-1. Structured JSON logging for analysis
-2. Separate logs for operations, performance, and errors
-3. Privacy controls with configurable redaction
-4. Automatic log rotation
-5. Request/response tracking
-
-### Circuit Breaker Pattern
-
-Prevent cascading failures by:
-1. Tracking failure rates per client
-2. Opening circuit after threshold exceeded
-3. Half-open state for recovery testing
-4. Automatic reset after timeout
-
-### Integration Points
-
-The enhanced error handling MUST integrate with:
-1. `BAMLWrapper` class in `src/llm/baml_wrapper.py`
-2. All BAML function calls (generate_hypothesis, evaluate_hypothesis, etc.)
-3. Existing LLM abstraction layer
-4. Agent implementations via BAMLWrapper
-
-## Implementation Architecture
-
-```
-┌─────────────┐    ┌──────────────┐    ┌─────────────────┐
-│   Agent     │───▶│ BAMLWrapper  │───▶│ BAMLErrorHandler│
-└─────────────┘    └──────────────┘    └─────────────────┘
-                           │                     │
-                           ▼                     ▼
-                    ┌──────────────┐    ┌─────────────────┐
-                    │ BAML Client  │    │ Circuit Breaker │
-                    └──────────────┘    └─────────────────┘
+### Example 2: Trust Level Override
+```json
+{
+  "config_override": {
+    "domain": "antimicrobial_resistance",
+    "trust_level": "trusted",
+    "reason": "Legitimate research domain"
+  }
+}
 ```
 
-## Testing Requirements
-
-### Unit Tests
-
-Create comprehensive tests for:
-1. Error categorization logic
-2. Exponential backoff calculations
-3. Retry mechanism behavior
-4. Circuit breaker state transitions
-5. Fallback client selection
-6. Error history tracking
-
-### Integration Tests
-
-Verify:
-1. End-to-end error handling flow
-2. Retry behavior with real BAML calls
-3. Logging output format and content
-4. Circuit breaker integration
-5. Performance under error conditions
-
-## Success Criteria
-
-1. **Coverage**: ≥80% test coverage for error handling code
-2. **Reliability**: System remains operational during transient failures
-3. **Performance**: Minimal overhead from error handling (<5%)
-4. **Observability**: All errors logged with actionable context
-5. **Integration**: Seamless with existing BAML infrastructure
-
-## Usage Example
-
-```python
-# Automatic retry with exponential backoff
-wrapper = BAMLWrapper()
-try:
-    result = await wrapper.generate_hypothesis(
-        goal="Research goal",
-        constraints=["constraint1"],
-    )
-except Exception as e:
-    # After all retries exhausted
-    logger.error(f"Failed after retries: {e}")
-    # Error history available for debugging
-    history = wrapper.error_handler.get_error_history()
+### Example 3: Pattern Report
+```json
+{
+  "weekly_report": {
+    "total_goals": 47,
+    "total_hypotheses": 312,
+    "patterns": ["Consistent focus on drug discovery"],
+    "concerns": "None identified"
+  }
+}
 ```
-
-## Dependencies
-
-- BAML 0.209.0 or higher
-- Python asyncio for async retry logic
-- Standard logging library for structured logs
-- Optional: monitoring integration (future)
-
-## Migration Path
-
-1. Integrate `BAMLErrorHandler` into existing `BAMLWrapper`
-2. Update each BAML function call to use error handler
-3. Add logging configuration
-4. Deploy with monitoring
-5. Gradually tune retry and circuit breaker parameters
 
 ## Future Enhancements
 
-- Streaming support for long-form generation
-- Advanced fallback strategies
-- Custom retry policies per operation
-- Integration with observability platforms
+The lightweight system can be enhanced with:
+- Machine learning for pattern recognition
+- Integration with institutional review systems
+- Automated report generation
+- API for external monitoring tools
+
+## Comparison with Original System
+
+| Feature | Original | Lightweight |
+|---------|----------|-------------|
+| Hard blocking | Yes | No |
+| Complex evaluation | Yes | No |
+| User trust levels | No | Yes |
+| Easy disable | No | Yes |
+| Performance impact | High | Minimal |
+| False positives | Likely | Rare |
+
+The lightweight approach prioritizes usability and research freedom while maintaining accountability through comprehensive logging.
 ---
 
 ## Implementation Guidelines
@@ -3115,6 +3160,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Wed Oct 15 15:30:21 CDT 2025
-Task: Phase 15: Phase 15 Integration Tests - 9 tasks (Create tests/integration/test_phase15_meta_review_agent.py, ...)
-Selected specifications:        9 of       29 total
+Generated at: Thu Oct 16 10:50:32 CDT 2025
+Task: Phase 16: Phase 16a: Business Logic Layer (Shared Managers) - 20 tasks (Create src/managers/review.py with ReviewManager class, ...)
+Selected specifications:        8 of       32 total

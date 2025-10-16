@@ -625,33 +625,235 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Keep token usage minimal (<150 per test - synthesizes multiple inputs)
 - [x] Note: Meta-Review has highest resource allocation (40.0 compute, 600s timeout)
 
-## Phase 16: Natural Language Interface
+## Phase 16: Natural Language Interface (CLI and MCP)
 
-### CLI Interface
-- [ ] Create main CLI entry point
-- [ ] Add command parsing
-- [ ] Write tests for CLI parsing
-- [ ] Implement interactive mode
-- [ ] Write tests for interactive mode
-- [ ] Add context optimization toggle commands
-- [ ] Write tests for optimization CLI commands
+**See**: specs-source/references/CLI-and-MCP/07-phase16-implementation-plan.md for detailed plan
+**Specs**: 017-natural-language-interface.md, 017a-cli-interface.md, 017b-mcp-server.md, 017c-integration-architecture.md
 
-### Input Processing
-- [ ] Add research goal parsing
-- [ ] Write tests for goal parsing
-- [ ] Implement constraint handling
-- [ ] Write tests for constraints
+### Phase 16a: Business Logic Layer (Shared Managers)
 
-### Phase 16 Integration Tests
-- [ ] Create tests/integration/test_phase16_natural_language_interface.py
-- [ ] Implement test_cli_entry_point
-- [ ] Implement test_command_parsing
-- [ ] Implement test_interactive_mode
-- [ ] Implement test_research_goal_parsing
-- [ ] Implement test_constraint_handling
-- [ ] Implement test_user_feedback_loop
-- [ ] Implement test_natural_language_understanding (may_fail)
-- [ ] Implement test_interface_responsiveness (may_fail)
+#### ResearchManager
+- [x] Create src/managers/ directory
+- [x] Create src/managers/research.py with ResearchManager class
+- [x] Implement start_research() method (integrates with SupervisorAgent)
+- [x] Implement get_research_status() method
+- [x] Implement list_research_projects() method
+- [x] Implement stop_research() method
+- [x] Implement get_research_metrics() method
+- [x] Write tests/unit/test_research_manager.py
+- [x] Test start_research_creates_project
+- [x] Test start_research_validates_goal
+- [x] Test start_research_submits_tasks
+- [x] Test get_research_status_returns_metrics
+- [x] Test list_research_projects_filters_by_status
+- [x] Test stop_research_terminates_tasks
+
+#### HypothesisManager
+- [x] Create src/managers/hypotheses.py with HypothesisManager class
+- [x] Implement generate_hypotheses() method
+- [x] Implement get_hypothesis() method
+- [x] Implement list_hypotheses() method (with filters and sorting)
+- [x] Implement evolve_hypothesis() method
+- [x] Implement submit_custom_hypothesis() method
+- [x] Write tests/unit/test_hypothesis_manager.py
+- [x] Test generate_hypotheses_creates_tasks
+- [x] Test get_hypothesis_retrieves_from_memory
+- [x] Test list_hypotheses_applies_filters
+- [x] Test list_hypotheses_sorts_by_elo
+- [x] Test evolve_hypothesis_creates_evolution_task
+- [x] Test submit_custom_hypothesis_validates_safety
+
+#### ReviewManager
+- [x] Create src/managers/review.py with ReviewManager class
+- [x] Implement submit_review() method
+- [x] Implement get_reviews() method
+- [x] Implement get_review_statistics() method
+- [x] Implement update_review() method
+- [x] Write tests/unit/test_review_manager.py
+- [x] Test submit_review_stores_in_memory
+- [x] Test submit_review_updates_elo
+- [x] Test get_reviews_retrieves_all_for_hypothesis
+- [x] Test get_review_statistics_aggregates_ratings
+
+#### RankingManager
+- [ ] Create src/managers/ranking.py with RankingManager class
+- [ ] Implement get_top_hypotheses() method
+- [ ] Implement run_tournament() method
+- [ ] Implement get_ranking_explanation() method
+- [ ] Implement compare_hypotheses() method
+- [ ] Write tests/unit/test_ranking_manager.py
+- [ ] Test get_top_hypotheses_sorts_by_elo
+- [ ] Test run_tournament_creates_matches
+- [ ] Test get_ranking_explanation_provides_reasoning
+- [ ] Test compare_hypotheses_shows_differences
+
+### Phase 16b: CLI Interface (Typer)
+
+#### Dependencies and Structure
+- [ ] Add typer, rich, httpx, pyjwt, pyyaml, jinja2 to pyproject.toml
+- [ ] Create src/cli/ directory structure
+- [ ] Create src/cli/commands/ subdirectory
+- [ ] Create src/cli/formatters/ subdirectory
+
+#### CLI Entry Point
+- [ ] Create src/cli/main.py with Typer app
+- [ ] Add global options (--config, --format, --verbose)
+- [ ] Register subcommands (research, hypotheses, review, results)
+- [ ] Add CLI entry point to pyproject.toml scripts
+- [ ] Write tests/unit/test_cli_main.py
+
+#### Research Commands
+- [ ] Create src/cli/commands/research.py
+- [ ] Implement research start command
+- [ ] Implement research status command
+- [ ] Implement research list command
+- [ ] Implement research stop command
+- [ ] Write tests/unit/test_cli_research_commands.py
+
+#### Hypothesis Commands
+- [ ] Create src/cli/commands/hypotheses.py
+- [ ] Implement hypotheses generate command
+- [ ] Implement hypotheses list command
+- [ ] Implement hypotheses show command
+- [ ] Implement hypotheses evolve command
+- [ ] Implement hypotheses submit command (custom hypothesis)
+- [ ] Write tests/unit/test_cli_hypothesis_commands.py
+
+#### Review Commands
+- [ ] Create src/cli/commands/review.py
+- [ ] Implement review submit command
+- [ ] Implement review list command
+- [ ] Implement review stats command
+- [ ] Write tests/unit/test_cli_review_commands.py
+
+#### Results Commands
+- [ ] Create src/cli/commands/results.py
+- [ ] Implement results top command
+- [ ] Implement results export command
+- [ ] Implement results summary command
+- [ ] Write tests/unit/test_cli_results_commands.py
+
+#### Output Formatters
+- [ ] Create src/cli/formatters/text.py with rich tables/panels
+- [ ] Create src/cli/formatters/json.py
+- [ ] Create src/cli/formatters/yaml.py
+- [ ] Create src/cli/formatters/template.py with Jinja2
+- [ ] Write tests/unit/test_cli_formatters.py
+- [ ] Test text_formatter_research_project
+- [ ] Test text_formatter_hypothesis_list
+- [ ] Test json_formatter_output
+- [ ] Test yaml_formatter_output
+- [ ] Test template_formatter_with_jinja2
+
+#### Authentication
+- [ ] Create src/cli/auth.py with CLIAuthenticator class
+- [ ] Implement local_login() method
+- [ ] Implement oauth_login() method with PKCE
+- [ ] Implement get_current_token() method
+- [ ] Implement refresh_token() method
+- [ ] Write tests/unit/test_cli_auth.py
+- [ ] Test local_login_stores_user_id
+- [ ] Test oauth_login_pkce_flow
+- [ ] Test token_refresh
+
+#### Configuration
+- [ ] Create src/cli/config.py with CLIConfig class
+- [ ] Implement load() method (from YAML)
+- [ ] Implement save() method (to YAML)
+- [ ] Add config validation
+- [ ] Write tests/unit/test_cli_config.py
+
+### Phase 16c: MCP Server (FastMCP)
+
+#### Dependencies and Structure
+- [ ] Add fastmcp dependency to pyproject.toml
+- [ ] Create src/mcp/ directory structure
+
+#### MCP Server
+- [ ] Create src/mcp/server.py with FastMCP app
+- [ ] Configure OAuth 2.1 with PKCE
+- [ ] Register tools, resources, prompts
+- [ ] Add startup script scripts/start-mcp-server.sh
+
+#### MCP Tools
+- [ ] Create src/mcp/tools.py
+- [ ] Implement start_research tool (research:write scope)
+- [ ] Implement generate_hypotheses tool (hypotheses:generate scope)
+- [ ] Implement list_hypotheses tool (hypotheses:read scope)
+- [ ] Implement evolve_hypothesis tool (hypotheses:generate scope)
+- [ ] Implement review_hypothesis tool (reviews:write scope)
+- [ ] Implement get_results tool (results:read scope)
+- [ ] Write tests/unit/test_mcp_tools.py
+- [ ] Test tools_require_authentication
+- [ ] Test tools_check_scopes
+
+#### MCP Resources
+- [ ] Create src/mcp/resources.py
+- [ ] Implement research://projects/{id} resource
+- [ ] Implement hypothesis://{id} resource
+- [ ] Format resources as markdown
+- [ ] Write tests/unit/test_mcp_resources.py
+- [ ] Test research_project_resource
+- [ ] Test hypothesis_resource
+
+#### MCP Prompts
+- [ ] Create src/mcp/prompts.py
+- [ ] Implement research_workflow prompt
+- [ ] Implement hypothesis_analysis prompt
+- [ ] Write tests/unit/test_mcp_prompts.py
+
+#### MCP Authentication
+- [ ] Create src/mcp/auth.py with MCPAuthenticator class
+- [ ] Implement create_authorization_url() with PKCE
+- [ ] Implement exchange_code_for_token() method
+- [ ] Implement code verifier/challenge generation
+- [ ] Write tests/unit/test_mcp_auth.py
+- [ ] Test pkce_code_verifier_generation
+- [ ] Test pkce_code_challenge_generation
+
+#### MCP Rate Limiting
+- [ ] Create src/mcp/rate_limiter.py with TokenBucketRateLimiter
+- [ ] Implement check_rate_limit() method
+- [ ] Add token refill logic
+- [ ] Write tests/unit/test_mcp_rate_limiter.py
+- [ ] Test rate_limiter_allows_within_limit
+- [ ] Test rate_limiter_blocks_over_limit
+
+#### MCP Error Handling
+- [ ] Create src/mcp/errors.py with custom MCPError classes
+- [ ] Implement ResearchNotFoundError
+- [ ] Implement HypothesisNotFoundError
+- [ ] Implement RateLimitError
+- [ ] Implement InsufficientScopesError
+- [ ] Implement InvalidInputError
+
+### Phase 16d: Integration and Testing
+
+#### CLI Integration Tests
+- [ ] Create tests/integration/test_phase16_cli.py
+- [ ] Implement test_cli_full_research_workflow
+- [ ] Implement test_cli_output_formats
+- [ ] Implement test_cli_authentication_flow
+
+#### MCP Integration Tests
+- [ ] Create tests/integration/test_phase16_mcp.py
+- [ ] Implement test_mcp_full_research_workflow
+- [ ] Implement test_mcp_resources_accessible
+- [ ] Implement test_mcp_authentication_flow
+
+#### CLI-MCP Consistency Tests (CRITICAL)
+- [ ] Create tests/integration/test_phase16_integration.py
+- [ ] Implement test_cli_mcp_produce_identical_results
+- [ ] Implement test_shared_manager_layer
+- [ ] Implement test_concurrent_cli_mcp_access
+
+#### Documentation
+- [ ] Create docs/cli-user-guide.md
+- [ ] Create docs/mcp-integration-guide.md
+- [ ] Create docs/api-reference.md
+- [ ] Add installation instructions
+- [ ] Add authentication setup guides
+- [ ] Add example workflows
 
 ## Phase 17: Integration and Polish
 
