@@ -690,17 +690,17 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 ### Phase 16b: CLI Interface (Typer)
 
 #### Dependencies and Structure
-- [ ] Add typer, rich, httpx, pyjwt, pyyaml, jinja2 to pyproject.toml
-- [ ] Create src/cli/ directory structure
-- [ ] Create src/cli/commands/ subdirectory
-- [ ] Create src/cli/formatters/ subdirectory
+- [x] Add typer, rich, httpx, pyjwt, pyyaml, jinja2 to pyproject.toml
+- [x] Create src/cli/ directory structure
+- [x] Create src/cli/commands/ subdirectory
+- [x] Create src/cli/formatters/ subdirectory
 
 #### CLI Entry Point
-- [ ] Create src/cli/main.py with Typer app
-- [ ] Add global options (--config, --format, --verbose)
+- [x] Create src/cli/main.py with Typer app
+- [x] Add global options (--config, --format, --verbose)
 - [ ] Register subcommands (research, hypotheses, review, results)
-- [ ] Add CLI entry point to pyproject.toml scripts
-- [ ] Write tests/unit/test_cli_main.py
+- [x] Add CLI entry point to pyproject.toml scripts
+- [x] Write tests/unit/test_cli_main.py
 
 #### Research Commands
 - [ ] Create src/cli/commands/research.py
