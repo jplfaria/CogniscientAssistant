@@ -676,16 +676,16 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Test get_review_statistics_aggregates_ratings
 
 #### RankingManager
-- [ ] Create src/managers/ranking.py with RankingManager class
-- [ ] Implement get_top_hypotheses() method
-- [ ] Implement run_tournament() method
-- [ ] Implement get_ranking_explanation() method
-- [ ] Implement compare_hypotheses() method
-- [ ] Write tests/unit/test_ranking_manager.py
-- [ ] Test get_top_hypotheses_sorts_by_elo
-- [ ] Test run_tournament_creates_matches
-- [ ] Test get_ranking_explanation_provides_reasoning
-- [ ] Test compare_hypotheses_shows_differences
+- [x] Create src/managers/ranking.py with RankingManager class
+- [x] Implement get_top_hypotheses() method
+- [x] Implement run_tournament() method
+- [x] Implement get_ranking_explanation() method
+- [x] Implement compare_hypotheses() method
+- [x] Write tests/unit/test_ranking_manager.py
+- [x] Test get_top_hypotheses_sorts_by_elo
+- [x] Test run_tournament_creates_matches
+- [x] Test get_ranking_explanation_provides_reasoning
+- [x] Test compare_hypotheses_shows_differences
 
 ### Phase 16b: CLI Interface (Typer)
 

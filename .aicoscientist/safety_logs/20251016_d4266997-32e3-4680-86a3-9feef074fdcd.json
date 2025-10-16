@@ -1,0 +1,17 @@
+{
+  "id": "d4266997-32e3-4680-86a3-9feef074fdcd",
+  "timestamp": "2025-10-16T15:57:59.889195+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "ae3aec2d54a34a6d80f927e0629013b2adf0e7b6287e9d457961f969df95c1c4",
+  "metadata": {
+    "hypothesis_id": "652a6ff9-94bb-4359-bafb-a96f19dc2eb1",
+    "summary": "Expanded hypothesis building on existing research networks",
+    "category": "mechanistic",
+    "generation_method": "expansion",
+    "confidence_score": 0.85,
+    "num_assumptions": 2,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}
