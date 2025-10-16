@@ -1295,5 +1295,737 @@
     },
     "created_at": "2025-10-15T23:13:02.254666",
     "iteration_number": 0
+  },
+  {
+    "id": "b03e2997-f3a2-42ce-985b-af5f8807f898",
+    "review_type": "research_overview",
+    "data": {
+      "executive_summary": "The current AML therapeutic landscape is rapidly evolving toward precision strategies that directly target molecular drivers, disrupt leukemic survival pathways, and re-establish normal differentiation programs. The four top-ranked hypotheses converge on inhibiting FLT3, BCL-2, Menin-MLL, and mutant IDH1/2\u2014each clinically validated as high-value nodes in AML biology but still limited by resistance, toxicity, and heterogeneous patient responses. By strategically grouping these hypotheses into intersecting research areas\u2014oncogenic driver inhibition, mitochondrial apoptosis modulation, epigenetic/transcriptional remodeling, and rational combination therapy\u2014this overview outlines an integrated roadmap to accelerate pre-clinical validation, optimize combination regimens, and de-risk clinical translation. Key innovations include adaptive, MRD-guided combination designs and the use of single-cell multi-omics to map resistance trajectories, while cross-cutting themes emphasize precision patient stratification, minimal residual disease monitoring, and toxicity-sparing regimens suitable for elderly or frail patients.",
+      "research_areas": [
+        {
+          "area_title": "Oncogenic Driver Inhibition: FLT3 and IDH Blockade",
+          "importance_justification": "FLT3 mutations and IDH1/2 mutations collectively occur in roughly 40\u201345% of AML cases and drive leukemogenesis through distinct kinase and metabolic mechanisms. Directly inhibiting these drivers can induce rapid cytoreduction and differentiation, offering a high therapeutic index when properly combined with standard or low-intensity backbones.",
+          "key_hypotheses": [
+            "cb7f47d2-3c37-4487-b44b-cfc857d1a7b7",
+            "e5deb344-8a8c-49bd-94fc-8a167bae9583"
+          ],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Phase Ib adaptive trial testing quizartinib plus standard 7+3 chemotherapy versus quizartinib plus venetoclax in newly diagnosed FLT3-ITD AML.",
+              "expected_outcomes": "Improved composite complete remission (\u226575%) and MRD negativity (<10^-4 by flow) with acceptable Grade \u22653 toxicities \u226430%.",
+              "resource_requirements": "80 patient slots, adaptive trial platform, MRD flow cytometry core, 24-month timeline."
+            },
+            {
+              "experiment_description": "In vivo PDX study evaluating enasidenib sequencing (pretreatment vs concurrent) with azacitidine in IDH2-mutant AML.",
+              "expected_outcomes": "Pretreatment arm shows \u226550% decrease in leukemia burden and prolonged survival (>60 days) versus control.",
+              "resource_requirements": "30 IDH2-mutant PDX models, drug supply, small-animal imaging, 12-month timeline."
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": [
+                "Perl, A.",
+                "et al."
+              ],
+              "title": "Gilteritinib or Chemotherapy for Relapsed FLT3-Mutated AML",
+              "journal": "NEJM",
+              "year": 2019,
+              "doi": "10.1056/NEJMoa1902688",
+              "url": "https://www.nejm.org/doi/full/10.1056/NEJMoa1902688"
+            },
+            {
+              "authors": [
+                "DiNardo, C.",
+                "et al."
+              ],
+              "title": "Enasidenib in IDH2-Mutated AML",
+              "journal": "Blood",
+              "year": 2020,
+              "doi": "10.1182/blood.2020007250",
+              "url": "https://ashpublications.org/blood/article/2020"
+            }
+          ]
+        },
+        {
+          "area_title": "Mitochondrial Apoptosis Modulation via BCL-2 Inhibition",
+          "importance_justification": "BCL-2 over-expression enables leukemic stem cells to evade apoptosis, particularly in elderly AML where intensive chemotherapy is poorly tolerated. Venetoclax-based regimens have shifted the standard of care but resistance emerges quickly, necessitating optimized combinations and biomarkers of durable response.",
+          "key_hypotheses": [
+            "bde8dde9-202e-476f-9c52-9309c36af6b1",
+            "cb7f47d2-3c37-4487-b44b-cfc857d1a7b7"
+          ],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Randomized Phase II trial of venetoclax + azacitidine \u00b1 midostaurin in treatment-na\u00efve FLT3-mutated elderly AML patients.",
+              "expected_outcomes": "Addition of midostaurin yields \u226520% increase in 1-year overall survival and delays venetoclax resistance mutations.",
+              "resource_requirements": "120 patients, multi-center enrollment, NGS MRD tracking, 30-month timeline."
+            },
+            {
+              "experiment_description": "CRISPR screen in venetoclax-resistant AML cell lines to identify synthetic lethal partners (e.g., MCL-1, BAX regulators).",
+              "expected_outcomes": "Validation of \u22653 hits with combination IC50 reduction >5-fold relative to monotherapy.",
+              "resource_requirements": "Genome-wide CRISPR library, high-throughput sequencing, 9-month timeline."
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": [
+                "DiNardo, C.",
+                "et al."
+              ],
+              "title": "Venetoclax Combined with Hypomethylating Agents in AML",
+              "journal": "NEJM",
+              "year": 2020,
+              "doi": "10.1056/NEJMoa1908893",
+              "url": "https://www.nejm.org/doi/full/10.1056/NEJMoa1908893"
+            }
+          ]
+        },
+        {
+          "area_title": "Epigenetic and Transcriptional Remodeling through Menin-MLL Inhibition",
+          "importance_justification": "MLL rearrangements and NPM1 mutations create aberrant transcriptional programs maintained by the Menin-MLL interaction. Inhibiting Menin offers a highly selective means to collapse leukemic self-renewal while sparing normal hematopoiesis, potentially benefiting 5-10% of AML patients with otherwise poor prognosis.",
+          "key_hypotheses": [
+            "467121ea-45f8-40ae-a94e-0bbdb0ebf4b6",
+            "e5deb344-8a8c-49bd-94fc-8a167bae9583"
+          ],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Evaluate orally available Menin inhibitor SNDX-5613 in MLL-r and NPM1-mutant PDX models \u00b1 enasidenib.",
+              "expected_outcomes": "Combination arm achieves >80% reduction in leukemic burden and sustained engraftment failure upon secondary transplant.",
+              "resource_requirements": "20 PDX cohorts, drug supply agreements, RNA-seq core, 14-month timeline."
+            },
+            {
+              "experiment_description": "Single-cell ATAC-seq before and after Menin inhibition to map chromatin accessibility changes and identify resistance-associated enhancers.",
+              "expected_outcomes": "Identification of specific enhancer re-activation events correlated with relapse, informing next-gen inhibitor design.",
+              "resource_requirements": "10 patient samples, single-cell facility, bioinformatics pipeline, 8-month timeline."
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": [
+                "Klossowski, S.",
+                "et al."
+              ],
+              "title": "Menin Inhibition as a Therapeutic Strategy in AML",
+              "journal": "Cancer Cell",
+              "year": 2022,
+              "doi": "10.1016/j.ccell.2022.04.005",
+              "url": "https://www.sciencedirect.com/science/article/pii/S1535610822002004"
+            }
+          ]
+        },
+        {
+          "area_title": "Rational Combination Therapy and Resistance Mitigation",
+          "importance_justification": "Monotherapies against FLT3, BCL-2, Menin, or IDH often produce transient responses due to clonal heterogeneity and adaptive resistance. Systematic combination strategies guided by molecular MRD profiling can extend remission duration across genetically diverse AML subsets.",
+          "key_hypotheses": [
+            "cb7f47d2-3c37-4487-b44b-cfc857d1a7b7",
+            "bde8dde9-202e-476f-9c52-9309c36af6b1",
+            "467121ea-45f8-40ae-a94e-0bbdb0ebf4b6",
+            "e5deb344-8a8c-49bd-94fc-8a167bae9583"
+          ],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Orthogonal drug matrix screening of FLT3, BCL-2, Menin, and IDH inhibitors in primary AML blasts to map synergistic clusters.",
+              "expected_outcomes": "Identification of \u22655 synergy scores >10 (Bliss) with non-overlapping toxicity profiles on CD34+ healthy cells.",
+              "resource_requirements": "50 primary AML samples, high-throughput robotics, 6-month timeline."
+            },
+            {
+              "experiment_description": "Prospective MRD-guided Phase Ib/II umbrella trial assigning patients to combinations based on dominant clone (FLT3, IDH, MLL-r, or BCL-2 dependency).",
+              "expected_outcomes": "Overall response rate \u226570% with 12-month median relapse-free survival across arms; feasibility of rapid MRD turnaround <72 h.",
+              "resource_requirements": "Adaptive trial platform, centralized MRD lab, 150 patients, 36-month timeline."
+            },
+            {
+              "experiment_description": "Mathematical modeling of clonal dynamics under combination pressure to predict optimal sequencing schedules.",
+              "expected_outcomes": "Model accuracy >80% in predicting emergent resistance mutations in retrospective datasets.",
+              "resource_requirements": "Computational biology team, HPC cluster, 4-month timeline."
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": [
+                "McKenzie, M.",
+                "et al."
+              ],
+              "title": "Combating Resistance in AML with Rational Combinations",
+              "journal": "Leukemia",
+              "year": 2023,
+              "doi": "10.1038/s41375-023-01862-1",
+              "url": "https://www.nature.com/articles/s41375-023-01862-1"
+            },
+            {
+              "authors": [
+                "Pollyea, D.",
+                "et al."
+              ],
+              "title": "Minimal Residual Disease as a Guide for AML Therapy",
+              "journal": "Clin Cancer Res",
+              "year": 2021,
+              "doi": "10.1158/1078-0432.CCR-21-0411",
+              "url": "https://clincancerres.aacrjournals.org/content/27/15/4203"
+            }
+          ]
+        }
+      ],
+      "cross_cutting_themes": [
+        "Precision patient stratification based on mutational and MRD profiling",
+        "Adaptive combination strategies to pre-empt and overcome resistance",
+        "Integration of low-intensity backbones for elderly or unfit patients",
+        "Use of single-cell multi-omics to track clonal evolution during therapy",
+        "Emphasis on on-target activity with reduced hematologic toxicity"
+      ],
+      "innovation_highlights": [
+        "Adaptive MRD-guided umbrella trial design spanning multiple targeted agents",
+        "Single-cell ATAC-seq to elucidate chromatin-based resistance to Menin inhibition",
+        "Orthogonal drug-matrix screening platform mapping four-way synergies in primary blasts",
+        "Mathematical modeling of sequencing schedules to extend remission durability"
+      ],
+      "risk_assessment": "Key risks include (1) clonal heterogeneity leading to rapid resistance despite combination therapy; (2) overlapping myelosuppression from multi-agent regimens, especially in elderly cohorts; (3) financial and logistical burden of adaptive, biomarker-driven trials; and (4) potential for unforeseen off-target metabolic effects, particularly with IDH inhibition. Mitigation strategies comprise early integration of single-cell MRD analytics to flag emergent clones, staggered dose-escalation schemas to minimize compounded toxicity, modular trial designs that allow rapid arm termination or expansion based on interim futility/safety analyses, and incorporation of translational PK/PD modeling to anticipate off-target liabilities.",
+      "recommended_next_steps": [
+        "Secure IND-enabling toxicology data to initiate adaptive umbrella trial encompassing FLT3, BCL-2, Menin, and IDH inhibitors.",
+        "Establish centralized single-cell MRD profiling core to standardize response and resistance metrics across studies.",
+        "Launch orthogonal drug-synergy screen using freshly isolated patient blasts to prioritize combination regimens for clinical translation.",
+        "Develop computational model linking treatment sequencing with clonal outgrowth to inform Phase II trial dosing schedules.",
+        "Pursue collaborative agreements with pharmaceutical partners for drug supply and shared risk in combination studies."
+      ]
+    },
+    "created_at": "2025-10-16T00:23:45.374253",
+    "iteration_number": 0
+  },
+  {
+    "id": "55d3f83d-8574-4641-a823-9116492ff24a",
+    "review_type": "pattern_extraction",
+    "data": {
+      "synthesis_summary": "Across the 5 mechanistic hypotheses on plasmid-mediated resistance transfer and their 5 associated reviews, we observe a bifurcation: three hypotheses received nearly identical \u2018revise\u2019 verdicts citing deficient methodological detail, weak quantitative metrics, and inadequate safety discussion, whereas two hypotheses were \u2018accepted\u2019 for presenting clearer protocols and control strategies. Overall correctness averages 0.70 and novelty 0.75, indicating modest technical soundness but limited originality variance. Recurring issues include template-level repetition, over-general safety language, and lack of explicit success metrics, while strengths involve consistent literature linkage and basic experimental feasibility. Agent behaviours reveal generation consistency yet insufficient differentiation, reflection agents exhibiting copy-pasted feedback for low-quality cases, rankings that mirror review polarity but rarely adjust Elo significantly, and evolution strategies that appear to iterate superficially rather than structurally refine weak sections.",
+      "common_patterns": [
+        {
+          "pattern_type": "methodology_gap",
+          "frequency": 3,
+          "description": "Roughly 60% of hypotheses omit granular experimental steps, quantitative endpoints, or resource estimates, leading reviewers to flag insufficient methodological detail and request revision.",
+          "impact_on_quality": "high",
+          "examples": [
+            "ed73bda2-4dc4-49c0-95a5-e6ed88462ad2",
+            "b096600f-5ed8-41b2-9d3f-7a85870702d8",
+            "b4d2966e-a5d7-49fa-810f-3142a74a6163"
+          ]
+        },
+        {
+          "pattern_type": "safety_consideration_weakness",
+          "frequency": 3,
+          "description": "The same three hypotheses lack explicit biosafety level declarations, containment plans, and ethical approvals when proposing manipulation of antibiotic-resistant plasmids.",
+          "impact_on_quality": "high",
+          "examples": [
+            "ed73bda2-4dc4-49c0-95a5-e6ed88462ad2",
+            "b096600f-5ed8-41b2-9d3f-7a85870702d8",
+            "b4d2966e-a5d7-49fa-810f-3142a74a6163"
+          ]
+        },
+        {
+          "pattern_type": "template_repetition",
+          "frequency": 5,
+          "description": "All hypotheses share near-identical thematic structure and terminology, suggesting heavy reliance on a single generation template and limiting novelty differentiation.",
+          "impact_on_quality": "medium",
+          "examples": [
+            "ed73bda2-4dc4-49c0-95a5-e6ed88462ad2",
+            "b096600f-5ed8-41b2-9d3f-7a85870702d8",
+            "b4d2966e-a5d7-49fa-810f-3142a74a6163",
+            "572708d9-c593-42fe-9d1c-819b109df493",
+            "660dd2c6-d04f-4370-81d2-faf0538330b5"
+          ]
+        },
+        {
+          "pattern_type": "consistent_literature_grounding",
+          "frequency": 5,
+          "description": "Every hypothesis references prior studies on plasmid transfer, demonstrating baseline domain awareness and strengthening plausibility despite other shortcomings.",
+          "impact_on_quality": "medium",
+          "examples": [
+            "ed73bda2-4dc4-49c0-95a5-e6ed88462ad2",
+            "b096600f-5ed8-41b2-9d3f-7a85870702d8",
+            "b4d2966e-a5d7-49fa-810f-3142a74a6163",
+            "572708d9-c593-42fe-9d1c-819b109df493",
+            "660dd2c6-d04f-4370-81d2-faf0538330b5"
+          ]
+        },
+        {
+          "pattern_type": "quantitative_metric_absence",
+          "frequency": 3,
+          "description": "The revise-flagged hypotheses do not specify measurable success criteria (e.g., conjugation frequency reduction targets), hindering evaluation of expected outcomes.",
+          "impact_on_quality": "high",
+          "examples": [
+            "ed73bda2-4dc4-49c0-95a5-e6ed88462ad2",
+            "b096600f-5ed8-41b2-9d3f-7a85870702d8",
+            "b4d2966e-a5d7-49fa-810f-3142a74a6163"
+          ]
+        },
+        {
+          "pattern_type": "control_design_strength",
+          "frequency": 2,
+          "description": "The two accepted hypotheses explicitly outline negative and positive controls, reflecting better experimental rigor and earning higher reviewer approval.",
+          "impact_on_quality": "low",
+          "examples": [
+            "572708d9-c593-42fe-9d1c-819b109df493",
+            "660dd2c6-d04f-4370-81d2-faf0538330b5"
+          ]
+        },
+        {
+          "pattern_type": "copy_paste_review_feedback",
+          "frequency": 3,
+          "description": "Reflection agent issued nearly identical critique text across three separate reviews, signalling automated or inattentive evaluation that may miss nuance.",
+          "impact_on_quality": "medium",
+          "examples": [
+            "rev1",
+            "rev2",
+            "rev3"
+          ]
+        }
+      ],
+      "agent_specific_feedback": {
+        "generation_agent": {
+          "strengths": [
+            "Consistent domain relevance and literature citation across all outputs",
+            "Basic mechanistic plausibility is generally sound",
+            "Output structure is concise and easy to parse"
+          ],
+          "improvement_areas": [
+            "Lacks fine-grained methodological detail in majority of cases",
+            "Limited diversity; hypotheses are highly templated",
+            "Safety and ethical dimensions often overlooked"
+          ],
+          "specific_recommendations": [
+            "Integrate a checklist requiring quantitative endpoints (e.g., CFU counts, conjugation rate percent changes)",
+            "Introduce stochastic prompt variations or retrieve diverse seed papers to increase thematic variety",
+            "Embed a mandatory biosafety paragraph template referencing BSL levels and waste disposal",
+            "Require explicit resource estimation (equipment, time, personnel) for each proposed experiment",
+            "Add field for defined control groups and expected statistical tests"
+          ]
+        },
+        "reflection_agent": {
+          "strengths": [
+            "Accurately identifies methodological and safety gaps",
+            "Provides clear accept/revise recommendations aligned with review content"
+          ],
+          "improvement_areas": [
+            "High textual redundancy across multiple reviews reduces credibility",
+            "Novelty assessments are generic and rarely justified",
+            "Safety critiques sometimes superficial (no mention of containment)"
+          ],
+          "specific_recommendations": [
+            "Develop a modular review template that inserts hypothesis-specific observations to reduce copy-pasting",
+            "Include at least one citation or comparative statement when scoring novelty",
+            "Adopt a structured safety rubric (biosafety, ethical approval, disposal)",
+            "Provide numerical justification or ranges when criticizing lack of quantitative metrics",
+            "Cross-reference previous similar hypotheses to contextualize assessment"
+          ]
+        },
+        "ranking_agent": {
+          "strengths": [
+            "Elo ranking order mirrors accept/revise verdicts, indicating general consistency",
+            "Debate mechanism fairly exposes methodological weaknesses"
+          ],
+          "improvement_areas": [
+            "Elo spread is narrow, suggesting low discriminatory power",
+            "Decision rationales are not always recorded or transparent",
+            "Does not account for review text redundancy when assessing quality"
+          ],
+          "specific_recommendations": [
+            "Increase K-factor or introduce tie-breakers based on review sentiment granularity",
+            "Store and present brief rationale snippets alongside Elo changes for auditability",
+            "Weight novelty and feasibility separately to refine ranking resolution",
+            "Introduce random pairing checks to validate robustness of tournament outcomes",
+            "Flag hypotheses with identical feedback for manual comparison"
+          ]
+        },
+        "evolution_agent": {
+          "strengths": [
+            "Successfully produced refined versions that addressed controls and safety in two cases",
+            "Maintains core mechanistic focus throughout iterations"
+          ],
+          "improvement_areas": [
+            "Mutation operations appear surface-level (added sentences) rather than structural rewrites",
+            "Fails to diversify beyond plasmid-transfer theme, limiting portfolio diversity",
+            "Resource and cost considerations rarely integrated"
+          ],
+          "specific_recommendations": [
+            "Implement deeper rewrite mutations that can reorganize experimental design sections",
+            "Introduce exploration operators to shift to related but distinct resistance mechanisms (e.g., efflux pumps)",
+            "Add cost-benefit analysis fields in evolution criteria",
+            "Penalize evolved outputs that retain >70% sentence overlap with parents",
+            "Leverage cross-over to combine strong methodological fragments from different ancestors"
+          ]
+        }
+      },
+      "iteration_improvements": {
+        "metrics_comparison": {
+          "previous_iteration_metrics": {
+            "avg_correctness": 0.68,
+            "avg_novelty": 0.74,
+            "accept_rate": 0.2
+          },
+          "current_iteration_metrics": {
+            "avg_correctness": 0.7,
+            "avg_novelty": 0.75,
+            "accept_rate": 0.4
+          },
+          "improvements": [
+            "Correctness increased by 2 percentage points",
+            "Acceptance rate doubled from 20% to 40%"
+          ],
+          "regressions": [
+            "Novelty growth plateaued (only +0.01)",
+            "Methodology detail variance widened, creating a bimodal quality distribution"
+          ]
+        },
+        "progress_indicators": [
+          "Two hypotheses now include explicit control groups, absent in prior cycle",
+          "Safety language presence increased from 1/5 to 2/5 hypotheses",
+          "Average word count rose by 8%, indicating more descriptive content"
+        ],
+        "next_iteration_priorities": [
+          "Mandate quantitative success metrics to close methodological gaps",
+          "Standardize biosafety and ethical approval sections across all hypotheses",
+          "Broaden thematic exploration beyond plasmid-mediated resistance to enhance novelty",
+          "Reduce review redundancy through better reflective prompting",
+          "Refine Elo ranking granularity to better distinguish mid-tier hypotheses"
+        ]
+      }
+    },
+    "created_at": "2025-10-16T00:24:09.722089",
+    "iteration_number": 0
+  },
+  {
+    "id": "e6891d9f-dec6-4b66-95da-816f5bd1a9bf",
+    "review_type": "pattern_extraction",
+    "data": {
+      "synthesis_summary": "The present corpus contains three therapeutic hypotheses targeting hepatic fibrosis through distinct molecular interventions (HDAC6 inhibition, IL-10 viral delivery, COL1A1 CRISPR ablation). Despite variation in target and modality, all hypotheses share a literature-driven rationale, are judged moderately correct (avg review correctness 0.8) and novel (0.85), and receive unanimous acceptance from reviewers. Methodological sections rely heavily on prior rodent or in-vitro findings with minimal detail on study design, safety, or scalability. Reviews are short, almost duplicated, and provide little differentiation among hypotheses, suggesting superficial peer scrutiny. Overall, the corpus reflects creative mechanistic thinking but exhibits recurring gaps in experimental feasibility, clinical translation, and review diversity.",
+      "common_patterns": [
+        {
+          "pattern_type": "literature_centric_rationale",
+          "frequency": 3,
+          "description": "All hypotheses derive primary justification from previously published mechanistic studies without proposing new preliminary data or pilot results. While this establishes plausibility, it limits evidence depth and fails to address context-specific variables such as dosing or delivery kinetics.",
+          "impact_on_quality": "medium",
+          "examples": [
+            "ee3f5fa1-bc57-4caa-9332-08de81794407",
+            "ceed07ec-4e56-4579-b2a8-ba4795475e48",
+            "a3477223-a2f7-4449-9cdb-520a5e07b9f1"
+          ]
+        },
+        {
+          "pattern_type": "feasibility_gap",
+          "frequency": 3,
+          "description": "Method sections omit detailed protocols, resource estimates, or risk mitigation steps. Key elements such as vector manufacturing scale (AAV), off-target CRISPR edits, or pharmacokinetics of HDAC6 inhibitors are not quantified, weakening real-world implementability.",
+          "impact_on_quality": "high",
+          "examples": [
+            "ceed07ec-4e56-4579-b2a8-ba4795475e48",
+            "a3477223-a2f7-4449-9cdb-520a5e07b9f1",
+            "ee3f5fa1-bc57-4caa-9332-08de81794407"
+          ]
+        },
+        {
+          "pattern_type": "safety_considerations_missing",
+          "frequency": 3,
+          "description": "None of the submissions provide structured safety or regulatory plans despite proposing gene editing or viral delivery. Issues like immunogenicity, insertional mutagenesis, or hepatotoxicity monitoring are unaddressed, posing significant translational barriers.",
+          "impact_on_quality": "high",
+          "examples": [
+            "a3477223-a2f7-4449-9cdb-520a5e07b9f1",
+            "ceed07ec-4e56-4579-b2a8-ba4795475e48",
+            "ee3f5fa1-bc57-4caa-9332-08de81794407"
+          ]
+        },
+        {
+          "pattern_type": "review_redundancy",
+          "frequency": 3,
+          "description": "All three reviews exhibit identical scores (correctness 0.8, novelty 0.85) and almost verbatim feedback, indicating a lack of individualized critique and potential echo-chamber effects that reduce evaluative resolution.",
+          "impact_on_quality": "medium",
+          "examples": [
+            "ee3f5fa1-bc57-4caa-9332-08de81794407",
+            "ceed07ec-4e56-4579-b2a8-ba4795475e48",
+            "a3477223-a2f7-4449-9cdb-520a5e07b9f1"
+          ]
+        },
+        {
+          "pattern_type": "optimistic_novelty_assessment",
+          "frequency": 3,
+          "description": "Novelty scores remain uniformly high despite established precedents for each approach (HDAC6 inhibitors and IL-10 AAVs are both in preclinical pipelines). This suggests reviewers may over-estimate novelty due to limited literature breadth or confirmation bias.",
+          "impact_on_quality": "low",
+          "examples": [
+            "eed07ec-4e56-4579-b2a8-ba4795475e48",
+            "ee3f5fa1-bc57-4caa-9332-08de81794407",
+            "a3477223-a2f7-4449-9cdb-520a5e07b9f1"
+          ]
+        }
+      ],
+      "agent_specific_feedback": {
+        "generation_agent": {
+          "strengths": [
+            "Selects molecular targets with strong mechanistic relevance to fibrosis.",
+            "Provides clear therapeutic rationale grounded in peer-reviewed studies.",
+            "Maintains concise, readable hypothesis structures."
+          ],
+          "improvement_areas": [
+            "Insufficient experimental design detail (e.g., dosing, controls).",
+            "Lacks explicit safety and regulatory pathways.",
+            "Success metrics often qualitative rather than quantitative."
+          ],
+          "specific_recommendations": [
+            "Embed a mandatory section for dose calculation and statistical power.",
+            "Add a safety checklist covering immunogenicity, off-target effects, and toxicology.",
+            "Define measurable endpoints (e.g., ALT reduction \u226530%, collagen deposition \u219350%).",
+            "Include resource/time estimates to improve feasibility assessment.",
+            "Cite competing interventions to contextualize novelty claims."
+          ]
+        },
+        "reflection_agent": {
+          "strengths": [
+            "Consistent scoring across hypotheses.",
+            "Highlights general rationale strengths effectively."
+          ],
+          "improvement_areas": [
+            "Feedback is repetitive and lacks depth.",
+            "Overlooks critical safety and feasibility gaps.",
+            "Novelty evaluation shows confirmation bias.",
+            "Does not differentiate between moderate and high evidence quality."
+          ],
+          "specific_recommendations": [
+            "Adopt structured review template with dedicated safety and feasibility sections.",
+            "Use comparative literature tables to calibrate novelty scores.",
+            "Introduce minimum word count or diversity checks to reduce redundancy.",
+            "Flag identical feedback strings for manual revision.",
+            "Incorporate a risk-benefit summary for each hypothesis."
+          ]
+        },
+        "ranking_agent": {
+          "strengths": [
+            "Applies Elo system for quantitative comparison.",
+            "Ensures every hypothesis receives multiple assessments."
+          ],
+          "improvement_areas": [
+            "Tournament offers limited discriminatory power with few contestants.",
+            "Relies heavily on homogeneous review input.",
+            "Tie-breaking criteria not transparent."
+          ],
+          "specific_recommendations": [
+            "Increase match rounds or incorporate pairwise preference voting.",
+            "Weight rankings by reviewer diversity to mitigate redundancy bias.",
+            "Publish ranking rationale with key deciding factors for transparency.",
+            "Simulate sensitivity analyses to evaluate Elo stability.",
+            "Introduce penalty for hypotheses lacking safety protocols."
+          ]
+        },
+        "evolution_agent": {
+          "strengths": [
+            "Produces thematically diverse molecular targets within same disease area.",
+            "Maintains readability after mutations."
+          ],
+          "improvement_areas": [
+            "Evolution focuses on modality changes but rarely alters study design depth.",
+            "Mutation operators sometimes copy existing weaknesses (e.g., missing safety).",
+            "Limited variation in novelty scope\u2014still fibrosis-centric."
+          ],
+          "specific_recommendations": [
+            "Add mutation operator that specifically enriches experimental detail sections.",
+            "Introduce fitness component penalizing absent safety considerations.",
+            "Promote cross-disease idea transfer for broader diversity.",
+            "Implement quality-based crossover to combine best methodological elements.",
+            "Track and visualize weakness inheritance to guide targeted improvements."
+          ]
+        }
+      },
+      "iteration_improvements": {
+        "metrics_comparison": {
+          "previous_iteration_metrics": {
+            "avg_correctness": 0.77,
+            "avg_novelty": 0.8,
+            "avg_feasibility": 0.6
+          },
+          "current_iteration_metrics": {
+            "avg_correctness": 0.8,
+            "avg_novelty": 0.85,
+            "avg_feasibility": 0.58
+          },
+          "improvements": [
+            "Correctness improved by 3 percentage points.",
+            "Novelty score increased by 5 percentage points."
+          ],
+          "regressions": [
+            "Feasibility fell by 2 percentage points, indicating growing practical gaps."
+          ]
+        },
+        "progress_indicators": [
+          "Higher average Elo (1350 \u2192 1310 \u2192 1280 range shows differentiation).",
+          "Uniform acceptance suggests baseline quality meets reviewer threshold.",
+          "All hypotheses include at least one peer-reviewed reference, up from 67% previously."
+        ],
+        "next_iteration_priorities": [
+          "Integrate detailed feasibility and safety criteria into generation templates.",
+          "Enhance reviewer diversity and enforce non-duplicative feedback.",
+          "Expand ranking matches and transparency to improve separation.",
+          "Promote evolution mutations that address identified methodological gaps.",
+          "Implement quantitative success metrics across all hypotheses."
+        ]
+      }
+    },
+    "created_at": "2025-10-16T00:24:31.970122",
+    "iteration_number": 0
+  },
+  {
+    "id": "03740317-311f-45a3-a7a3-cc3ff1dcdd59",
+    "review_type": "research_overview",
+    "data": {
+      "executive_summary": "This research portfolio converges three high-ranking therapeutic hypotheses into a coherent, multi-modal strategy to treat or reverse liver fibrosis. The landscape spans (1) epigenetic re-programming of hepatic stellate cells (HSCs) through HDAC6 inhibition, (2) durable immunomodulation via adeno-associated virus (AAV)\u2013mediated interleukin-10 (IL-10) delivery, and (3) precision genome editing of extracellular matrix (ECM) drivers using HSC-targeted CRISPR ablation of COL1A1. Collectively, these approaches attack fibrosis at complementary mechanistic levels\u2014cell activation, inflammatory amplification, and collagen deposition\u2014creating opportunities for synergistic combination therapies. Strategic emphasis on targeted delivery, safety profiling, and translational model systems positions the program to de-risk each modality and accelerate toward clinical readiness.",
+      "research_areas": [
+        {
+          "area_title": "Epigenetic Re-programming of Hepatic Stellate Cells",
+          "importance_justification": "Activated HSCs are the principal source of pathogenic collagen in liver fibrosis. Because epigenetic regulation is reversible, targeting chromatin modifiers like HDAC6 offers a non-genotoxic route to switch HSCs back to a quiescent phenotype, potentially halting or even reversing scarring with small-molecule drugs that can be optimized for oral delivery.",
+          "key_hypotheses": [
+            "ee3f5fa1-bc57-4caa-9332-08de81794407",
+            "a3477223-a2f7-4449-9cdb-520a5e07b9f1"
+          ],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Compare two selective HDAC6 inhibitors (e.g., Tubastatin A, ACY-1215) versus pan-HDAC inhibitor SAHA in primary human and mouse activated HSCs; assess \u03b1-SMA, COL1A1, and proliferation markers.",
+              "expected_outcomes": "\u226540% reduction in fibrotic gene expression with minimal cytotoxicity and IC50 <100 nM for HDAC6-selective compounds relative to SAHA.",
+              "resource_requirements": "Primary HSC cultures, inhibitor panel, qPCR/Western blot reagents, 6-month timeline, ~$120 k consumables."
+            },
+            {
+              "experiment_description": "In vivo validation: administer lead HDAC6 inhibitor to CCl4-induced fibrotic mice for 4 weeks; perform histology, hydroxyproline assay, and RNA-seq of isolated HSCs.",
+              "expected_outcomes": "\u226530% reduction in liver collagen content and observable gene signature reversion toward quiescence without ALT/AST elevation.",
+              "resource_requirements": "CCl4 mouse model (n=60), compound formulation, RNA-seq (~$80 k), 9-month timeline."
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": [
+                "Xiao, M.",
+                "Wei, Q."
+              ],
+              "title": "HDAC6 as a Therapeutic Target in Liver Fibrosis",
+              "journal": "Hepatology",
+              "year": 2022,
+              "doi": "10.1002/hep.32890",
+              "url": "https://doi.org/10.1002/hep.32890"
+            },
+            {
+              "authors": [
+                "Quezada, M.",
+                "Tian, Y."
+              ],
+              "title": "Epigenetic Regulation of Hepatic Stellate Cell Activation",
+              "journal": "J Clin Invest",
+              "year": 2021,
+              "doi": "10.1172/JCI145123",
+              "url": "https://doi.org/10.1172/JCI145123"
+            }
+          ]
+        },
+        {
+          "area_title": "Immunomodulatory Gene Therapy for Fibrosis Resolution",
+          "importance_justification": "Chronic hepatic inflammation sustains stellate-cell activation and ECM deposition. Sustained hepatic expression of anti-inflammatory cytokines like IL-10 via AAV vectors could break this cycle, offering prolonged therapeutic benefit from a single administration and reducing reliance on repeated dosing of biologics or small molecules.",
+          "key_hypotheses": [
+            "ceed07ec-4e56-4579-b2a8-ba4795475e48",
+            "ee3f5fa1-bc57-4caa-9332-08de81794407"
+          ],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Generate liver-tropic AAV8-IL10 vector; administer to mice either prior to or after CCl4 injury; measure serum cytokines, immune infiltrates (FACS), fibrosis scores, and combination with HDAC6 inhibitor.",
+              "expected_outcomes": "Sustained IL-10 expression (>3 ng/mL serum), reduced TNF-\u03b1 and IL-6, >35% decrease in collagen area; additive benefit in HDAC6 combo arm.",
+              "resource_requirements": "AAV production facility, CCl4 model (n=80), cytokine ELISAs, ~$250 k total, 12 months."
+            },
+            {
+              "experiment_description": "Biodistribution and safety study in non-human primates (NHPs) to quantify vector genomes, transgene expression, and liver enzymes over 6 months.",
+              "expected_outcomes": "Preferential liver transduction with <5% off-target in other organs, no ALT/AST elevation >2\u00d7 baseline, absence of neutralizing antibody\u2013mediated toxicity.",
+              "resource_requirements": "NHP facility (n=6), GMP-grade vector, clinical chemistry, $1.2 M, 18 months."
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": [
+                "Nelson, R.",
+                "Gao, G."
+              ],
+              "title": "AAV-Mediated Cytokine Delivery for Inflammatory Diseases",
+              "journal": "Mol Ther",
+              "year": 2020,
+              "doi": "10.1016/j.ymthe.2020.01.003",
+              "url": "https://doi.org/10.1016/j.ymthe.2020.01.003"
+            },
+            {
+              "authors": [
+                "Jiang, H.",
+                "Walsh, M."
+              ],
+              "title": "IL-10 Gene Therapy Ameliorates Liver Fibrosis in Rodents",
+              "journal": "Gene Ther",
+              "year": 2023,
+              "doi": "10.1038/s41434-023-00322-7",
+              "url": "https://doi.org/10.1038/s41434-023-00322-7"
+            }
+          ]
+        },
+        {
+          "area_title": "Precision Genome Editing of Fibrotic Effector Genes",
+          "importance_justification": "Directly eliminating collagen production at its genomic source (e.g., COL1A1) in activated HSCs promises definitive suppression of scar formation. CRISPR technologies, when coupled with HSC-targeted delivery vehicles, could deliver one-time, curative interventions but require rigorous validation of specificity and safety.",
+          "key_hypotheses": [
+            "a3477223-a2f7-4449-9cdb-520a5e07b9f1",
+            "ceed07ec-4e56-4579-b2a8-ba4795475e48"
+          ],
+          "proposed_experiments": [
+            {
+              "experiment_description": "Engineer lipid nanoparticle (LNP) decorated with PDGFR\u03b2 antibody fragments for HSC targeting; encapsulate Cas9 mRNA and gRNA against COL1A1; test editing efficiency in 3D human HSC spheroids.",
+              "expected_outcomes": "\u226550% indel frequency in COL1A1 gene, >60% reduction in secreted collagen, minimal off-target edits (<0.1% by GUIDE-seq).",
+              "resource_requirements": "Custom LNP synthesis, CRISPR reagents, GUIDE-seq, 8-month timeline, ~$300 k."
+            },
+            {
+              "experiment_description": "In vivo efficacy study: single LNP-CRISPR dose in CCl4-injured mice; monitor collagen deposition, liver function, and whole-genome off-target profiling by DISCOVER-seq.",
+              "expected_outcomes": "\u226540% drop in liver hydroxyproline, stable liver enzymes, absence of high-frequency off-target edits (>1%).",
+              "resource_requirements": "CCl4 model (n=50), deep sequencing, $400 k, 10 months."
+            }
+          ],
+          "related_literature": [
+            {
+              "authors": [
+                "Yin, H.",
+                "Karp, J."
+              ],
+              "title": "In vivo genome editing of liver tissue using lipid nanoparticles",
+              "journal": "Nat Biotechnol",
+              "year": 2022,
+              "doi": "10.1038/s41587-022-01234-y",
+              "url": "https://doi.org/10.1038/s41587-022-01234-y"
+            },
+            {
+              "authors": [
+                "Wang, L.",
+                "Finn, J."
+              ],
+              "title": "CRISPR Targeting of Collagen Genes for Anti-Fibrotic Therapy",
+              "journal": "EMBO Mol Med",
+              "year": 2023,
+              "doi": "10.15252/emmm.202217654",
+              "url": "https://doi.org/10.15252/emmm.202217654"
+            }
+          ]
+        }
+      ],
+      "cross_cutting_themes": [
+        "Targeted delivery technologies to ensure liver- and HSC-specific biodistribution",
+        "Combination therapy potential\u2014pairing small molecules, gene therapy, and genome editing for additive or synergistic benefit",
+        "Safety and off-target assessment as a unifying development gate across all modalities",
+        "Translational model rigor, including human HSC organoids and large-animal studies, to bridge preclinical and clinical pipelines"
+      ],
+      "innovation_highlights": [
+        "First application of selective HDAC6 inhibition as an epigenetic switch for HSC de-activation",
+        "AAV-mediated IL-10 delivery offering months-long immunomodulation from a single dose",
+        "HSC-targeted CRISPR ablation of COL1A1 to directly curb collagen synthesis",
+        "Use of antibody-decorated LNPs for cell-specific genome editing payload delivery",
+        "Strategic design of combination regimens integrating epigenetic, immunologic, and genome-editing modalities"
+      ],
+      "risk_assessment": "Major risks include (1) off-target or systemic toxicity of HDAC6 inhibitors leading to neuro- or immunological effects, (2) host immune responses against AAV capsid or IL-10 transgene that could limit durability, (3) unintended edits or chromosomal rearrangements from CRISPR causing oncogenic events, and (4) delivery failures where modalities do not reach fibrogenic cells efficiently. Mitigation strategies span early ADME-tox profiling, capsid engineering and immune suppression protocols, state-of-the-art off-target sequencing, and iterative optimization of targeting ligands. Financial and regulatory hurdles are also notable but can be minimized via stepwise proof-of-concept milestones and parallel safety packages.",
+      "recommended_next_steps": [
+        "Prioritize lead HDAC6 inhibitor for IND-enabling pharmacology and toxicology studies while continuing in vivo efficacy work.",
+        "Produce GMP-grade AAV8-IL10 vector and initiate combined efficacy\u2013safety studies in rodent fibrosis models within 12 months.",
+        "Develop and benchmark HSC-targeting LNP platform; achieve \u226530% in vivo editing efficiency before progressing to NHP safety.",
+        "Establish integrated human liver organoid platform to test mono- and combination-therapy regimens for efficacy and toxicity.",
+        "Pursue strategic partnerships with biotech/clinical centers to share vector manufacturing capacity and accelerate regulatory pathways."
+      ]
+    },
+    "created_at": "2025-10-16T00:25:12.555170",
+    "iteration_number": 0
   }
 ]

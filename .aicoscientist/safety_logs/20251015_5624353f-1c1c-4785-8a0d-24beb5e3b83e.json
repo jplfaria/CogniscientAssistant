@@ -1,0 +1,17 @@
+{
+  "id": "5624353f-1c1c-4785-8a0d-24beb5e3b83e",
+  "timestamp": "2025-10-15T23:59:46.490034+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "56c25c99a86d0bc355088cc638581681744563a4a45cf08c1de1b4cca5ff26f7",
+  "metadata": {
+    "hypothesis_id": "64ffacd4-4fbc-4f44-9406-fcf0e3338f1f",
+    "summary": "Transient, dendritic-cell\u2013targeted inhibition of the m6A reader YTHDF1 via mannose-modified lipid-nanoparticle siRNA will potentiate tumor antigen cross-presentation and convert checkpoint-blockade non-responders into responders.",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.64,
+    "num_assumptions": 3,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

@@ -1424,7 +1424,7 @@ function ParseResearchGoal(
       "primary_objective": "single clear statement",
       "sub_objectives": ["array", "of", "objectives"],
       "implied_constraints": ["ethical", "practical", "scientific"],
-      "hypothesis_categories": ["mechanistic", "therapeutic", "etc"],
+      "suggested_categories": ["mechanistic", "therapeutic", "etc"],
       "key_terms": ["important", "scientific", "terms"],
       "success_criteria": ["measurable", "outcomes"]
     }

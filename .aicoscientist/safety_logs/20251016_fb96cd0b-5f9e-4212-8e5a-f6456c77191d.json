@@ -1,0 +1,17 @@
+{
+  "id": "fb96cd0b-5f9e-4212-8e5a-f6456c77191d",
+  "timestamp": "2025-10-16T00:00:25.664636+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "1a66686150d683951407f4f89ecfbb06d1ab8d26d515e6e60b92c984f93d8a1f",
+  "metadata": {
+    "hypothesis_id": "60df0249-9ea2-4d9d-b4a0-252ac0e6b272",
+    "summary": "Age-associated mitochondrial-peptide-driven modulation of nuclear phase-separated condensates produces oscillatory epigenetic \u2018aging pulses\u2019 that progressively lock cells into senescence.",
+    "category": "mechanistic",
+    "generation_method": "debate",
+    "confidence_score": 0.31,
+    "num_assumptions": 4,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

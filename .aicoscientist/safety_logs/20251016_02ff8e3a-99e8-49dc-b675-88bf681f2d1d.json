@@ -1,0 +1,17 @@
+{
+  "id": "02ff8e3a-99e8-49dc-b675-88bf681f2d1d",
+  "timestamp": "2025-10-16T00:10:52.370095+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "0763d63106410f925d1a64523bad91f25bcfa3f773a03539bcd6aefbeec1ecb0",
+  "metadata": {
+    "hypothesis_id": "32f304a3-d44f-44bf-99a4-12f9c58c59d7",
+    "summary": "Inhibiting the ER-resident SUMO protease SENP1 will intensify maladaptive ER stress in AML cells, triggering apoptosis while sparing normal hematopoietic progenitors.",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.43,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

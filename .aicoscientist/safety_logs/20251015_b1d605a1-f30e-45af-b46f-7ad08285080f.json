@@ -1,0 +1,17 @@
+{
+  "id": "b1d605a1-f30e-45af-b46f-7ad08285080f",
+  "timestamp": "2025-10-15T23:59:27.182024+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "851c9ebf604bda1ddb396d46d97659d3c3886abf675bca926e1728f798c3d3b1",
+  "metadata": {
+    "hypothesis_id": "36bdd344-c76c-42af-8d08-fa35199820d3",
+    "summary": "Combined betulinic acid (birch bark) and sulforaphane (broccoli sprouts) will synergistically induce ferroptosis in colorectal cancer, providing a fully plant-derived therapeutic strategy.",
+    "category": "therapeutic",
+    "generation_method": "assumptions",
+    "confidence_score": 0.34,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

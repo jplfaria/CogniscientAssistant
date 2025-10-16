@@ -1,0 +1,17 @@
+{
+  "id": "7805dd8a-823e-4592-9e32-f2b8d790c248",
+  "timestamp": "2025-10-15T23:59:05.969873+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "1a4ad4fa291baf34dfaf8cafc93c8b2b1e8fd87adb5fef770216787b593c6ff6",
+  "metadata": {
+    "hypothesis_id": "110e1d77-20d7-4f99-a439-1f166280e4e9",
+    "summary": "Exercise-conditioned skeletal-muscle exosomes reprogram tumor-associated macrophages to an M1 phenotype, leading to tumor regression without harmful compounds.",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.61,
+    "num_assumptions": 3,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

@@ -1,0 +1,17 @@
+{
+  "id": "849e40b4-8586-4ba5-b37b-a47708d51283",
+  "timestamp": "2025-10-16T00:02:13.537822+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "835f8416d74f58f54083ec35bb7c1c0dafd1778a2afd07611eea7e1bc0193b95",
+  "metadata": {
+    "hypothesis_id": "0ed77364-cf7d-46df-9361-332efc3bf73b",
+    "summary": "Optogenetically-regulated fibroblast-laden, graphene-oxide\u2013reinforced GelMA hydrogels create a dynamic smart biomaterial that adapts its matrix composition and paracrine signaling in real time to accelerate tissue regeneration.",
+    "category": "mechanistic",
+    "generation_method": "debate",
+    "confidence_score": 0.29,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

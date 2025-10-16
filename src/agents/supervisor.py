@@ -201,51 +201,60 @@ class SupervisorAgent:
     
     async def allocate_resources(
         self,
-        agent_type: str,
-        task_complexity: str = 'normal'
-    ) -> Dict[str, Any]:
-        """Allocate resources for a task.
-        
+        task_id: str,
+        priority: int = 2
+    ) -> ResourceAllocation:
+        """Allocate resources for a task based on priority.
+
         Args:
-            agent_type: Type of agent requesting resources
-            task_complexity: Task complexity (low, normal, high)
-            
+            task_id: ID of the task to allocate resources for
+            priority: Task priority (1=low, 2=medium, 3=high)
+
         Returns:
-            Resource allocation details
+            ResourceAllocation object with allocated resources
         """
         # Check available resources
         available_compute = self.resource_config['compute_budget'] - self.resource_consumed
-        
+
         if available_compute < 10.0:  # Minimum allocation
             raise RuntimeError("Insufficient resources available")
-        
-        # Determine allocation based on agent type and complexity
-        complexity_multiplier = {'low': 0.5, 'normal': 1.0, 'high': 2.0}[task_complexity]
-        
-        base_allocations = {
-            'generation': {'compute': 30.0, 'memory_mb': 256, 'timeout': 300},
-            'reflection': {'compute': 20.0, 'memory_mb': 128, 'timeout': 180},
-            'ranking': {'compute': 15.0, 'memory_mb': 128, 'timeout': 120},
-            'evolution': {'compute': 25.0, 'memory_mb': 256, 'timeout': 240},
-            'proximity': {'compute': 10.0, 'memory_mb': 256, 'timeout': 120},
-            'meta_review': {'compute': 40.0, 'memory_mb': 512, 'timeout': 600}
-        }
-        
-        base = base_allocations.get(agent_type, base_allocations['generation'])
-        
+
+        # Priority-based allocation (higher priority gets more resources)
+        priority_multiplier = {1: 0.5, 2: 1.0, 3: 2.0}.get(priority, 1.0)
+
+        # Base allocation (can be scaled by priority)
+        base_compute = 25.0
+        base_memory = 256
+        base_timeout = 240
+
         # Adjust for system load
         system_state = await self._get_system_state()
         load_factor = 1.0
         utilization = system_state.get('resource_utilization', 0)
         if utilization > 0.8:
             load_factor = 0.5  # Reduce allocation under high load
-        
-        allocation = {
-            'compute_budget': min(base['compute'] * complexity_multiplier * load_factor, available_compute),
-            'memory_mb': int(base['memory_mb'] * complexity_multiplier),
-            'timeout_seconds': int(base['timeout'] * complexity_multiplier)
-        }
-        
+
+        # Calculate final allocation
+        compute_budget = min(
+            base_compute * priority_multiplier * load_factor,
+            available_compute
+        )
+        memory_mb = int(base_memory * priority_multiplier)
+        timeout_seconds = int(base_timeout * priority_multiplier)
+
+        # Create allocation object
+        allocation = ResourceAllocation(
+            task_id=task_id,
+            compute_budget=compute_budget,
+            memory_mb=memory_mb,
+            timeout_seconds=timeout_seconds
+        )
+
+        # Track allocation
+        self.active_allocations[task_id] = allocation
+        self.resource_consumed += compute_budget
+
+        logger.info(f"Allocated {compute_budget} compute units to task {task_id}")
         return allocation
     
     async def reclaim_resources(self, task_id: str) -> None:
@@ -294,9 +303,10 @@ class SupervisorAgent:
             'resource_utilization': self.resource_consumed / self.resource_config['compute_budget'],
             'active_tasks': task_states.get('executing', 0),
             'pending_tasks': task_states.get('pending', 0),
+            'queue_depth': self.task_queue.size(),  # Total queue size
             'agent_effectiveness': self.agent_effectiveness.copy()
         }
-        
+
         return metrics
     
     async def check_termination_conditions(self) -> bool:

@@ -1,0 +1,17 @@
+{
+  "id": "69ed57c6-e543-4ad7-b815-2a0126fcb578",
+  "timestamp": "2025-10-15T23:58:35.192973+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "5612e85fbaa27bab973cd5958df1a660da7c97b21dc01571762136e38a223c9c",
+  "metadata": {
+    "hypothesis_id": "e2d00864-6ffe-4bb1-9e0d-9d22ee57c4b1",
+    "summary": "Stress-granule network percolation drives emergent, self-propagating protein misfolding across diverse neurodegenerative diseases.",
+    "category": "mechanistic",
+    "generation_method": "expansion",
+    "confidence_score": 0.34,
+    "num_assumptions": 4,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

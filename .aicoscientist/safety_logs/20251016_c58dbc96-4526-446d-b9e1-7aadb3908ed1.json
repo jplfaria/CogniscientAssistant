@@ -1,0 +1,17 @@
+{
+  "id": "c58dbc96-4526-446d-b9e1-7aadb3908ed1",
+  "timestamp": "2025-10-16T00:11:12.479404+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "5ced98f741c0d7083026b729f1e68288afd76452f8b86ffac1f85827f42767f6",
+  "metadata": {
+    "hypothesis_id": "cbf3a266-857c-410e-84a2-b11ec58371fd",
+    "summary": "TMEM33 inhibition amplifies ER stress to selectively induce apoptosis in AML blasts.",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.46,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

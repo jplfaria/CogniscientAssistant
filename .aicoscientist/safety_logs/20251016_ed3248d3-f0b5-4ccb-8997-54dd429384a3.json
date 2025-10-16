@@ -1,0 +1,17 @@
+{
+  "id": "ed3248d3-f0b5-4ccb-8997-54dd429384a3",
+  "timestamp": "2025-10-16T00:00:03.723056+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "0cc1af356cebc383971621f7b1acbbc52ac0463859c5cf33c71f773de57d8b44",
+  "metadata": {
+    "hypothesis_id": "27685c18-1375-4344-b0d7-7fcfd6846f6e",
+    "summary": "Age-related decline in ER-mitochondria calcium microdomain pulsatility drives mtDNA methylation drift that triggers cellular aging.",
+    "category": "mechanistic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.26,
+    "num_assumptions": 4,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

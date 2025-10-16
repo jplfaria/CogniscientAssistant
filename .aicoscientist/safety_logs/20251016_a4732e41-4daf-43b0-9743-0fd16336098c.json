@@ -1,0 +1,17 @@
+{
+  "id": "a4732e41-4daf-43b0-9743-0fd16336098c",
+  "timestamp": "2025-10-16T00:00:52.467312+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "fe3ffbdb5d04f4459ff84a6764feb45867ddfbb913548b798763d7091db104a0",
+  "metadata": {
+    "hypothesis_id": "779b66ac-8dda-457b-8e14-b3f15639afbd",
+    "summary": "Oxidatively-modified mitochondrial-derived peptides destabilize nuclear lamina integrity, acting as a primary trigger for cellular aging.",
+    "category": "mechanistic",
+    "generation_method": "assumptions",
+    "confidence_score": 0.34,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

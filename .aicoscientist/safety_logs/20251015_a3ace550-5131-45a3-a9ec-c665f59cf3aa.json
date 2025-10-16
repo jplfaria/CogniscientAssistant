@@ -1,0 +1,17 @@
+{
+  "id": "a3ace550-5131-45a3-a9ec-c665f59cf3aa",
+  "timestamp": "2025-10-15T23:58:18.862911+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "7b33ad61389d604a1248e46d3d365d86947db8dc03825c1db2215cea6427d416",
+  "metadata": {
+    "hypothesis_id": "d8cc8ee7-b387-42e1-8a63-5ef737979b14",
+    "summary": "Ice floats partly because dissolved noble gases become trapped in clathrate-like cavities during freezing, lowering bulk density beyond lattice expansion alone.",
+    "category": "mechanistic",
+    "generation_method": "assumptions",
+    "confidence_score": 0.32,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

@@ -1,0 +1,17 @@
+{
+  "id": "35aeade8-9770-433d-b8fb-bfe4a9a15a19",
+  "timestamp": "2025-10-15T23:57:37.194268+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "c42b1ccb6540decc3d7006f680503cb1a24af218dbaf4e9ab0a44139cbc63aa1",
+  "metadata": {
+    "hypothesis_id": "75fd368c-db40-4164-82e3-b34ab89ffcff",
+    "summary": "Repurpose the FDA-approved HIV protease inhibitor nelfinavir to pharmacologically inhibit IRE1\u03b1-XBP1 signaling, heighten maladaptive ER stress and selectively kill acute myeloid leukemia cells.",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.46,
+    "num_assumptions": 3,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}
