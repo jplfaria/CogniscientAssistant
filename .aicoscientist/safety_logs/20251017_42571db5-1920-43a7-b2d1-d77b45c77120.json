@@ -1,0 +1,17 @@
+{
+  "id": "42571db5-1920-43a7-b2d1-d77b45c77120",
+  "timestamp": "2025-10-17T03:57:12.020288+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "6c32487e1c03d829365b04f59e38ad8dc230992336939c7d54a84f84f8557a84",
+  "metadata": {
+    "hypothesis_id": "26a5c1ae-1a3f-4c16-bd3c-553718594391",
+    "summary": "Combined PD-1 blockade with engineered CAR-T cells",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.85,
+    "num_assumptions": 1,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

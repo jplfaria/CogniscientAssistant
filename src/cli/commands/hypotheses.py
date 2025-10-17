@@ -222,11 +222,14 @@ def generate_hypotheses(
         asyncio.run(manager.context_memory.initialize())
 
         # Generate hypotheses
-        result = asyncio.run(
+        results = asyncio.run(
             manager.generate_hypotheses(
                 research_id=research_id, count=count, method=method
             )
         )
+
+        # Get first result (manager returns list with one item)
+        result = results[0]
 
         # Output based on format
         if GlobalConfig.output_format == "json":
@@ -235,13 +238,13 @@ def generate_hypotheses(
             console.print(f"task_id: {result['task_id']}")
             console.print(f"status: {result['status']}")
             console.print(f"research_id: {result['research_id']}")
-            console.print(f"target_count: {result['target_count']}")
+            console.print(f"target_count: {result.get('count', count)}")
             console.print(f"method: {result['method']}")
         else:
             console.print("\n[green]✓[/green] Hypothesis generation submitted")
             console.print(f"  [bold]Task ID:[/bold] {result['task_id']}")
             console.print(f"  [bold]Status:[/bold] {result['status']}")
-            console.print(f"  [bold]Target count:[/bold] {result['target_count']}")
+            console.print(f"  [bold]Target count:[/bold] {result.get('count', count)}")
             console.print(f"  [bold]Method:[/bold] {result['method']}\n")
 
     except ValueError as e:
@@ -307,6 +310,90 @@ def evolve_hypothesis(
         raise
     except Exception as e:
         console.print(f"[red]Error:[/red] Failed to evolve hypothesis")
+        if GlobalConfig.verbose:
+            console.print_exception()
+        else:
+            console.print(f"[dim]{e}[/dim]")
+        raise typer.Exit(code=70)
+
+
+@hypotheses_app.command(name="submit")
+def submit_hypothesis(
+    research_id: str = typer.Option(..., "--research-id", help="Research project ID"),
+    summary: str = typer.Option(..., "--summary", help="One-sentence hypothesis summary"),
+    category: str = typer.Option(
+        ...,
+        "--category",
+        help="Hypothesis category (mechanistic, therapeutic, diagnostic, etc.)",
+    ),
+    description: str = typer.Option(
+        ..., "--description", help="Detailed hypothesis description"
+    ),
+    novelty_claim: str = typer.Option(
+        ..., "--novelty", help="What makes this hypothesis novel"
+    ),
+    assumptions: str = typer.Option(
+        ...,
+        "--assumptions",
+        help="Comma-separated list of key assumptions",
+    ),
+    confidence: float = typer.Option(
+        0.5,
+        "--confidence",
+        min=0.0,
+        max=1.0,
+        help="Confidence score (0.0-1.0)",
+    ),
+) -> None:
+    """Submit a custom hypothesis created by the user."""
+    import asyncio
+
+    try:
+        manager = get_hypothesis_manager()
+
+        # Initialize context memory
+        asyncio.run(manager.context_memory.initialize())
+
+        # Parse assumptions
+        assumptions_list = [a.strip() for a in assumptions.split(",")]
+
+        # Submit custom hypothesis
+        result = asyncio.run(
+            manager.submit_custom_hypothesis(
+                research_id=research_id,
+                summary=summary,
+                category=category,
+                full_description=description,
+                novelty_claim=novelty_claim,
+                assumptions=assumptions_list,
+                confidence_score=confidence,
+            )
+        )
+
+        # Output based on format
+        if GlobalConfig.output_format == "json":
+            console.print(json.dumps(result))
+        elif GlobalConfig.output_format == "yaml":
+            console.print(f"id: {result['id']}")
+            console.print(f"research_id: {result['research_id']}")
+            console.print(f"summary: {result['summary']}")
+            console.print(f"category: {result['category']}")
+            console.print(f"elo_score: {result['elo_score']}")
+            console.print(f"status: {result['status']}")
+        else:
+            console.print("\n[green]✓[/green] Custom hypothesis submitted")
+            console.print(f"  [bold]Hypothesis ID:[/bold] {result['id']}")
+            console.print(f"  [bold]Research ID:[/bold] {result['research_id']}")
+            console.print(f"  [bold]Summary:[/bold] {result['summary']}")
+            console.print(f"  [bold]Category:[/bold] {result['category']}")
+            console.print(f"  [bold]ELO Score:[/bold] {result['elo_score']}")
+            console.print(f"  [bold]Status:[/bold] {result['status']}\n")
+
+    except ValueError as e:
+        console.print(f"[red]Error:[/red] {e}")
+        raise typer.Exit(code=64)
+    except Exception as e:
+        console.print(f"[red]Error:[/red] Failed to submit hypothesis")
         if GlobalConfig.verbose:
             console.print_exception()
         else:

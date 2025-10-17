@@ -1,0 +1,17 @@
+{
+  "id": "4dba95da-f543-4140-a209-49a65ed82c0c",
+  "timestamp": "2025-10-17T04:25:59.254694+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "293c89b2b45efb32b6b5a8cc87d698415f5cd8497f06aa0b3b2c91cdf43ef632",
+  "metadata": {
+    "hypothesis_id": "6740bfbe-94cf-490b-8723-22cfd49b924f",
+    "summary": "Test hypothesis for KIRA6 inhibition of IRE1\u03b1 in AML treatment",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.85,
+    "num_assumptions": 1,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}
