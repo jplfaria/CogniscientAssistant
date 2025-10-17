@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 16: Phase 16c: MCP Server (FastMCP) - 41 tasks (Add startup script scripts/start-mcp-server.sh, ...)
+Phase 16: Phase 16c: MCP Server (FastMCP) - 30 tasks (Create src/mcp/resources.py, ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Add startup script scripts/start-mcp-server.sh
-- [ ] Create src/mcp/tools.py
-- [ ] Implement start_research tool (research:write scope)
-- [ ] Implement generate_hypotheses tool (hypotheses:generate scope)
-- [ ] Implement list_hypotheses tool (hypotheses:read scope)
-- [ ] Implement evolve_hypothesis tool (hypotheses:generate scope)
-- [ ] Implement review_hypothesis tool (reviews:write scope)
-- [ ] Implement get_results tool (results:read scope)
-- [ ] Write tests/unit/test_mcp_tools.py
-- [ ] Test tools_require_authentication
+- [ ] Create src/mcp/resources.py
+- [ ] Implement research://projects/{id} resource
+- [ ] Implement hypothesis://{id} resource
+- [ ] Format resources as markdown
+- [ ] Write tests/unit/test_mcp_resources.py
+- [ ] Test research_project_resource
+- [ ] Test hypothesis_resource
+- [ ] Create src/mcp/prompts.py
+- [ ] Implement research_workflow prompt
+- [ ] Implement hypothesis_analysis prompt
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -3187,6 +3187,492 @@ Both interfaces interact with the same agents, Context Memory, and Task Queue, e
 
 ---
 
+### 030 baml enhancements
+
+# Specification: BAML Infrastructure Enhancements
+
+## Overview
+
+This specification defines enhanced error handling, logging, and reliability features for the BAML infrastructure in the AI Co-Scientist system. These enhancements leverage BAML 0.209.0 capabilities to provide production-ready resilience.
+
+## Goals
+
+1. **Reliability**: Gracefully handle transient failures with automatic retry
+2. **Observability**: Comprehensive logging and metrics for debugging
+3. **High Availability**: Automatic failover to backup clients
+4. **Performance**: Efficient exponential backoff and circuit breaker patterns
+
+## Non-Goals
+
+- Complete rewrite of existing BAML infrastructure
+- Creating duplicate agent implementations
+- Changing existing BAML function signatures
+- Implementing streaming features (deferred to future phase)
+
+## Technical Requirements
+
+### Enhanced Error Handling
+
+The system MUST:
+1. Categorize errors as recoverable or non-recoverable
+2. Implement exponential backoff for recoverable errors
+3. Track error history with metadata
+4. Support fallback client selection
+5. Integrate circuit breaker pattern
+
+### Error Categories
+
+**Recoverable Errors** (retry automatically):
+- Network timeouts
+- Rate limiting (HTTP 429)
+- Service unavailable (HTTP 503)
+- Temporary connection issues
+
+**Non-Recoverable Errors** (fail immediately):
+- Invalid request (HTTP 400)
+- Authentication failure (HTTP 401)
+- Forbidden access (HTTP 403)
+- Invalid parameters
+
+### Retry Configuration
+
+```python
+DEFAULT_RETRY_CONFIG = {
+    "max_retries": 3,
+    "initial_delay": 1.0,  # seconds
+    "max_delay": 60.0,     # seconds
+    "exponential_base": 2.0,
+    "jitter": True,
+}
+```
+
+### Logging Infrastructure
+
+The system MUST provide:
+1. Structured JSON logging for analysis
+2. Separate logs for operations, performance, and errors
+3. Privacy controls with configurable redaction
+4. Automatic log rotation
+5. Request/response tracking
+
+### Circuit Breaker Pattern
+
+Prevent cascading failures by:
+1. Tracking failure rates per client
+2. Opening circuit after threshold exceeded
+3. Half-open state for recovery testing
+4. Automatic reset after timeout
+
+### Integration Points
+
+The enhanced error handling MUST integrate with:
+1. `BAMLWrapper` class in `src/llm/baml_wrapper.py`
+2. All BAML function calls (generate_hypothesis, evaluate_hypothesis, etc.)
+3. Existing LLM abstraction layer
+4. Agent implementations via BAMLWrapper
+
+## Implementation Architecture
+
+```
+┌─────────────┐    ┌──────────────┐    ┌─────────────────┐
+│   Agent     │───▶│ BAMLWrapper  │───▶│ BAMLErrorHandler│
+└─────────────┘    └──────────────┘    └─────────────────┘
+                           │                     │
+                           ▼                     ▼
+                    ┌──────────────┐    ┌─────────────────┐
+                    │ BAML Client  │    │ Circuit Breaker │
+                    └──────────────┘    └─────────────────┘
+```
+
+## Testing Requirements
+
+### Unit Tests
+
+Create comprehensive tests for:
+1. Error categorization logic
+2. Exponential backoff calculations
+3. Retry mechanism behavior
+4. Circuit breaker state transitions
+5. Fallback client selection
+6. Error history tracking
+
+### Integration Tests
+
+Verify:
+1. End-to-end error handling flow
+2. Retry behavior with real BAML calls
+3. Logging output format and content
+4. Circuit breaker integration
+5. Performance under error conditions
+
+## Success Criteria
+
+1. **Coverage**: ≥80% test coverage for error handling code
+2. **Reliability**: System remains operational during transient failures
+3. **Performance**: Minimal overhead from error handling (<5%)
+4. **Observability**: All errors logged with actionable context
+5. **Integration**: Seamless with existing BAML infrastructure
+
+## Usage Example
+
+```python
+# Automatic retry with exponential backoff
+wrapper = BAMLWrapper()
+try:
+    result = await wrapper.generate_hypothesis(
+        goal="Research goal",
+        constraints=["constraint1"],
+    )
+except Exception as e:
+    # After all retries exhausted
+    logger.error(f"Failed after retries: {e}")
+    # Error history available for debugging
+    history = wrapper.error_handler.get_error_history()
+```
+
+## Dependencies
+
+- BAML 0.209.0 or higher
+- Python asyncio for async retry logic
+- Standard logging library for structured logs
+- Optional: monitoring integration (future)
+
+## Migration Path
+
+1. Integrate `BAMLErrorHandler` into existing `BAMLWrapper`
+2. Update each BAML function call to use error handler
+3. Add logging configuration
+4. Deploy with monitoring
+5. Gradually tune retry and circuit breaker parameters
+
+## Future Enhancements
+
+- Streaming support for long-form generation
+- Advanced fallback strategies
+- Custom retry policies per operation
+- Integration with observability platforms
+---
+
+### 025 deployment patterns
+
+# Deployment Patterns Specification
+
+**Type**: Infrastructure Component  
+**Interactions**: Supervisor Agent, Worker Processes, Context Memory, All Specialized Agents
+
+## Prerequisites
+- Read: Supervisor Agent Specification (005-supervisor-agent.md)
+- Read: Task Queue Behavior Specification (006-task-queue-behavior.md)
+- Read: LLM Abstraction Specification (023-llm-abstraction.md)
+- Read: Argo Gateway Integration Specification (024-argo-gateway-integration.md)
+- Understand: Asynchronous task execution concepts
+- Understand: Worker pool architectures
+
+## Overview
+
+The Deployment Patterns specification defines how the AI Co-Scientist system scales and manages resources in production environments. It specifies the behaviors for distributing work across computational resources, handling failures, and optimizing performance through dynamic resource allocation.
+
+## Core Behaviors
+
+### 1. Worker Pool Management
+
+The system MUST maintain a pool of worker processes that:
+- Execute agent tasks asynchronously
+- Scale horizontally based on computational demand
+- Operate independently without blocking each other
+- Report status and progress to the Supervisor Agent
+- Handle failures gracefully with automatic recovery
+
+### 2. Resource Allocation
+
+The system MUST allocate computational resources:
+- Dynamically based on task queue depth
+- According to agent effectiveness metrics
+- With configurable minimum and maximum bounds
+- Through continuous monitoring and adjustment
+- With priority given to bottleneck agents
+
+### 3. Scaling Patterns
+
+The system MUST support two scaling dimensions:
+- **Horizontal Scaling**: Adding more worker processes
+- **Vertical Scaling**: Allocating more compute time per task
+
+## Inputs
+
+### Deployment Configuration
+```
+{
+  "worker_pool": {
+    "min_workers": integer (1-100),
+    "max_workers": integer (1-1000),
+    "scale_up_threshold": float (0.0-1.0),
+    "scale_down_threshold": float (0.0-1.0),
+    "worker_timeout_seconds": integer (60-3600)
+  },
+  "resource_limits": {
+    "max_memory_per_worker_gb": float (1.0-64.0),
+    "max_cpu_per_worker": float (0.5-16.0),
+    "max_concurrent_llm_calls": integer (1-100)
+  },
+  "agent_weights": {
+    "generation_agent": float (0.0-1.0),
+    "reflection_agent": float (0.0-1.0),
+    "ranking_agent": float (0.0-1.0),
+    "evolution_agent": float (0.0-1.0),
+    "proximity_agent": float (0.0-1.0),
+    "meta_review_agent": float (0.0-1.0)
+  },
+  "test_time_compute": {
+    "enabled": boolean,
+    "min_iterations": integer (1-10),
+    "max_iterations": integer (10-1000),
+    "improvement_threshold": float (0.001-0.1)
+  }
+}
+```
+
+### Runtime Metrics
+```
+{
+  "queue_depth": {
+    "generation_tasks": integer,
+    "reflection_tasks": integer,
+    "ranking_tasks": integer,
+    "evolution_tasks": integer,
+    "proximity_tasks": integer,
+    "meta_review_tasks": integer
+  },
+  "worker_status": {
+    "active_workers": integer,
+    "idle_workers": integer,
+    "failed_workers": integer
+  },
+  "performance_metrics": {
+    "avg_task_completion_time_ms": float,
+    "tasks_per_second": float,
+    "llm_call_latency_ms": float
+  }
+}
+```
+
+## Outputs
+
+### Scaling Decisions
+```
+{
+  "timestamp": ISO-8601 timestamp,
+  "decision_type": "scale_up" | "scale_down" | "rebalance" | "maintain",
+  "current_workers": integer,
+  "target_workers": integer,
+  "agent_weight_adjustments": {
+    "agent_name": {
+      "previous_weight": float,
+      "new_weight": float,
+      "reason": string
+    }
+  },
+  "resource_allocation": {
+    "worker_id": {
+      "assigned_agent": string,
+      "memory_gb": float,
+      "cpu_cores": float
+    }
+  }
+}
+```
+
+### System Health Report
+```
+{
+  "timestamp": ISO-8601 timestamp,
+  "overall_health": "healthy" | "degraded" | "critical",
+  "worker_pool_health": {
+    "total_workers": integer,
+    "healthy_workers": integer,
+    "utilization_percentage": float
+  },
+  "queue_health": {
+    "total_pending_tasks": integer,
+    "oldest_task_age_seconds": integer,
+    "bottleneck_agent": string | null
+  },
+  "resource_utilization": {
+    "cpu_percentage": float,
+    "memory_percentage": float,
+    "llm_api_usage_percentage": float
+  }
+}
+```
+
+## Behavioral Contracts
+
+### Worker Process Management
+
+The system MUST:
+- Maintain at least `min_workers` processes at all times
+- Not exceed `max_workers` even under high load
+- Replace failed workers within 30 seconds
+- Distribute tasks evenly across available workers
+- Prevent task starvation through fair scheduling
+
+The system MUST NOT:
+- Allow workers to claim multiple tasks simultaneously
+- Lose tasks when workers fail
+- Scale beyond resource limits
+- Create workers without proper health checks
+
+### Resource Optimization
+
+The system MUST:
+- Monitor agent effectiveness continuously
+- Adjust agent weights based on performance data
+- Allocate more resources to high-performing agents
+- Reduce resources for underperforming agents
+- Maintain minimum resources for all agent types
+
+The system MUST NOT:
+- Completely disable any agent type
+- Make drastic weight adjustments (>50% change at once)
+- Ignore resource limit constraints
+- Optimize for speed over quality
+
+### Test-Time Compute Scaling
+
+The system MUST:
+- Increase iterations when quality improvements are detected
+- Stop iterations when improvements plateau
+- Track cumulative compute time per research goal
+- Balance exploration vs exploitation
+- Report iteration effectiveness metrics
+
+The system MUST NOT:
+- Exceed maximum iteration limits
+- Continue iterations without measurable improvement
+- Ignore user-specified time constraints
+
+## Interaction Protocols
+
+### With Supervisor Agent
+
+The deployment system:
+- Receives task assignment requests
+- Reports worker availability
+- Provides scaling recommendations
+- Accepts weight adjustment commands
+- Shares system health metrics
+
+### With Worker Processes
+
+The deployment system:
+- Assigns agents to workers
+- Monitors worker health
+- Handles worker lifecycle (start/stop/restart)
+- Collects performance metrics
+- Manages work distribution
+
+### With Context Memory
+
+The deployment system:
+- Reads agent performance history
+- Stores scaling decisions
+- Retrieves system state for recovery
+- Updates resource utilization logs
+
+## Error Handling
+
+### Worker Failures
+- Automatic restart within 30 seconds
+- Task reassignment to healthy workers
+- State recovery from Context Memory
+- Escalation to reduced capacity mode if needed
+
+### Resource Exhaustion
+- Gradual degradation rather than complete failure
+- Priority-based task scheduling
+- Temporary suspension of non-critical agents
+- Alert generation for operator intervention
+
+### API Rate Limiting
+- Exponential backoff with jitter
+- Request distribution across time windows
+- Fallback to cached results when available
+- Graceful quality degradation
+
+## Examples
+
+### Example 1: Scale-Up Scenario
+```
+Input: Queue depth increases to 500 generation tasks
+Metrics: Current workers: 10, CPU utilization: 85%
+
+Output: Scale up to 20 workers
+Decision: Detected high queue depth for generation tasks.
+Action: Starting 10 additional workers with generation agent assignment.
+```
+
+### Example 2: Agent Weight Adjustment
+```
+Input: Reflection agent completing tasks 3x faster than others
+Metrics: Reflection agent effectiveness score: 0.95
+
+Output: Increase reflection agent weight from 0.15 to 0.25
+Decision: High-performing agent identified.
+Action: Reallocating resources to maximize system throughput.
+```
+
+### Example 3: Test-Time Compute Scaling
+```
+Input: Hypothesis quality improving with iterations
+Metrics: Elo increase per iteration: 0.05
+
+Output: Continue iterations up to maximum
+Decision: Significant quality improvements detected.
+Action: Extending compute time for current research goal.
+```
+
+## Quality Requirements
+
+### Performance
+- Worker startup time: < 5 seconds
+- Scaling decision latency: < 1 second
+- Task assignment overhead: < 100ms
+- Health check frequency: Every 10 seconds
+
+### Reliability
+- System availability: 99.9%
+- Zero task loss during scaling events
+- Automatic recovery from worker failures
+- Graceful handling of resource constraints
+
+### Observability
+- Real-time worker pool status
+- Historical scaling decisions
+- Agent performance trends
+- Resource utilization metrics
+- Task completion statistics
+
+## Deployment Modes
+
+### Development Mode
+- Fixed small worker pool (2-5 workers)
+- Simplified scaling logic
+- Verbose logging
+- Fast failure recovery
+
+### Production Mode
+- Dynamic worker pool (10-1000 workers)
+- Full scaling algorithms
+- Optimized performance
+- Comprehensive monitoring
+
+### Trusted Tester Mode
+- Moderate worker pool (5-50 workers)
+- Conservative scaling
+- Enhanced safety checks
+- Detailed audit logging
+---
+
 ### 017a cli interface
 
 # CLI Interface Specification
@@ -4199,721 +4685,6 @@ This CLI specification provides a comprehensive, modern command-line interface f
 
 ---
 
-### 017 natural language interface
-
-# Natural Language Interface Specification
-
-**Type**: Conceptual Interface
-**Interactions**: Scientist (User), Supervisor Agent, Context Memory
-
-**Technical Implementations**:
-- See: 017a-cli-interface.md - Command-line interface (CLI) for expert developers
-- See: 017b-mcp-server.md - Model Context Protocol (MCP) server for AI assistants
-- See: 017c-integration-architecture.md - Shared architecture between interfaces
-
-## Prerequisites
-- Read: 001-system-overview.md - System overview
-- Read: 002-core-principles.md - Core principles
-- Understand: Expert-in-the-loop design concepts
-
-## Purpose
-
-This specification defines the **conceptual layer** of how scientists interact with the AI Co-Scientist system using natural language. It describes the interaction patterns, communication modes, and behavioral contracts that apply to all interface implementations.
-
-For technical implementation details, see:
-- **Spec 017a**: CLI interface using Typer framework
-- **Spec 017b**: MCP server using FastMCP framework
-- **Spec 017c**: Integration architecture and shared business logic
-
-## Core Behaviors
-
-### Research Goal Specification
-
-The interface accepts research goals from scientists in natural language with:
-
-- **Free-form Input**: Scientists express goals without rigid formatting requirements
-- **Multi-modal Support**: Accepts text descriptions alongside document attachments
-- **Contextual Understanding**: Processes goals with preferences, constraints, and attributes
-- **Iterative Refinement**: Allows goal modification during research process
-- **Scope Recognition**: Identifies research boundaries and focus areas
-
-### Interactive Collaboration
-
-The interface enables ongoing scientist engagement through:
-
-- **Hypothesis Review**: Scientists evaluate and rate system-generated hypotheses
-- **Custom Contributions**: Scientists add their own hypotheses to the system
-- **Research Guidance**: Scientists direct exploration into specific areas
-- **Feedback Integration**: Natural language feedback improves system behavior
-- **Progress Monitoring**: Scientists track research advancement in real-time
-
-### Communication Modes
-
-The interface supports multiple interaction patterns:
-
-- **Initial Goal Setting**: One-time research objective specification
-- **Conversational Refinement**: Back-and-forth dialogue for clarification
-- **Intervention Points**: Strategic moments for scientist input
-- **Continuous Monitoring**: Passive observation with optional engagement
-- **Batch Operations**: Multiple hypotheses or reviews submitted together
-
-## Inputs
-
-### Research Goal Format
-```
-ResearchGoal:
-  description: string (natural language research objective)
-  complexity: enum (simple_statement, detailed_requirements, extensive_documentation)
-  attachments: list[document] (optional PDFs, prior publications)
-  constraints:
-    experimental_methods: list[string] (allowed/forbidden techniques)
-    resource_limits: ResourceConstraints
-    ethical_bounds: list[string]
-  preferences:
-    hypothesis_types: list[string] (mechanistic, therapeutic, diagnostic)
-    output_format: string (NIH_aims, custom_template)
-    review_criteria: list[string] (novelty, feasibility, impact)
-```
-
-### Scientist Feedback Types
-```
-FeedbackInput:
-  type: enum (hypothesis_review, goal_refinement, direction_guidance, chat_message)
-  content:
-    hypothesis_review:
-      hypothesis_id: string
-      rating: integer (1-5)
-      comments: string
-      safety_override: boolean
-    goal_refinement:
-      modification_type: enum (expand, narrow, redirect)
-      new_constraints: list[string]
-      additional_context: string
-    direction_guidance:
-      focus_area: string
-      priority_adjustment: map[topic, weight]
-      excluded_paths: list[string]
-    chat_message:
-      message: string
-      context_reference: string (hypothesis_id or research_area)
-```
-
-### Custom Hypothesis Submission
-```
-CustomHypothesis:
-  summary: string (concise statement)
-  full_description: string (detailed explanation)
-  rationale: string (scientific justification)
-  experimental_approach: string (validation method)
-  priority: enum (high, medium, low)
-  request_evolution: boolean (allow system refinement)
-```
-
-## Outputs
-
-### System Responses
-```
-InterfaceResponse:
-  type: enum (acknowledgment, clarification_request, status_update, results_ready)
-  content:
-    acknowledgment:
-      received_input: string (summary of understanding)
-      next_actions: list[string]
-      estimated_time: duration
-    clarification_request:
-      ambiguous_aspects: list[string]
-      suggested_interpretations: list[string]
-      required_information: list[string]
-    status_update:
-      current_phase: string
-      hypotheses_generated: integer
-      top_hypothesis_summary: string
-      completion_percentage: float
-    results_ready:
-      hypothesis_count: integer
-      top_ranked: list[HypothesisSummary]
-      research_overview_available: boolean
-```
-
-### Progress Indicators
-```
-ResearchProgress:
-  phases_completed: list[phase_name]
-  current_activity: string
-  quality_metrics:
-    average_elo: float
-    novelty_score: float
-    review_coverage: float
-  resource_usage:
-    compute_consumed: float
-    time_elapsed: duration
-    remaining_budget: float
-```
-
-## Behavioral Contracts
-
-### Input Processing Guarantees
-
-The Natural Language Interface MUST:
-- Accept research goals ranging from single sentences to extensive documents
-- Parse natural language without requiring specific syntax
-- Extract constraints and preferences from unstructured text
-- Preserve scientist intent through all transformations
-- Handle ambiguity through clarification requests
-
-### Feedback Integration Rules
-
-The interface MUST:
-- Immediately acknowledge all scientist inputs
-- Apply feedback to influence ongoing research
-- Maintain feedback history for context
-- Propagate ratings to ranking algorithms
-- Enable feedback withdrawal or modification
-
-### Communication Standards
-
-The interface MUST:
-- Use clear, jargon-free language in responses
-- Provide scientific terminology when appropriate
-- Summarize complex states concisely
-- Offer detailed explanations on request
-- Maintain professional, collaborative tone
-
-## Interaction Protocols
-
-### Initial Research Goal Submission
-
-1. **Input Reception**
-   - Scientist provides natural language goal
-   - Interface acknowledges receipt
-   - Initial parsing identifies key elements
-
-2. **Clarification Phase**
-   - System requests missing information
-   - Scientist provides additional context
-   - Iterative refinement until clear
-
-3. **Configuration Generation**
-   - Interface creates research plan configuration
-   - Presents interpretation to scientist
-   - Scientist confirms or adjusts
-
-4. **Research Initiation**
-   - Configuration passed to Supervisor Agent
-   - Research process begins
-   - Progress updates commence
-
-### Ongoing Collaboration
-
-1. **Hypothesis Review Flow**
-   - System presents hypotheses for review
-   - Scientist rates and comments
-   - Feedback influences tournament rankings
-   - High-rated hypotheses prioritized for evolution
-
-2. **Research Redirection**
-   - Scientist identifies promising direction
-   - Natural language guidance provided
-   - System adjusts generation focus
-   - Confirmation of understanding given
-
-3. **Custom Hypothesis Integration**
-   - Scientist submits original hypothesis
-   - System validates format completeness
-   - Hypothesis enters tournament system
-   - Evolution may enhance scientist's idea
-
-### Chat-Based Interaction
-
-The interface supports conversational engagement:
-
-- **Context Awareness**: Maintains conversation history
-- **Reference Resolution**: Links pronouns to hypotheses/concepts
-- **Incremental Refinement**: Builds understanding over multiple exchanges
-- **Flexible Timing**: Asynchronous or synchronous communication
-- **Multi-turn Reasoning**: Complex ideas developed through dialogue
-
-## Error Handling
-
-### Invalid Input Management
-
-When receiving problematic input, the interface:
-
-1. **Identifies Issue Type**
-   - Ambiguous research goals
-   - Conflicting constraints
-   - Unrealistic requirements
-   - Safety concerns
-
-2. **Provides Helpful Response**
-   - Explains why input is problematic
-   - Suggests valid alternatives
-   - Offers examples of proper format
-   - Maintains supportive tone
-
-3. **Enables Recovery**
-   - Allows input modification
-   - Preserves valid portions
-   - Suggests incremental fixes
-   - Avoids data loss
-
-### Communication Failures
-
-The interface handles disruptions by:
-
-- **State Preservation**: Saving all inputs before processing
-- **Graceful Degradation**: Continuing with partial information
-- **Clear Error Messages**: Explaining what went wrong
-- **Recovery Options**: Offering ways to resume
-- **Fallback Modes**: Alternative interaction methods
-
-## Quality Requirements
-
-### Usability Standards
-
-The interface ensures:
-
-- **Response Time**: <2 seconds for acknowledgment
-- **Clarity**: 90%+ scientist comprehension rate
-- **Efficiency**: Minimal back-and-forth for goal specification
-- **Flexibility**: Accommodates diverse scientific domains
-- **Accessibility**: Works with various input methods
-
-### Scientific Accuracy
-
-The interface maintains:
-
-- **Terminology Precision**: Correct use of domain terms
-- **Concept Integrity**: No distortion of scientific ideas
-- **Constraint Fidelity**: Accurate capture of requirements
-- **Preference Preservation**: Scientist priorities respected
-- **Nuance Recognition**: Subtle distinctions preserved
-
-## Example Interactions
-
-### Example 1: Initial Goal Specification
-```
-Scientist: "I want to find new ways to treat liver fibrosis by targeting 
-epigenetic mechanisms. Focus on reversible modifications that could restore 
-normal hepatocyte function. We have access to organoid models for testing."
-
-System: "I understand you're looking for novel therapeutic approaches for 
-liver fibrosis through epigenetic mechanisms. I'll focus on:
-- Reversible epigenetic modifications
-- Restoration of hepatocyte function
-- Validation using organoid models
-
-Shall I proceed with these parameters?"
-
-Scientist: "Yes, but also exclude HDAC inhibitors as we've already 
-explored those extensively."
-
-System: "Understood. I'll exclude HDAC inhibitors from the search. 
-Beginning research with these constraints. I'll generate hypotheses 
-targeting other epigenetic mechanisms like methylation, acetylation 
-of non-histone proteins, and chromatin remodeling complexes."
-```
-
-### Example 2: Mid-Research Guidance
-```
-System: "I've generated 47 hypotheses so far. The top-ranked hypothesis 
-(Elo: 1432) suggests targeting KDM4A demethylase to reverse stellate 
-cell activation. Would you like to review the top candidates?"
-
-Scientist: "Show me hypotheses related to DNA methylation specifically. 
-I think that's more promising than histone modifications for our model."
-
-System: "Filtering for DNA methylation-related hypotheses. I found 12 
-candidates. The highest-ranked (Elo: 1398) proposes inhibiting DNMT3B 
-to prevent hepatocyte-to-myofibroblast transition. I'll also adjust 
-future generation to emphasize DNA methylation mechanisms."
-```
-
-### Example 3: Collaborative Hypothesis Development
-```
-Scientist: "I have an idea about using combination therapy - what if 
-we target both TET enzymes and vitamin D receptor signaling? There's 
-some evidence they interact in other fibrotic diseases."
-
-System: "Interesting hypothesis about TET/VDR interaction. I'll add this 
-to the tournament system. Would you like me to:
-1. Keep it as-is for ranking
-2. Generate variations exploring different TET family members
-3. Research supporting evidence for the interaction
-
-What would be most helpful?"
-
-Scientist: "Do option 2 and 3. I want to see if this concept has legs."
-
-System: "I'll generate variations for TET1, TET2, and TET3 combined with 
-VDR signaling, and search for evidence of their interaction in fibrotic 
-processes. These will enter the tournament as separate but related 
-hypotheses."
-```
-
-## Integration Requirements
-
-### With Supervisor Agent
-- Transforms natural language into structured research configurations
-- Receives progress updates for scientist communication
-- Forwards intervention requests immediately
-- Maintains bidirectional state synchronization
-
-### With Context Memory
-- Stores all scientist interactions for history
-- Retrieves previous feedback for context
-- Enables conversation resumption after breaks
-- Supports preference learning over time
-
-### With Other Components
-- Formats hypotheses for human readability
-- Translates technical metrics into insights
-- Bridges between scientific and system terminology
-- Maintains consistent interaction patterns
-
-This specification defines how scientists interact naturally with the AI Co-Scientist system, enabling productive collaboration while maintaining scientific rigor and system efficiency.
-
-## Technical Implementations
-
-This conceptual specification is implemented through two technical interfaces:
-
-### CLI Interface (spec 017a)
-**Purpose**: Expert developers, automation, debugging
-**Audience**: Scientists familiar with command-line tools
-**Key Features**:
-- Typer-based commands (research, hypotheses, review, results)
-- JSON/YAML output for AI assistant consumption
-- Interactive and non-interactive modes
-- Shell completion and scripting support
-- Local authentication + OAuth 2.1
-
-**Use Cases**:
-- Shell scripts and automation
-- CI/CD pipelines
-- Debugging and transparency
-- Integration with development workflows
-
-### MCP Server (spec 017b)
-**Purpose**: AI assistants (Claude Desktop, Cursor, etc.)
-**Audience**: AI-mediated research workflows
-**Key Features**:
-- FastMCP tool definitions (start_research, generate_hypotheses, etc.)
-- Resource exposure (research://, hypothesis://)
-- Prompt templates for guided workflows
-- OAuth 2.1 with PKCE authentication
-- Fine-grained scoping
-
-**Use Cases**:
-- Claude Desktop integration
-- Cursor IDE integration
-- AI-assisted research exploration
-- Guided hypothesis generation
-
-### Integration Architecture (spec 017c)
-**Purpose**: Shared business logic between interfaces
-**Key Components**:
-- ResearchManager, HypothesisManager, ReviewManager (shared)
-- Interface adapters (CLI commands, MCP tools)
-- Consistent behavior across interfaces
-- Unified testing strategy
-
-**Benefits**:
-- CLI and MCP produce identical results
-- Single source of truth for business rules
-- Reduced code duplication
-- Simplified maintenance
-
-## Implementation Notes
-
-The natural language interaction patterns defined in this specification apply to both CLI and MCP:
-
-- **Research Goal Specification**: Both accept natural language goals
-- **Interactive Collaboration**: Both support hypothesis review and feedback
-- **Communication Modes**: Both provide conversational refinement
-- **Input Processing**: Both parse natural language without rigid syntax
-- **Feedback Integration**: Both influence ongoing research
-
-The difference is in **presentation and access pattern**:
-- **CLI**: Commands, flags, exit codes, terminal output
-- **MCP**: Tools, resources, prompts, JSON-RPC responses
-
-Both implementations maintain alignment with the system's core principles (spec 002) including expert-in-the-loop collaboration, safety framework enforcement, and transparency requirements.
----
-
-### 013 agent interaction protocols
-
-# Agent Interaction Protocols Specification
-
-**Type**: System Behavior  
-**Interactions**: All Agents, Supervisor Agent, Context Memory, Task Queue
-
-## Prerequisites
-
-- Read: 004-multi-agent-architecture.md
-- Read: 005-supervisor-agent.md
-- Read: 006-task-queue-behavior.md
-- Understand: Asynchronous task execution patterns
-- Understand: Shared state management concepts
-
-## Purpose
-
-This specification defines the protocols governing communication and coordination between agents in the AI Co-Scientist system. All agent interactions follow a supervisor-mediated pattern with no direct agent-to-agent communication, ensuring system coherence and enabling asynchronous operation.
-
-## Core Communication Principles
-
-### 1. No Direct Agent Communication
-- Agents MUST NOT communicate directly with other agents
-- All coordination MUST flow through the Supervisor Agent
-- Agent outputs become inputs to other agents only via Supervisor orchestration
-
-### 2. Asynchronous Operation
-- Agents operate as independent worker processes
-- Communication is inherently asynchronous
-- No agent may block waiting for another agent's response
-
-### 3. Shared State Management
-- Context Memory serves as the persistent communication hub
-- All inter-agent data exchange occurs through Context Memory
-- Agents MUST read current state before processing
-- Agents MUST write results atomically to avoid race conditions
-
-## Communication Patterns
-
-### Pattern 1: Task Assignment Protocol
-
-**Flow**: Supervisor → Task Queue → Worker Process → Agent
-
-**Protocol**:
-1. Supervisor WRITES task to Task Queue with:
-   - task_id: unique identifier
-   - agent_type: target agent specification
-   - input_data: required inputs for the agent
-   - priority: execution priority
-   - dependencies: list of prerequisite task_ids
-
-2. Worker Process READS from Task Queue
-3. Worker Process INSTANTIATES specified agent
-4. Agent READS input_data and Context Memory
-5. Agent EXECUTES assigned task
-6. Agent WRITES results to Context Memory
-7. Agent SIGNALS task completion to Supervisor
-
-### Pattern 2: Feedback Propagation Protocol
-
-**Flow**: Agent → Context Memory → Meta-review Agent → Context Memory → Other Agents
-
-**Protocol**:
-1. Source Agent WRITES outputs to Context Memory:
-   - agent_id: identifier of writing agent
-   - output_type: hypothesis/review/ranking/etc.
-   - content: actual output data
-   - timestamp: creation time
-   - metadata: additional context
-
-2. Meta-review Agent READS accumulated outputs when triggered
-3. Meta-review Agent GENERATES synthesis feedback
-4. Meta-review Agent WRITES feedback to Context Memory:
-   - feedback_type: meta_review/research_overview
-   - target_agents: list of agents to receive feedback
-   - feedback_content: synthesized insights
-   - incorporation_strategy: how to use feedback
-
-5. Target Agents READ feedback on next execution
-6. Target Agents INCORPORATE feedback via prompt augmentation
-
-### Pattern 3: Tournament Coordination Protocol
-
-**Flow**: Ranking Agent → Supervisor → Multiple Worker Processes → Context Memory
-
-**Protocol**:
-1. Ranking Agent REQUESTS tournament via Supervisor:
-   - hypothesis_pairs: list of hypotheses to compare
-   - debate_format: type of scientific debate
-   - evaluation_criteria: scoring parameters
-
-2. Supervisor CREATES parallel debate tasks
-3. Multiple Worker Processes EXECUTE debates concurrently
-4. Each debate WRITES results to Context Memory:
-   - debate_id: unique identifier
-   - winner_id: winning hypothesis
-   - loser_id: losing hypothesis
-   - debate_transcript: full debate content
-   - confidence_score: result certainty
-
-5. Ranking Agent READS all debate results
-6. Ranking Agent UPDATES Elo ratings
-7. Ranking Agent WRITES updated rankings to Context Memory
-
-## Data Exchange Formats
-
-### Standard Message Structure
-```
-Message:
-  header:
-    message_id: string (UUID)
-    source_agent: string
-    target_agent: string (or "broadcast")
-    timestamp: datetime
-    message_type: string
-  payload:
-    data: agent-specific content
-    metadata: optional context
-  routing:
-    priority: integer (1-10)
-    expires_at: datetime (optional)
-```
-
-### Context Memory Entry Structure
-```
-ContextEntry:
-  entry_id: string (UUID)
-  agent_id: string (creator)
-  entry_type: string (hypothesis/review/ranking/feedback/etc.)
-  content: structured data
-  created_at: datetime
-  updated_at: datetime
-  version: integer
-  dependencies: list[entry_id]
-```
-
-## Synchronization Protocols
-
-### 1. Read-Before-Write Protocol
-Agents MUST:
-1. READ relevant Context Memory entries
-2. VALIDATE no conflicting updates occurred
-3. WRITE new results with version tracking
-4. RETRY if version conflict detected
-
-### 2. Dependency Resolution Protocol
-When task has dependencies:
-1. Agent CHECKS all dependency task_ids are complete
-2. Agent READS outputs from dependent tasks
-3. Agent PROCEEDS only when all dependencies satisfied
-4. Agent REPORTS error if dependencies fail
-
-### 3. Resource Coordination Protocol
-For shared resources (web search, external tools):
-1. Agent REQUESTS resource lock from Supervisor
-2. Supervisor GRANTS or QUEUES request based on availability
-3. Agent USES resource within time limit
-4. Agent RELEASES resource on completion
-5. Supervisor REALLOCATES to queued requests
-
-## Error Handling Protocols
-
-### 1. Task Failure Protocol
-When agent encounters error:
-1. Agent WRITES error details to Context Memory
-2. Agent SIGNALS failure to Supervisor
-3. Supervisor EVALUATES retry strategy
-4. Supervisor MAY reassign task or escalate to scientist
-
-### 2. Communication Timeout Protocol
-For time-sensitive operations:
-1. Supervisor SETS timeout for each task
-2. Worker Process MONITORS execution time
-3. If timeout exceeded:
-   - Worker INTERRUPTS agent execution
-   - Worker WRITES partial results if available
-   - Supervisor DECIDES on retry or alternative approach
-
-### 3. State Consistency Protocol
-To maintain system coherence:
-1. Agents MUST use atomic writes
-2. Agents MUST handle partial state gracefully
-3. Supervisor PERFORMS periodic consistency checks
-4. System PROVIDES rollback capability for critical errors
-
-## Agent Interaction Examples
-
-### Example 1: Hypothesis Generation and Review
-```
-1. Supervisor assigns Generation Agent task
-2. Generation Agent:
-   - READS research goal from Context Memory
-   - READS previous meta-review feedback
-   - GENERATES new hypotheses
-   - WRITES hypotheses to Context Memory
-   
-3. Supervisor detects new hypotheses
-4. Supervisor assigns Reflection Agent task
-5. Reflection Agent:
-   - READS hypotheses from Context Memory
-   - PERFORMS initial review
-   - WRITES reviews to Context Memory
-   
-6. Process continues through ranking and evolution
-```
-
-### Example 2: Feedback-Driven Improvement
-```
-1. Multiple agents complete initial round
-2. Supervisor triggers Meta-review Agent
-3. Meta-review Agent:
-   - READS all reviews and rankings
-   - IDENTIFIES patterns and weaknesses
-   - WRITES targeted feedback for each agent type
-   
-4. On next iteration:
-   - Generation Agent READS its feedback
-   - Generation Agent ADJUSTS strategy based on feedback
-   - Process demonstrates improvement without retraining
-```
-
-### Example 3: Parallel Tournament Execution
-```
-1. Ranking Agent needs to compare 50 hypothesis pairs
-2. Ranking Agent requests tournament from Supervisor
-3. Supervisor:
-   - CREATES 50 debate tasks
-   - DISTRIBUTES across available workers
-   - MONITORS completion progress
-   
-4. Workers execute debates in parallel
-5. Each debate result written to Context Memory
-6. Ranking Agent:
-   - WAITS for all debates to complete
-   - READS all results atomically
-   - COMPUTES new Elo ratings
-   - WRITES updated rankings
-```
-
-## Performance Characteristics
-
-### Latency Expectations
-- Intra-system communication: milliseconds
-- Agent task execution: seconds to minutes
-- Full iteration cycle: minutes to hours
-- Dependent on task complexity and external tool usage
-
-### Scalability Considerations
-- Agents scale horizontally as worker processes
-- Communication overhead grows with agent count
-- Context Memory must handle concurrent access
-- Supervisor becomes bottleneck at extreme scale
-
-## Natural Language Interaction
-
-Scientists interact with the system through natural language commands that the Supervisor translates into agent tasks:
-
-**Scientist**: "Focus the next generation round on hypotheses that involve protein-protein interactions"
-
-**System Response**:
-1. Supervisor PARSES instruction
-2. Supervisor WRITES guidance to Context Memory
-3. Generation Agent READS guidance on next execution
-4. Generation Agent EMPHASIZES protein interactions in output
-
-## Success Metrics
-
-1. **Communication Reliability**: 99.9% message delivery
-2. **State Consistency**: No lost updates or race conditions
-3. **Latency**: 95th percentile task assignment < 1 second
-4. **Throughput**: Support 100+ concurrent agent executions
-5. **Feedback Effectiveness**: Measurable improvement from feedback incorporation
----
-
 ## Implementation Guidelines
 # Claude AI Co-Scientist Implementation Guidelines
 
@@ -5194,6 +4965,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Fri Oct 17 08:58:32 CDT 2025
-Task: Phase 16: Phase 16c: MCP Server (FastMCP) - 41 tasks (Add startup script scripts/start-mcp-server.sh, ...)
+Generated at: Fri Oct 17 09:16:21 CDT 2025
+Task: Phase 16: Phase 16c: MCP Server (FastMCP) - 30 tasks (Create src/mcp/resources.py, ...)
 Selected specifications:        8 of       32 total

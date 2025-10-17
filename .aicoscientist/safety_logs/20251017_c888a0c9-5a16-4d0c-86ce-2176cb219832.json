@@ -1,0 +1,17 @@
+{
+  "id": "c888a0c9-5a16-4d0c-86ce-2176cb219832",
+  "timestamp": "2025-10-17T14:09:10.807511+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "2193cc05b35ccdb43461c0e95e3cbb3522fcb505862cb4baec84d4906994654b",
+  "metadata": {
+    "hypothesis_id": "9aeff2f9-165e-48a2-99c4-e112548e7519",
+    "summary": "CRISPR-based cancer therapy hypothesis",
+    "category": "therapeutic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.85,
+    "num_assumptions": 1,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

@@ -788,18 +788,18 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Test tools_check_scopes
 
 #### MCP Resources
-- [ ] Create src/mcp/resources.py
-- [ ] Implement research://projects/{id} resource
-- [ ] Implement hypothesis://{id} resource
-- [ ] Format resources as markdown
-- [ ] Write tests/unit/test_mcp_resources.py
-- [ ] Test research_project_resource
-- [ ] Test hypothesis_resource
+- [x] Create src/mcp/resources.py
+- [x] Implement research://projects/{id} resource
+- [x] Implement hypothesis://{id} resource
+- [x] Format resources as markdown
+- [x] Write tests/unit/test_mcp_resources.py
+- [x] Test research_project_resource
+- [x] Test hypothesis_resource
 
 #### MCP Prompts
-- [ ] Create src/mcp/prompts.py
-- [ ] Implement research_workflow prompt
-- [ ] Implement hypothesis_analysis prompt
+- [x] Create src/mcp/prompts.py
+- [x] Implement research_workflow prompt
+- [x] Implement hypothesis_analysis prompt
 - [ ] Write tests/unit/test_mcp_prompts.py
 
 #### MCP Authentication
