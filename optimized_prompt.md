@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 16: Phase 16b: CLI Interface (Typer) - 5 tasks (Create src/cli/config.py with CLIConfig class, ...)
+Phase 16: Phase 16c: MCP Server (FastMCP) - 41 tasks (Add startup script scripts/start-mcp-server.sh, ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Create src/cli/config.py with CLIConfig class
-- [ ] Implement load() method (from YAML)
-- [ ] Implement save() method (to YAML)
-- [ ] Add config validation
-- [ ] Write tests/unit/test_cli_config.py
-- [ ] Add fastmcp dependency to pyproject.toml
-- [ ] Create src/mcp/ directory structure
-- [ ] Create src/mcp/server.py with FastMCP app
-- [ ] Configure OAuth 2.1 with PKCE
-- [ ] Register tools, resources, prompts
+- [ ] Add startup script scripts/start-mcp-server.sh
+- [ ] Create src/mcp/tools.py
+- [ ] Implement start_research tool (research:write scope)
+- [ ] Implement generate_hypotheses tool (hypotheses:generate scope)
+- [ ] Implement list_hypotheses tool (hypotheses:read scope)
+- [ ] Implement evolve_hypothesis tool (hypotheses:generate scope)
+- [ ] Implement review_hypothesis tool (reviews:write scope)
+- [ ] Implement get_results tool (results:read scope)
+- [ ] Write tests/unit/test_mcp_tools.py
+- [ ] Test tools_require_authentication
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -958,2695 +958,6 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 - Collaborative stance maintained
 
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
----
-
-### 017a cli interface
-
-# CLI Interface Specification
-
-**Type**: Interface
-**Interactions**: Scientist (User), Supervisor Agent, Context Memory, All Agents
-
-## Prerequisites
-- Read: 001-system-overview.md - High-level system behavior
-- Read: 002-core-principles.md - Expert-in-the-loop design
-- Read: 017-natural-language-interface.md - Conceptual interface layer
-- Read: 019-output-formats.md - Output formatting requirements
-
-## Purpose
-
-This specification defines the command-line interface (CLI) for the AI Co-Scientist system, enabling expert developers and researchers to interact with the system through terminal commands. The CLI provides both interactive and non-interactive modes, supporting automation, scripting, and integration with development workflows.
-
-## Core Principles
-
-### Expert-First Design
-The CLI is optimized for:
-- **Expert developers** familiar with command-line tools
-- **Automation** through shell scripts and CI/CD pipelines
-- **Debugging** with transparent command execution
-- **Integration** with existing research workflows
-
-### LLM-Friendly Output
-All commands support:
-- **Structured output** (JSON, YAML) for AI assistant consumption
-- **Machine-readable** formats for programmatic parsing
-- **Proper exit codes** for shell scripting
-- **Streaming** for long-running operations
-
-### Modern CLI Patterns
-Following established conventions from:
-- **GitHub CLI** (`gh`) - JSON output, template formatting
-- **kubectl** - Resource-oriented commands, multiple output formats
-- **Terraform** - State management, plan/apply workflow
-
-## Technical Implementation
-
-### Framework
-- **Typer** (Python 3.11+) - Type hint-based CLI framework
-- **Built on Click** - Battle-tested foundation
-- **Rich** - Terminal formatting and progress indicators
-- **Pydantic** - Data validation for inputs/outputs
-
-### Installation
-```bash
-# PyPI package
-pip install co-scientist
-
-# Homebrew (macOS/Linux)
-brew install co-scientist
-
-# Binary releases
-# Download from GitHub Releases
-```
-
-## Command Structure
-
-### Top-Level Commands
-
-```
-co-scientist
-├── login                  # Authenticate (OAuth or local)
-├── logout                 # Clear authentication
-├── config                 # Manage configuration
-│   ├── get <key>          # Get configuration value
-│   ├── set <key> <value>  # Set configuration value
-│   └── list               # List all configuration
-├── research               # Research project management
-│   ├── start <goal>       # Start new research
-│   ├── status <id>        # Get project status
-│   ├── list               # List all projects
-│   ├── pause <id>         # Pause research
-│   ├── resume <id>        # Resume research
-│   └── export <id>        # Export results
-├── hypotheses             # Hypothesis operations
-│   ├── list               # List hypotheses
-│   ├── show <id>          # Show hypothesis details
-│   ├── generate           # Generate new hypotheses
-│   ├── evolve <id>        # Evolve hypothesis
-│   └── add                # Add custom hypothesis
-├── review                 # Review operations
-│   ├── create <hyp-id>    # Review hypothesis
-│   ├── show <id>          # Show review details
-│   └── list               # List reviews
-├── rank                   # Ranking operations
-│   └── tournament <research-id>  # Run tournament
-└── results                # Results and exports
-    ├── summary <research-id>     # Show summary
-    └── export <research-id>      # Export results
-```
-
-## Behavioral Contracts
-
-### Research Management
-
-#### co-scientist research start
-
-Start a new research project.
-
-**Signature**:
-```bash
-co-scientist research start <goal> [OPTIONS]
-```
-
-**Options**:
-```
-<goal>                    Research objective (required)
---domain TEXT             Scientific domain (biology, chemistry, etc.)
---count INTEGER           Number of hypotheses to generate [default: 20]
---method TEXT             Generation method [default: literature_based]
---timeout INTEGER         Maximum time in minutes
---format TEXT             Output format (text, json, yaml) [default: text]
---config FILE             Research configuration file
-```
-
-**Interactive Mode** (TTY detected):
-```bash
-$ co-scientist research start
-? Enter research goal: Find treatments for liver fibrosis
-? Domain (optional): biology
-? Hypothesis count: 30
-? Generation method: literature_based
-
-✓ Research started
-  ID: res_abc123
-  Status: initializing
-  Estimated time: 2.5 hours
-```
-
-**Non-Interactive Mode** (scripting):
-```bash
-$ co-scientist research start \
-    "Find treatments for liver fibrosis" \
-    --domain biology \
-    --count 30 \
-    --format json
-
-{"research_id": "res_abc123", "status": "initializing", "goal": "Find treatments for liver fibrosis", "domain": "biology", "hypothesis_count": 0, "estimated_time_hours": 2.5}
-```
-
-**Exit Codes**:
-- `0` - Research started successfully
-- `64` - Invalid research goal (too short, unsafe, etc.)
-- `70` - Internal error (LLM failure, system unavailable)
-
-**Behavior**:
-1. Validates research goal using Safety Framework (spec 020)
-2. Creates research ID and initializes Context Memory state
-3. Submits initial generation tasks to Supervisor Agent
-4. Returns immediately with research ID (non-blocking)
-5. Logs all parameters for audit trail
-
-#### co-scientist research status
-
-Get current status of a research project.
-
-**Signature**:
-```bash
-co-scientist research status <research-id> [OPTIONS]
-```
-
-**Options**:
-```
-<research-id>             Research project ID (required)
---format TEXT             Output format (text, json, yaml) [default: text]
---watch                   Continuously update status (Ctrl+C to stop)
---interval INTEGER        Update interval in seconds [default: 5]
-```
-
-**Text Output**:
-```bash
-$ co-scientist research status res_abc123
-Research: Find treatments for liver fibrosis
-Status: active
-Progress: 67% complete
-
-Hypotheses:
-  Generated: 47
-  Reviewed: 35
-  In tournament: 20
-
-Top Hypothesis:
-  ID: hyp_def456
-  Summary: Target KDM4A demethylase to reverse stellate cell activation
-  ELO: 1432
-  Status: reviewed
-
-Last Update: 2 minutes ago
-Estimated Completion: 45 minutes
-```
-
-**JSON Output**:
-```bash
-$ co-scientist research status res_abc123 --format json
-{
-  "research_id": "res_abc123",
-  "goal": "Find treatments for liver fibrosis",
-  "status": "active",
-  "progress": 0.67,
-  "hypotheses_generated": 47,
-  "hypotheses_reviewed": 35,
-  "hypotheses_in_tournament": 20,
-  "top_hypothesis": {
-    "id": "hyp_def456",
-    "summary": "Target KDM4A demethylase to reverse stellate cell activation",
-    "elo_score": 1432,
-    "status": "reviewed"
-  },
-  "last_update": "2025-10-15T14:23:00Z",
-  "estimated_completion_minutes": 45
-}
-```
-
-**Watch Mode**:
-```bash
-$ co-scientist research status res_abc123 --watch
-Research: Find treatments for liver fibrosis
-Status: active | Progress: 67% | Hypotheses: 47 | Reviews: 35
-[Updates every 5 seconds, press Ctrl+C to stop]
-```
-
-**Exit Codes**:
-- `0` - Status retrieved successfully
-- `1` - Research ID not found
-- `70` - Internal error
-
-### Hypothesis Operations
-
-#### co-scientist hypotheses list
-
-List hypotheses for a research project.
-
-**Signature**:
-```bash
-co-scientist hypotheses list [OPTIONS]
-```
-
-**Options**:
-```
---research-id TEXT        Filter by research project
---status TEXT             Filter by status (pending, reviewed, evolved)
---min-elo FLOAT           Minimum ELO score
---limit INTEGER           Maximum results [default: 50]
---format TEXT             Output format (text, json, yaml, table) [default: table]
---fields TEXT             Comma-separated fields for JSON output
---sort-by TEXT            Sort field (elo, created, status) [default: elo]
---template TEXT           Go template for custom formatting
-```
-
-**Table Output** (default):
-```bash
-$ co-scientist hypotheses list --research-id res_abc123
-ID          SUMMARY                                         ELO    STATUS
-hyp_abc     Target KDM4A demethylase                       1432   reviewed
-hyp_def     Inhibit DNMT3B methylation                     1398   reviewed
-hyp_ghi     Block TGF-β signaling pathway                  1365   pending
-hyp_jkl     Activate SIRT1 deacetylase                     1342   reviewed
-hyp_mno     Combine vitamin D + metformin                  1318   evolved
-
-Showing 5 of 47 hypotheses (use --limit to see more)
-```
-
-**JSON Output**:
-```bash
-$ co-scientist hypotheses list --research-id res_abc123 --format json --limit 2
-[
-  {
-    "id": "hyp_abc",
-    "research_id": "res_abc123",
-    "summary": "Target KDM4A demethylase",
-    "elo_score": 1432,
-    "status": "reviewed",
-    "created_at": "2025-10-15T12:00:00Z"
-  },
-  {
-    "id": "hyp_def",
-    "research_id": "res_abc123",
-    "summary": "Inhibit DNMT3B methylation",
-    "elo_score": 1398,
-    "status": "reviewed",
-    "created_at": "2025-10-15T12:05:00Z"
-  }
-]
-```
-
-**Field-Specific JSON** (GitHub CLI pattern):
-```bash
-$ co-scientist hypotheses list --format json --fields id,summary,elo_score
-[
-  {"id": "hyp_abc", "summary": "Target KDM4A demethylase", "elo_score": 1432},
-  {"id": "hyp_def", "summary": "Inhibit DNMT3B methylation", "elo_score": 1398}
-]
-```
-
-**Template Formatting** (GitHub CLI pattern):
-```bash
-$ co-scientist hypotheses list --template "{{.id}}: {{.summary}} ({{.elo_score}})"
-hyp_abc: Target KDM4A demethylase (1432)
-hyp_def: Inhibit DNMT3B methylation (1398)
-```
-
-**jq Integration**:
-```bash
-# Get IDs of high-ELO hypotheses
-$ co-scientist hypotheses list --format json | jq '.[] | select(.elo_score > 1400) | .id'
-"hyp_abc"
-
-# Count hypotheses by status
-$ co-scientist hypotheses list --format json | jq 'group_by(.status) | map({status: .[0].status, count: length})'
-[
-  {"status": "pending", "count": 12},
-  {"status": "reviewed", "count": 35}
-]
-```
-
-**Exit Codes**:
-- `0` - Hypotheses listed successfully
-- `1` - Research ID not found
-- `70` - Internal error
-
-#### co-scientist hypotheses evolve
-
-Evolve an existing hypothesis using specified strategy.
-
-**Signature**:
-```bash
-co-scientist hypotheses evolve <hypothesis-id> [OPTIONS]
-```
-
-**Options**:
-```
-<hypothesis-id>           Hypothesis to evolve (required)
---strategy TEXT           Evolution strategy [default: refine]
---format TEXT             Output format (text, json, yaml) [default: text]
-```
-
-**Strategies**:
-- `refine` - Improve specificity and testability
-- `combine` - Merge with complementary hypothesis
-- `simplify` - Reduce complexity while preserving insight
-- `paradigm_shift` - Challenge fundamental assumptions
-
-**Behavior**:
-1. Retrieves hypothesis from Context Memory
-2. Submits evolution task to Supervisor Agent
-3. Waits for completion (blocking operation)
-4. Returns evolved hypothesis with new ID
-5. Original hypothesis remains in system
-
-**Exit Codes**:
-- `0` - Evolution successful
-- `1` - Hypothesis ID not found
-- `64` - Invalid strategy
-- `70` - Internal error
-
-### Review Operations
-
-#### co-scientist review create
-
-Create a review for a hypothesis.
-
-**Signature**:
-```bash
-co-scientist review create <hypothesis-id> [OPTIONS]
-```
-
-**Options**:
-```
-<hypothesis-id>           Hypothesis to review (required)
---type TEXT               Review type [default: initial]
---format TEXT             Output format (text, json, yaml) [default: text]
-```
-
-**Review Types**:
-- `initial` - Quick initial assessment
-- `deep_verification` - Thorough literature-based review
-- `simulation` - Simulated experimental outcomes
-
-**Behavior**:
-1. Submits review task to Reflection Agent
-2. Waits for completion (blocking operation)
-3. Stores review in Context Memory
-4. Updates hypothesis ELO score if tournament active
-5. Returns review ID and summary
-
-### Results Operations
-
-#### co-scientist results export
-
-Export research results in specified format.
-
-**Signature**:
-```bash
-co-scientist results export <research-id> [OPTIONS]
-```
-
-**Options**:
-```
-<research-id>             Research project ID (required)
---format TEXT             Export format [default: markdown]
---output FILE             Output file path (default: stdout)
---top-n INTEGER           Include top N hypotheses [default: 10]
---template TEXT           Custom template file
---include-protocols       Include experimental protocols
-```
-
-**Export Formats**:
-- `markdown` - Markdown document
-- `json` - Structured JSON
-- `yaml` - YAML format
-- `pdf` - PDF report (requires LaTeX)
-- `docx` - Word document
-- `html` - HTML report
-- `nih-aims` - NIH Specific Aims page (see spec 019)
-
-**Behavior**:
-1. Retrieves research results from Context Memory
-2. Applies formatting per spec 019 (Output Formats)
-3. Generates document with top hypotheses, reviews, protocols
-4. Writes to file or stdout
-5. Returns exit code based on success
-
-**Example**:
-```bash
-# Export to markdown file
-$ co-scientist results export res_abc123 --format markdown --output results.md
-
-# Export to JSON (stdout, pipe to jq)
-$ co-scientist results export res_abc123 --format json | jq '.top_hypotheses[0]'
-
-# Generate NIH Specific Aims page
-$ co-scientist results export res_abc123 --format nih-aims --output aims.pdf
-```
-
-## Output Formats
-
-### Format Specifications
-
-All commands support three primary output modes:
-
-#### Text Format (Human-Readable)
-- **Default** for interactive terminal usage
-- Uses **Rich** library for colored, formatted output
-- Tables with proper alignment
-- Progress indicators for long operations
-- Summary statistics and highlights
-
-#### JSON Format (Machine-Readable)
-- **Structured** data for programmatic consumption
-- **jq-compatible** for command-line processing
-- **AI assistant friendly** for Claude/GPT parsing
-- Includes all fields (not just display fields)
-- Supports field filtering with `--fields` flag
-
-#### YAML Format (Configuration-Friendly)
-- Human-readable structured format
-- Useful for configuration files
-- Easy to edit manually
-- Compatible with YAML parsers
-
-### Streaming Output
-
-For long-running operations, commands support streaming:
-
-```bash
-$ co-scientist research start "goal" --stream
-{"type": "started", "research_id": "res_abc123"}
-{"type": "status", "message": "Generating hypotheses...", "progress": 0.1}
-{"type": "hypothesis", "id": "hyp_abc", "summary": "..."}
-{"type": "hypothesis", "id": "hyp_def", "summary": "..."}
-{"type": "status", "message": "Running tournament...", "progress": 0.8}
-{"type": "complete", "research_id": "res_abc123", "hypothesis_count": 47}
-```
-
-This enables:
-- Real-time progress monitoring
-- Incremental processing
-- Early result consumption
-- Better UX for slow operations
-
-## Authentication
-
-### Authentication Modes
-
-#### Local Mode (Default)
-For single-user, local-only usage:
-
-```bash
-$ co-scientist login --local
-Username: scientist@university.edu
-Password: ********
-✓ Logged in locally
-
-# Credentials stored in ~/.co-scientist/.token (mode 0600)
-# Uses system keyring when available
-```
-
-**Security**:
-- Password hashed with bcrypt
-- Token stored in user's home directory
-- File permissions: read/write for owner only
-- Optional: Use system keychain (macOS/Linux/Windows)
-
-#### OAuth 2.1 Mode
-For multi-user, cloud-based usage:
-
-```bash
-$ co-scientist login --oauth
-Opening browser for authentication...
-[Browser opens to https://auth.co-scientist.ai]
-✓ Authenticated successfully
-Token expires: 2025-10-16 14:00:00
-```
-
-**OAuth Flow**:
-1. Generates PKCE code verifier and challenge
-2. Opens browser to authorization URL
-3. User authenticates and authorizes
-4. Receives authorization code
-5. Exchanges code for access token (with PKCE verifier)
-6. Stores access token and refresh token securely
-7. Automatically refreshes when token expires
-
-**Configuration**:
-```yaml
-# ~/.co-scientist/config.yaml
-auth:
-  mode: oauth  # or 'local'
-  oauth:
-    client_id: co-scientist-cli
-    auth_url: https://auth.co-scientist.ai/authorize
-    token_url: https://auth.co-scientist.ai/token
-    scopes:
-      - research:read
-      - research:write
-      - hypotheses:generate
-```
-
-### Logout
-
-```bash
-$ co-scientist logout
-✓ Logged out successfully
-# Clears stored tokens
-```
-
-## Configuration Management
-
-### Configuration File
-
-Located at `~/.co-scientist/config.yaml`:
-
-```yaml
-# API Configuration
-api:
-  base_url: https://api.co-scientist.ai
-  timeout: 120  # seconds
-
-# Authentication
-auth:
-  mode: local  # or 'oauth'
-  client_id: co-scientist-cli
-
-# LLM Provider
-llm:
-  provider: argo
-  default_model: o3
-  base_url: http://localhost:8000/v1  # for local development
-
-# Output Preferences
-output:
-  default_format: text  # text, json, yaml
-  color: auto  # auto, always, never
-  pager: auto  # Use pager for long output (less, more)
-  table_style: simple  # simple, grid, fancy_grid
-
-# Research Defaults
-research:
-  default_hypothesis_count: 20
-  default_generation_method: literature_based
-  default_evolution_strategy: refine
-
-# Logging
-logging:
-  level: INFO  # DEBUG, INFO, WARNING, ERROR
-  file: ~/.co-scientist/cli.log
-```
-
-### Configuration Commands
-
-```bash
-# Get single value
-$ co-scientist config get output.default_format
-text
-
-# Set single value
-$ co-scientist config set output.default_format json
-✓ Configuration updated
-
-# List all configuration
-$ co-scientist config list
-api.base_url=https://api.co-scientist.ai
-api.timeout=120
-auth.mode=local
-output.default_format=json
-...
-```
-
-## Shell Completion
-
-### Installation
-
-```bash
-# Bash
-$ co-scientist --install-completion bash
-Completion installed to ~/.bashrc
-Please restart your shell or run: source ~/.bashrc
-
-# Zsh
-$ co-scientist --install-completion zsh
-Completion installed to ~/.zshrc
-Please restart your shell or run: source ~/.zshrc
-
-# Fish
-$ co-scientist --install-completion fish
-Completion installed to ~/.config/fish/completions/
-```
-
-### Completion Features
-
-- **Command completion**: Tab-completes all commands and subcommands
-- **Option completion**: Tab-completes flags and options
-- **Dynamic value completion**: Tab-completes research IDs, hypothesis IDs from Context Memory
-- **File path completion**: Tab-completes file paths for `--output`, `--config`
-- **Help text**: Shows option descriptions during completion
-
-**Example**:
-```bash
-$ co-scientist research <TAB>
-start   status   list   pause   resume   export
-
-$ co-scientist hypotheses show <TAB>
-hyp_abc   hyp_def   hyp_ghi   # (dynamically loaded from Context Memory)
-
-$ co-scientist research start --<TAB>
---domain   --count   --method   --timeout   --format   --config
-```
-
-## Error Handling
-
-### Exit Codes
-
-Following standard Unix conventions:
-
-```
-0   - Success
-1   - General error (resource not found, invalid operation)
-2   - Misuse of command (invalid arguments, wrong number of parameters)
-64  - Input data error (validation failed, unsafe research goal)
-65  - Input file missing (config file, template file not found)
-70  - Internal error (system failure, LLM unavailable, database error)
-130 - Interrupted by user (Ctrl+C)
-```
-
-### Error Messages
-
-**Format**:
-```bash
-Error: <clear description of what went wrong>
-Cause: <root cause if available>
-Suggestion: <actionable suggestion for resolution>
-
-Exit code: <code>
-```
-
-**Examples**:
-
-```bash
-$ co-scientist research start "short"
-Error: Research goal too short (minimum 10 characters)
-Suggestion: Provide a more detailed research objective
-Example: "Find novel therapeutic targets for liver fibrosis"
-
-Exit code: 64
-```
-
-```bash
-$ co-scientist hypotheses show hyp_invalid
-Error: Hypothesis not found: hyp_invalid
-Suggestion: Use 'co-scientist hypotheses list' to see available hypotheses
-
-Exit code: 1
-```
-
-```bash
-$ co-scientist research start "valid goal"
-Error: Failed to connect to LLM provider
-Cause: Network timeout after 30 seconds
-Suggestion: Check your internet connection or configure a local LLM provider
-See: https://docs.co-scientist.ai/setup/local-llm
-
-Exit code: 70
-```
-
-### Error Handling for Scripting
-
-Scripts can check exit codes:
-
-```bash
-#!/bin/bash
-
-if co-scientist research start "Find AML treatments" --format json > /tmp/research.json; then
-    research_id=$(jq -r '.research_id' < /tmp/research.json)
-    echo "Research started: $research_id"
-else
-    exit_code=$?
-    echo "Failed to start research (exit code: $exit_code)"
-    exit $exit_code
-fi
-```
-
-## Integration with System Components
-
-### Supervisor Agent Integration
-```python
-# CLI calls Supervisor Agent methods directly
-from src.agents.supervisor import SupervisorAgent
-
-supervisor = SupervisorAgent(
-    task_queue=task_queue,
-    context_memory=context_memory,
-    llm_provider=llm_provider
-)
-
-# CLI command implementation
-async def start_research(goal: str, domain: str = None):
-    # Create research configuration
-    research_id = generate_research_id()
-
-    # Store in Context Memory
-    await context_memory.set(f"research:{research_id}:goal", goal)
-    await context_memory.set(f"research:{research_id}:domain", domain)
-
-    # Submit initial tasks via Supervisor
-    await supervisor.create_task(
-        agent_type="generation",
-        priority=3,
-        parameters={"research_id": research_id, "goal": goal}
-    )
-
-    return research_id
-```
-
-### Context Memory Integration
-- CLI reads/writes directly to Context Memory
-- No intermediate API layer
-- Consistent state across CLI and other interfaces
-- Supports local file-based or remote database storage
-
-### Safety Framework Integration
-- All research goals validated by Safety Framework (spec 020)
-- Unsafe goals rejected with clear explanation
-- Multi-layer safety checks applied
-- Audit logging for all operations
-
-## Performance Characteristics
-
-### Response Times
-
-Target response times for CLI operations:
-
-- **Acknowledgment**: <1 second (start_research returns immediately)
-- **Status queries**: <2 seconds (read from Context Memory)
-- **List operations**: <3 seconds (for <100 items)
-- **Synchronous operations**: Variable (evolve, review - depends on LLM)
-
-### Optimization Strategies
-
-- **Lazy loading**: Only fetch data when needed
-- **Caching**: Cache Context Memory queries for repeated reads
-- **Pagination**: Limit default result counts
-- **Async operations**: Non-blocking for long tasks
-- **Progress indicators**: Show activity during waits
-
-## Testing Strategy
-
-### Unit Tests
-```python
-# tests/unit/test_cli_commands.py
-from typer.testing import CliRunner
-from src.cli.main import app
-
-runner = CliRunner()
-
-def test_research_start_json_output():
-    """Test research start with JSON output."""
-    result = runner.invoke(app, [
-        "research", "start",
-        "Find AML treatments",
-        "--domain", "oncology",
-        "--format", "json"
-    ])
-
-    assert result.exit_code == 0
-    data = json.loads(result.stdout)
-    assert "research_id" in data
-    assert data["goal"] == "Find AML treatments"
-    assert data["domain"] == "oncology"
-
-def test_research_start_invalid_goal():
-    """Test research start with too-short goal."""
-    result = runner.invoke(app, [
-        "research", "start", "short"
-    ])
-
-    assert result.exit_code == 64
-    assert "too short" in result.stdout.lower()
-```
-
-### Integration Tests
-```python
-@pytest.mark.integration
-async def test_cli_full_workflow():
-    """Test complete CLI workflow."""
-    runner = CliRunner()
-
-    # Start research
-    result = runner.invoke(app, [
-        "research", "start", "Test goal", "--format", "json"
-    ])
-    assert result.exit_code == 0
-    research_id = json.loads(result.stdout)["research_id"]
-
-    # Wait for hypotheses
-    await asyncio.sleep(10)
-
-    # List hypotheses
-    result = runner.invoke(app, [
-        "hypotheses", "list",
-        "--research-id", research_id,
-        "--format", "json"
-    ])
-    assert result.exit_code == 0
-    hypotheses = json.loads(result.stdout)
-    assert len(hypotheses) > 0
-```
-
-## Example Usage Scenarios
-
-### Scenario 1: Automated Research Pipeline
-
-```bash
-#!/bin/bash
-# automated_research.sh
-
-set -e  # Exit on error
-
-# Start research
-echo "Starting research..."
-RESEARCH=$(co-scientist research start \
-    "Find novel AML therapeutic targets" \
-    --domain oncology \
-    --count 50 \
-    --format json)
-
-RESEARCH_ID=$(echo "$RESEARCH" | jq -r '.research_id')
-echo "Research ID: $RESEARCH_ID"
-
-# Wait for completion
-echo "Waiting for research to complete..."
-while true; do
-    STATUS=$(co-scientist research status "$RESEARCH_ID" --format json)
-    PROGRESS=$(echo "$STATUS" | jq -r '.progress')
-
-    echo "Progress: $(echo "$PROGRESS * 100" | bc)%"
-
-    if (( $(echo "$PROGRESS >= 1.0" | bc -l) )); then
-        break
-    fi
-
-    sleep 60  # Check every minute
-done
-
-# Export results
-echo "Exporting results..."
-co-scientist results export "$RESEARCH_ID" \
-    --format nih-aims \
-    --output "aims_${RESEARCH_ID}.pdf"
-
-echo "Research complete! Results saved to aims_${RESEARCH_ID}.pdf"
-```
-
-### Scenario 2: Hypothesis Analysis Pipeline
-
-```bash
-#!/bin/bash
-# analyze_hypotheses.sh
-
-RESEARCH_ID="$1"
-
-# Get all high-ELO hypotheses
-HIGH_ELO=$(co-scientist hypotheses list \
-    --research-id "$RESEARCH_ID" \
-    --min-elo 1400 \
-    --format json)
-
-# Extract IDs
-HYP_IDS=$(echo "$HIGH_ELO" | jq -r '.[].id')
-
-# Evolve each hypothesis
-for HYP_ID in $HYP_IDS; do
-    echo "Evolving $HYP_ID..."
-    co-scientist hypotheses evolve "$HYP_ID" \
-        --strategy refine \
-        --format json >> evolved_hypotheses.json
-done
-
-echo "Evolved hypotheses saved to evolved_hypotheses.json"
-```
-
-### Scenario 3: Daily Research Report
-
-```bash
-#!/bin/bash
-# daily_report.sh
-
-# Get all active research projects
-PROJECTS=$(co-scientist research list --status active --format json)
-
-# Generate report
-echo "# Daily Research Report - $(date)" > daily_report.md
-echo "" >> daily_report.md
-
-# For each project
-echo "$PROJECTS" | jq -c '.[]' | while read -r PROJECT; do
-    PROJECT_ID=$(echo "$PROJECT" | jq -r '.id')
-    PROJECT_GOAL=$(echo "$PROJECT" | jq -r '.goal')
-
-    echo "## $PROJECT_GOAL" >> daily_report.md
-    echo "" >> daily_report.md
-
-    # Get status
-    STATUS=$(co-scientist research status "$PROJECT_ID" --format json)
-
-    echo "- Progress: $(echo "$STATUS" | jq -r '.progress * 100')%" >> daily_report.md
-    echo "- Hypotheses: $(echo "$STATUS" | jq -r '.hypotheses_generated')" >> daily_report.md
-    echo "" >> daily_report.md
-
-    # Get top 3 hypotheses
-    echo "### Top Hypotheses" >> daily_report.md
-    co-scientist hypotheses list \
-        --research-id "$PROJECT_ID" \
-        --limit 3 \
-        --format json | \
-        jq -r '.[] | "- **\(.summary)** (ELO: \(.elo_score))"' >> daily_report.md
-
-    echo "" >> daily_report.md
-done
-
-echo "Report saved to daily_report.md"
-```
-
-## Alignment with Core Principles
-
-### Expert-in-the-Loop (spec 002)
-- CLI provides full transparency into system operations
-- Expert can intervene at any point
-- All decisions traceable through audit logs
-- Manual hypothesis submission supported
-
-### Safety Framework (spec 020)
-- Research goals validated before processing
-- Unsafe hypotheses clearly marked
-- Safety overrides available to experts
-- All safety decisions logged
-
-### Scientific Success Criteria (spec 002)
-- Outputs include quality metrics (ELO, novelty, etc.)
-- Filtering by quality thresholds supported
-- Experimental protocols included in exports
-- Citations and evidence preserved
-
-### Transparency and Explainability (spec 002)
-- All operations logged
-- Decision reasoning available in verbose mode
-- State always queryable
-- Audit trail complete
-
-## Future Enhancements
-
-### Planned Features
-- **Watch mode improvements**: Real-time updates with terminal UI (like k9s)
-- **Plugin system**: Custom commands and extensions
-- **Better diff support**: Compare hypotheses, show evolution changes
-- **Batch operations**: Process multiple research projects in parallel
-- **Tab completion enhancements**: Context-aware suggestions
-- **Vim/Emacs integration**: Edit hypotheses in preferred editor
-
-### Compatibility Commitments
-- **Semantic versioning**: Breaking changes only in major versions
-- **Deprecation policy**: 6-month warning before removal
-- **Config migration**: Automatic migration for minor/patch versions
-- **Backward compatibility**: Old scripts continue working
-
-This CLI specification provides a comprehensive, modern command-line interface for the AI Co-Scientist system, enabling expert users to automate, script, and integrate the system into their research workflows while maintaining full alignment with the system's core principles and existing components.
-
----
-
-### 017c integration architecture
-
-# Integration Architecture Specification
-
-**Type**: System Architecture
-**Interactions**: CLI Interface, MCP Server, All Agents, Context Memory, Task Queue
-
-## Prerequisites
-- Read: 001-system-overview.md - High-level system behavior
-- Read: 004-multi-agent-architecture.md - Agent collaboration patterns
-- Read: 017a-cli-interface.md - CLI technical specification
-- Read: 017b-mcp-server.md - MCP server technical specification
-
-## Purpose
-
-This specification defines the integration architecture that enables CLI and MCP interfaces to share core business logic while providing distinct user experiences. The architecture ensures consistency, reduces code duplication, and maintains the system's core principles across all interfaces.
-
-## Architecture Overview
-
-### Layered Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        User Layer                               │
-│                                                                 │
-│  ┌─────────────────────────┬──────────────────────────────┐   │
-│  │   CLI Interface         │   MCP Server Interface       │   │
-│  │   (Typer-based)         │   (FastMCP-based)            │   │
-│  │   - Commands            │   - Tools                    │   │
-│  │   - Shell interaction   │   - Resources                │   │
-│  │   - Human-friendly UX   │   - Prompt templates         │   │
-│  │   - Exit codes          │   - OAuth 2.1                │   │
-│  └─────────────────────────┴──────────────────────────────┘   │
-└──────────────────────────┬──────────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────────┐
-│                  Interface Adapter Layer                        │
-│                                                                 │
-│  - CLI commands → Business logic calls                          │
-│  - MCP tools → Business logic calls                             │
-│  - Format conversions (JSON, YAML, Markdown, Text)             │
-│  - Authentication handling (Local, OAuth)                      │
-│  - Error translation (Exit codes vs JSON errors)               │
-└──────────────────────────┬──────────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────────┐
-│                   Business Logic Layer                          │
-│                         (SHARED)                                │
-│                                                                 │
-│  ┌──────────────────┬──────────────────┬──────────────────┐    │
-│  │ ResearchManager  │ HypothesisManager│  ReviewManager   │    │
-│  │                  │                  │                  │    │
-│  │ - start          │ - generate       │ - create_review  │    │
-│  │ - get_status     │ - evolve         │ - get_review     │    │
-│  │ - list           │ - list           │ - list           │    │
-│  │ - pause/resume   │ - get_details    │                  │    │
-│  │ - export_results │                  │                  │    │
-│  └──────────────────┴──────────────────┴──────────────────┘    │
-│                                                                 │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │              RankingManager                              │  │
-│  │  - run_tournament                                        │  │
-│  │  - update_elo_scores                                     │  │
-│  └──────────────────────────────────────────────────────────┘  │
-└──────────────────────────┬──────────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────────┐
-│                      Agent Layer                                │
-│                      (EXISTING)                                 │
-│                                                                 │
-│  SupervisorAgent, GenerationAgent, ReflectionAgent,            │
-│  RankingAgent, EvolutionAgent, ProximityAgent,                 │
-│  MetaReviewAgent                                               │
-│                                                                 │
-│  (See specs 005-012 for detailed agent behaviors)              │
-└──────────────────────────┬──────────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────────┐
-│                   Infrastructure Layer                          │
-│                      (EXISTING)                                 │
-│                                                                 │
-│  - TaskQueue (spec 006): Work distribution                     │
-│  - ContextMemory (spec 015): State persistence                 │
-│  - LLMProvider (specs 023, 024): BAML → Argo Gateway           │
-│  - SafetyFramework (spec 020): Multi-layer protection          │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-## Core Principle: Shared Business Logic
-
-### Why Share Business Logic?
-
-1. **Consistency**: CLI and MCP produce identical results for same operations
-2. **Maintainability**: Single source of truth for business rules
-3. **Testability**: Test once, works everywhere
-4. **Efficiency**: Avoid code duplication
-
-### What to Share vs. What to Separate
-
-**Shared (Business Logic Layer)**:
-- Research lifecycle management
-- Hypothesis generation/evolution logic
-- Review creation and storage
-- Tournament ranking algorithms
-- Result formatting (core logic)
-
-**Separate (Interface Adapters)**:
-- CLI command parsing
-- MCP tool definitions
-- Authentication mechanisms (local vs OAuth)
-- Output formatting (JSON vs text)
-- Error presentation (exit codes vs JSON)
-
-## Business Logic Layer
-
-### ResearchManager
-
-Central manager for research project operations.
-
-```python
-from typing import Optional
-from dataclasses import dataclass
-from datetime import datetime
-
-from src.core.context_memory import ContextMemory
-from src.core.task_queue import TaskQueue
-from src.agents.supervisor import SupervisorAgent
-from src.core.models import ResearchProject, ResearchStatus
-
-class ResearchManager:
-    """Manages research project lifecycle.
-
-    Used by BOTH CLI and MCP interfaces.
-    """
-
-    def __init__(
-        self,
-        context_memory: ContextMemory,
-        task_queue: TaskQueue,
-        supervisor: SupervisorAgent
-    ):
-        self.context_memory = context_memory
-        self.task_queue = task_queue
-        self.supervisor = supervisor
-
-    async def start_research(
-        self,
-        goal: str,
-        domain: Optional[str] = None,
-        hypothesis_count: int = 20
-    ) -> ResearchProject:
-        """Start new research project.
-
-        Used by:
-        - CLI: co-scientist research start
-        - MCP: start_research tool
-
-        Returns:
-            ResearchProject with id, goal, domain, status, etc.
-        """
-        # Validate goal (spec 020 - Safety Framework)
-        from src.core.safety import validate_research_goal
-        validate_research_goal(goal)  # Raises ValueError if unsafe
-
-        # Generate research ID
-        research_id = f"res_{uuid.uuid4().hex[:8]}"
-
-        # Store in Context Memory
-        await self.context_memory.set(f"research:{research_id}:goal", goal)
-        await self.context_memory.set(f"research:{research_id}:domain", domain)
-        await self.context_memory.set(f"research:{research_id}:status", "initializing")
-        await self.context_memory.set(
-            f"research:{research_id}:created_at",
-            datetime.utcnow().isoformat()
-        )
-
-        # Submit initial generation tasks via Supervisor
-        await self.supervisor.create_task(
-            agent_type="generation",
-            priority=3,
-            parameters={
-                "research_id": research_id,
-                "goal": goal,
-                "domain": domain,
-                "count": hypothesis_count
-            }
-        )
-
-        # Return project object
-        return ResearchProject(
-            id=research_id,
-            goal=goal,
-            domain=domain or "general",
-            status="initializing",
-            created_at=datetime.utcnow(),
-            hypothesis_count=0
-        )
-
-    async def get_status(self, research_id: str) -> ResearchStatus:
-        """Get research project status.
-
-        Used by:
-        - CLI: co-scientist research status
-        - MCP: get_research_status tool
-
-        Returns:
-            ResearchStatus with progress, hypothesis counts, top candidate
-        """
-        # Fetch from Context Memory
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
-
-        if not goal:
-            raise ValueError(f"Research project not found: {research_id}")
-
-        status = await self.context_memory.get(f"research:{research_id}:status")
-
-        # Get hypotheses and reviews
-        all_hypotheses = await self.context_memory.get("hypotheses") or []
-        all_reviews = await self.context_memory.get("reviews") or []
-
-        # Filter by research ID
-        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
-        reviews = [r for r in all_reviews if r.get("research_id") == research_id]
-
-        # Get top hypothesis
-        sorted_hyps = sorted(hypotheses, key=lambda h: h.get("elo_score", 1000), reverse=True)
-        top_hypothesis = sorted_hyps[0] if sorted_hyps else None
-
-        # Calculate progress
-        progress = len(reviews) / max(len(hypotheses), 1)
-
-        return ResearchStatus(
-            research_id=research_id,
-            goal=goal,
-            status=status,
-            progress=progress,
-            hypotheses_generated=len(hypotheses),
-            hypotheses_reviewed=len(reviews),
-            top_hypothesis=top_hypothesis
-        )
-```
-
-### HypothesisManager
-
-Central manager for hypothesis operations.
-
-```python
-class HypothesisManager:
-    """Manages hypothesis lifecycle.
-
-    Used by BOTH CLI and MCP interfaces.
-    """
-
-    def __init__(
-        self,
-        context_memory: ContextMemory,
-        supervisor: SupervisorAgent
-    ):
-        self.context_memory = context_memory
-        self.supervisor = supervisor
-
-    async def generate(
-        self,
-        research_id: str,
-        count: int = 10,
-        method: str = "literature_based"
-    ) -> list[Hypothesis]:
-        """Generate new hypotheses.
-
-        Used by:
-        - CLI: co-scientist hypotheses generate
-        - MCP: generate_hypotheses tool
-        """
-        # Validate parameters
-        if count > 50:
-            raise ValueError("Maximum 50 hypotheses per generation")
-
-        # Get research goal
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
-        if not goal:
-            raise ValueError(f"Research not found: {research_id}")
-
-        # Submit generation task to Supervisor
-        task = await self.supervisor.create_task(
-            agent_type="generation",
-            priority=3,
-            parameters={
-                "research_id": research_id,
-                "goal": goal,
-                "count": count,
-                "method": method
-            }
-        )
-
-        # Wait for completion (blocking)
-        result = await self._wait_for_task(task.id)
-
-        # Store hypotheses in Context Memory
-        all_hypotheses = await self.context_memory.get("hypotheses") or []
-        for hyp in result["hypotheses"]:
-            hyp["research_id"] = research_id
-            all_hypotheses.append(hyp)
-        await self.context_memory.set("hypotheses", all_hypotheses)
-
-        return result["hypotheses"]
-
-    async def evolve(
-        self,
-        hypothesis_id: str,
-        strategy: str = "refine"
-    ) -> Hypothesis:
-        """Evolve existing hypothesis.
-
-        Used by:
-        - CLI: co-scientist hypotheses evolve
-        - MCP: evolve_hypothesis tool
-        """
-        # Get original hypothesis
-        all_hypotheses = await self.context_memory.get("hypotheses") or []
-        hypothesis = next((h for h in all_hypotheses if h["id"] == hypothesis_id), None)
-
-        if not hypothesis:
-            raise ValueError(f"Hypothesis not found: {hypothesis_id}")
-
-        # Submit evolution task
-        task = await self.supervisor.create_task(
-            agent_type="evolution",
-            priority=2,
-            parameters={
-                "hypothesis_id": hypothesis_id,
-                "strategy": strategy
-            }
-        )
-
-        # Wait for completion
-        result = await self._wait_for_task(task.id)
-
-        # Store evolved hypothesis (new ID)
-        evolved = result["evolved_hypothesis"]
-        all_hypotheses.append(evolved)
-        await self.context_memory.set("hypotheses", all_hypotheses)
-
-        return evolved
-
-    async def list(
-        self,
-        research_id: str,
-        min_elo: Optional[float] = None,
-        status: Optional[str] = None,
-        limit: int = 50
-    ) -> list[Hypothesis]:
-        """List hypotheses with filtering.
-
-        Used by:
-        - CLI: co-scientist hypotheses list
-        - MCP: list_hypotheses tool
-        """
-        # Get all hypotheses
-        all_hypotheses = await self.context_memory.get("hypotheses") or []
-
-        # Filter by research ID
-        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
-
-        # Apply filters
-        if min_elo is not None:
-            hypotheses = [h for h in hypotheses if h.get("elo_score", 0) >= min_elo]
-
-        if status is not None:
-            hypotheses = [h for h in hypotheses if h.get("status") == status]
-
-        # Sort by ELO (descending)
-        hypotheses.sort(key=lambda h: h.get("elo_score", 1000), reverse=True)
-
-        # Limit results
-        return hypotheses[:limit]
-```
-
-### ReviewManager and RankingManager
-
-Similar patterns for review and ranking operations (omitted for brevity - follow same structure).
-
-## Interface Adapters
-
-### CLI Adapter
-
-Maps CLI commands to business logic:
-
-```python
-# src/cli/commands/research.py
-from typer import Typer, Argument, Option
-from src.managers.research import ResearchManager
-
-research_app = Typer(help="Manage research projects")
-
-@research_app.command("start")
-async def start_research(
-    goal: str = Argument(..., help="Research goal"),
-    domain: Optional[str] = Option(None, "--domain"),
-    count: int = Option(20, "--count"),
-    format: str = Option("text", "--format")
-):
-    """Start a new research project."""
-    # Get shared manager
-    manager = get_research_manager()
-
-    try:
-        # Call shared business logic
-        project = await manager.start_research(goal, domain, count)
-
-        # Format for CLI output
-        if format == "json":
-            print(json.dumps(project.to_dict()))
-        elif format == "yaml":
-            print(yaml.dump(project.to_dict()))
-        else:
-            # Human-readable text
-            print(f"✓ Research started")
-            print(f"  ID: {project.id}")
-            print(f"  Status: {project.status}")
-            print(f"  Domain: {project.domain}")
-
-        sys.exit(0)  # Success
-
-    except ValueError as e:
-        # Input validation error
-        print(f"Error: {e}", file=sys.stderr)
-        sys.exit(64)
-    except Exception as e:
-        # Internal error
-        print(f"Error: {e}", file=sys.stderr)
-        sys.exit(70)
-```
-
-### MCP Adapter
-
-Maps MCP tools to business logic:
-
-```python
-# src/mcp/tools.py
-from fastmcp import FastMCP, Context
-from src.managers.research import ResearchManager
-
-mcp = FastMCP("AI Co-Scientist")
-
-@mcp.tool(scopes=["research:write"])
-async def start_research(
-    goal: str,
-    domain: str | None = None,
-    hypothesis_count: int = 20,
-    context: Context = None
-) -> dict:
-    """Start new research project."""
-    # Verify authentication
-    if not context.has_scope("research:write"):
-        raise PermissionError("research:write scope required")
-
-    # Log action
-    await context.log_action("start_research", {"goal": goal, "domain": domain})
-
-    # Get shared manager
-    manager = get_research_manager()
-
-    try:
-        # Call shared business logic (SAME AS CLI)
-        project = await manager.start_research(goal, domain, hypothesis_count)
-
-        # Return as dict for MCP (no CLI formatting)
-        return project.to_dict()
-
-    except ValueError as e:
-        # Return error in MCP format
-        raise CoScientistError("invalid_input", str(e))
-```
-
-## Code Organization
-
-### Directory Structure
-
-```
-src/
-├── cli/                     # CLI interface
-│   ├── __init__.py
-│   ├── main.py             # Typer app entry point
-│   ├── commands/
-│   │   ├── __init__.py
-│   │   ├── research.py     # Research commands
-│   │   ├── hypotheses.py   # Hypothesis commands
-│   │   ├── review.py       # Review commands
-│   │   └── results.py      # Results commands
-│   ├── formatters/
-│   │   ├── __init__.py
-│   │   ├── text.py         # Human-readable output
-│   │   ├── json.py         # JSON output
-│   │   └── yaml.py         # YAML output
-│   └── auth.py             # CLI authentication (local + OAuth)
-│
-├── mcp/                     # MCP server interface
-│   ├── __init__.py
-│   ├── server.py           # FastMCP server
-│   ├── tools.py            # Tool definitions
-│   ├── resources.py        # Resource definitions
-│   ├── prompts.py          # Prompt templates
-│   └── auth.py             # MCP authentication (OAuth 2.1)
-│
-├── managers/               # Business logic layer (SHARED)
-│   ├── __init__.py
-│   ├── research.py         # ResearchManager
-│   ├── hypotheses.py       # HypothesisManager
-│   ├── review.py           # ReviewManager
-│   └── ranking.py          # RankingManager
-│
-├── agents/                 # Agent layer (EXISTING)
-│   ├── supervisor.py
-│   ├── generation_agent.py
-│   ├── reflection_agent.py
-│   ├── ranking_agent.py
-│   ├── evolution_agent.py
-│   ├── proximity_agent.py
-│   └── meta_review_agent.py
-│
-└── core/                   # Infrastructure (EXISTING)
-    ├── task_queue.py
-    ├── context_memory.py
-    ├── models.py
-    └── safety.py
-```
-
-## Testing Strategy
-
-### Unit Tests (Managers)
-
-Test business logic in isolation:
-
-```python
-# tests/unit/test_research_manager.py
-import pytest
-from src.managers.research import ResearchManager
-
-@pytest.mark.asyncio
-async def test_start_research():
-    """Test ResearchManager.start_research()."""
-    manager = ResearchManager(
-        context_memory=MockContextMemory(),
-        task_queue=MockTaskQueue(),
-        supervisor=MockSupervisor()
-    )
-
-    project = await manager.start_research("Test goal", "biology")
-
-    assert project.id.startswith("res_")
-    assert project.goal == "Test goal"
-    assert project.domain == "biology"
-    assert project.status == "initializing"
-```
-
-### CLI Integration Tests
-
-Test CLI commands:
-
-```python
-# tests/integration/test_cli_research.py
-from typer.testing import CliRunner
-from src.cli.main import app
-
-runner = CliRunner()
-
-def test_research_start_json():
-    """Test CLI research start with JSON output."""
-    result = runner.invoke(app, [
-        "research", "start", "Test goal",
-        "--domain", "biology",
-        "--format", "json"
-    ])
-
-    assert result.exit_code == 0
-    data = json.loads(result.stdout)
-    assert "research_id" in data
-    assert data["goal"] == "Test goal"
-```
-
-### MCP Integration Tests
-
-Test MCP tools:
-
-```python
-# tests/integration/test_mcp_research.py
-from fastmcp.testing import MCPTestClient
-
-@pytest.mark.asyncio
-async def test_start_research_tool():
-    """Test MCP start_research tool."""
-    client = MCPTestClient(mcp)
-    client.set_auth_context({
-        "user_id": "test_user",
-        "scopes": ["research:write"]
-    })
-
-    result = await client.call_tool(
-        "start_research",
-        goal="Test goal",
-        domain="biology"
-    )
-
-    assert "research_id" in result
-    assert result["goal"] == "Test goal"
-```
-
-### Consistency Tests
-
-Verify CLI and MCP produce same results:
-
-```python
-@pytest.mark.asyncio
-async def test_cli_mcp_consistency():
-    """Test CLI and MCP produce identical results."""
-    # CLI result
-    cli_result = runner.invoke(app, [
-        "research", "start", "Test goal",
-        "--format", "json"
-    ])
-    cli_data = json.loads(cli_result.stdout)
-
-    # MCP result
-    mcp_result = await mcp_client.call_tool(
-        "start_research",
-        goal="Test goal"
-    )
-
-    # Both should have same fields (IDs will differ)
-    assert set(cli_data.keys()) == set(mcp_result.keys())
-    assert cli_data["goal"] == mcp_result["goal"]
-    assert cli_data["status"] == mcp_result["status"]
-```
-
-## Alignment with Core Principles
-
-### Expert-in-the-Loop (spec 002)
-- Both interfaces support human intervention
-- Transparent decision-making
-- Audit trails maintained
-
-### Safety Framework (spec 020)
-- Shared validation logic
-- Consistent safety enforcement
-- All operations logged
-
-### Scientific Success Criteria (spec 002)
-- Identical quality metrics across interfaces
-- Consistent hypothesis evaluation
-- Same ranking algorithms
-
-### Transparency (spec 002)
-- Both interfaces provide full visibility
-- State queryable from either interface
-- Complete audit trails
-
-## Migration Strategy
-
-### Phase 1: Extract Business Logic (Week 1-2)
-
-1. Create `src/managers/` directory
-2. Extract `ResearchManager` from existing code
-3. Update CLI to use `ResearchManager`
-4. Verify tests pass
-5. Repeat for other managers
-
-### Phase 2: Implement MCP Server (Week 3-4)
-
-1. Create `src/mcp/` directory
-2. Implement FastMCP server
-3. Define tools using shared managers
-4. Add OAuth 2.1 authentication
-5. Write MCP integration tests
-
-### Phase 3: Add Resources and Prompts (Week 5)
-
-1. Implement resource definitions
-2. Create prompt templates
-3. Test with Claude Desktop
-4. Document integration
-
-### Phase 4: Deployment (Week 6)
-
-1. Create Docker containers
-2. Set up Kubernetes manifests
-3. Configure CI/CD pipelines
-4. Deploy to production
-
-## Conclusion
-
-This integration architecture ensures that CLI and MCP interfaces share core business logic while providing distinct user experiences optimized for their respective audiences. The architecture:
-
-- **Eliminates duplication** through shared managers
-- **Ensures consistency** across interfaces
-- **Simplifies testing** by isolating business logic
-- **Enables future interfaces** (Web UI, API, etc.)
-- **Maintains alignment** with system principles
-
-Both interfaces interact with the same agents, Context Memory, and Task Queue, ensuring that the AI Co-Scientist system behaves consistently regardless of how it's accessed.
-
----
-
-### 017 natural language interface
-
-# Natural Language Interface Specification
-
-**Type**: Conceptual Interface
-**Interactions**: Scientist (User), Supervisor Agent, Context Memory
-
-**Technical Implementations**:
-- See: 017a-cli-interface.md - Command-line interface (CLI) for expert developers
-- See: 017b-mcp-server.md - Model Context Protocol (MCP) server for AI assistants
-- See: 017c-integration-architecture.md - Shared architecture between interfaces
-
-## Prerequisites
-- Read: 001-system-overview.md - System overview
-- Read: 002-core-principles.md - Core principles
-- Understand: Expert-in-the-loop design concepts
-
-## Purpose
-
-This specification defines the **conceptual layer** of how scientists interact with the AI Co-Scientist system using natural language. It describes the interaction patterns, communication modes, and behavioral contracts that apply to all interface implementations.
-
-For technical implementation details, see:
-- **Spec 017a**: CLI interface using Typer framework
-- **Spec 017b**: MCP server using FastMCP framework
-- **Spec 017c**: Integration architecture and shared business logic
-
-## Core Behaviors
-
-### Research Goal Specification
-
-The interface accepts research goals from scientists in natural language with:
-
-- **Free-form Input**: Scientists express goals without rigid formatting requirements
-- **Multi-modal Support**: Accepts text descriptions alongside document attachments
-- **Contextual Understanding**: Processes goals with preferences, constraints, and attributes
-- **Iterative Refinement**: Allows goal modification during research process
-- **Scope Recognition**: Identifies research boundaries and focus areas
-
-### Interactive Collaboration
-
-The interface enables ongoing scientist engagement through:
-
-- **Hypothesis Review**: Scientists evaluate and rate system-generated hypotheses
-- **Custom Contributions**: Scientists add their own hypotheses to the system
-- **Research Guidance**: Scientists direct exploration into specific areas
-- **Feedback Integration**: Natural language feedback improves system behavior
-- **Progress Monitoring**: Scientists track research advancement in real-time
-
-### Communication Modes
-
-The interface supports multiple interaction patterns:
-
-- **Initial Goal Setting**: One-time research objective specification
-- **Conversational Refinement**: Back-and-forth dialogue for clarification
-- **Intervention Points**: Strategic moments for scientist input
-- **Continuous Monitoring**: Passive observation with optional engagement
-- **Batch Operations**: Multiple hypotheses or reviews submitted together
-
-## Inputs
-
-### Research Goal Format
-```
-ResearchGoal:
-  description: string (natural language research objective)
-  complexity: enum (simple_statement, detailed_requirements, extensive_documentation)
-  attachments: list[document] (optional PDFs, prior publications)
-  constraints:
-    experimental_methods: list[string] (allowed/forbidden techniques)
-    resource_limits: ResourceConstraints
-    ethical_bounds: list[string]
-  preferences:
-    hypothesis_types: list[string] (mechanistic, therapeutic, diagnostic)
-    output_format: string (NIH_aims, custom_template)
-    review_criteria: list[string] (novelty, feasibility, impact)
-```
-
-### Scientist Feedback Types
-```
-FeedbackInput:
-  type: enum (hypothesis_review, goal_refinement, direction_guidance, chat_message)
-  content:
-    hypothesis_review:
-      hypothesis_id: string
-      rating: integer (1-5)
-      comments: string
-      safety_override: boolean
-    goal_refinement:
-      modification_type: enum (expand, narrow, redirect)
-      new_constraints: list[string]
-      additional_context: string
-    direction_guidance:
-      focus_area: string
-      priority_adjustment: map[topic, weight]
-      excluded_paths: list[string]
-    chat_message:
-      message: string
-      context_reference: string (hypothesis_id or research_area)
-```
-
-### Custom Hypothesis Submission
-```
-CustomHypothesis:
-  summary: string (concise statement)
-  full_description: string (detailed explanation)
-  rationale: string (scientific justification)
-  experimental_approach: string (validation method)
-  priority: enum (high, medium, low)
-  request_evolution: boolean (allow system refinement)
-```
-
-## Outputs
-
-### System Responses
-```
-InterfaceResponse:
-  type: enum (acknowledgment, clarification_request, status_update, results_ready)
-  content:
-    acknowledgment:
-      received_input: string (summary of understanding)
-      next_actions: list[string]
-      estimated_time: duration
-    clarification_request:
-      ambiguous_aspects: list[string]
-      suggested_interpretations: list[string]
-      required_information: list[string]
-    status_update:
-      current_phase: string
-      hypotheses_generated: integer
-      top_hypothesis_summary: string
-      completion_percentage: float
-    results_ready:
-      hypothesis_count: integer
-      top_ranked: list[HypothesisSummary]
-      research_overview_available: boolean
-```
-
-### Progress Indicators
-```
-ResearchProgress:
-  phases_completed: list[phase_name]
-  current_activity: string
-  quality_metrics:
-    average_elo: float
-    novelty_score: float
-    review_coverage: float
-  resource_usage:
-    compute_consumed: float
-    time_elapsed: duration
-    remaining_budget: float
-```
-
-## Behavioral Contracts
-
-### Input Processing Guarantees
-
-The Natural Language Interface MUST:
-- Accept research goals ranging from single sentences to extensive documents
-- Parse natural language without requiring specific syntax
-- Extract constraints and preferences from unstructured text
-- Preserve scientist intent through all transformations
-- Handle ambiguity through clarification requests
-
-### Feedback Integration Rules
-
-The interface MUST:
-- Immediately acknowledge all scientist inputs
-- Apply feedback to influence ongoing research
-- Maintain feedback history for context
-- Propagate ratings to ranking algorithms
-- Enable feedback withdrawal or modification
-
-### Communication Standards
-
-The interface MUST:
-- Use clear, jargon-free language in responses
-- Provide scientific terminology when appropriate
-- Summarize complex states concisely
-- Offer detailed explanations on request
-- Maintain professional, collaborative tone
-
-## Interaction Protocols
-
-### Initial Research Goal Submission
-
-1. **Input Reception**
-   - Scientist provides natural language goal
-   - Interface acknowledges receipt
-   - Initial parsing identifies key elements
-
-2. **Clarification Phase**
-   - System requests missing information
-   - Scientist provides additional context
-   - Iterative refinement until clear
-
-3. **Configuration Generation**
-   - Interface creates research plan configuration
-   - Presents interpretation to scientist
-   - Scientist confirms or adjusts
-
-4. **Research Initiation**
-   - Configuration passed to Supervisor Agent
-   - Research process begins
-   - Progress updates commence
-
-### Ongoing Collaboration
-
-1. **Hypothesis Review Flow**
-   - System presents hypotheses for review
-   - Scientist rates and comments
-   - Feedback influences tournament rankings
-   - High-rated hypotheses prioritized for evolution
-
-2. **Research Redirection**
-   - Scientist identifies promising direction
-   - Natural language guidance provided
-   - System adjusts generation focus
-   - Confirmation of understanding given
-
-3. **Custom Hypothesis Integration**
-   - Scientist submits original hypothesis
-   - System validates format completeness
-   - Hypothesis enters tournament system
-   - Evolution may enhance scientist's idea
-
-### Chat-Based Interaction
-
-The interface supports conversational engagement:
-
-- **Context Awareness**: Maintains conversation history
-- **Reference Resolution**: Links pronouns to hypotheses/concepts
-- **Incremental Refinement**: Builds understanding over multiple exchanges
-- **Flexible Timing**: Asynchronous or synchronous communication
-- **Multi-turn Reasoning**: Complex ideas developed through dialogue
-
-## Error Handling
-
-### Invalid Input Management
-
-When receiving problematic input, the interface:
-
-1. **Identifies Issue Type**
-   - Ambiguous research goals
-   - Conflicting constraints
-   - Unrealistic requirements
-   - Safety concerns
-
-2. **Provides Helpful Response**
-   - Explains why input is problematic
-   - Suggests valid alternatives
-   - Offers examples of proper format
-   - Maintains supportive tone
-
-3. **Enables Recovery**
-   - Allows input modification
-   - Preserves valid portions
-   - Suggests incremental fixes
-   - Avoids data loss
-
-### Communication Failures
-
-The interface handles disruptions by:
-
-- **State Preservation**: Saving all inputs before processing
-- **Graceful Degradation**: Continuing with partial information
-- **Clear Error Messages**: Explaining what went wrong
-- **Recovery Options**: Offering ways to resume
-- **Fallback Modes**: Alternative interaction methods
-
-## Quality Requirements
-
-### Usability Standards
-
-The interface ensures:
-
-- **Response Time**: <2 seconds for acknowledgment
-- **Clarity**: 90%+ scientist comprehension rate
-- **Efficiency**: Minimal back-and-forth for goal specification
-- **Flexibility**: Accommodates diverse scientific domains
-- **Accessibility**: Works with various input methods
-
-### Scientific Accuracy
-
-The interface maintains:
-
-- **Terminology Precision**: Correct use of domain terms
-- **Concept Integrity**: No distortion of scientific ideas
-- **Constraint Fidelity**: Accurate capture of requirements
-- **Preference Preservation**: Scientist priorities respected
-- **Nuance Recognition**: Subtle distinctions preserved
-
-## Example Interactions
-
-### Example 1: Initial Goal Specification
-```
-Scientist: "I want to find new ways to treat liver fibrosis by targeting 
-epigenetic mechanisms. Focus on reversible modifications that could restore 
-normal hepatocyte function. We have access to organoid models for testing."
-
-System: "I understand you're looking for novel therapeutic approaches for 
-liver fibrosis through epigenetic mechanisms. I'll focus on:
-- Reversible epigenetic modifications
-- Restoration of hepatocyte function
-- Validation using organoid models
-
-Shall I proceed with these parameters?"
-
-Scientist: "Yes, but also exclude HDAC inhibitors as we've already 
-explored those extensively."
-
-System: "Understood. I'll exclude HDAC inhibitors from the search. 
-Beginning research with these constraints. I'll generate hypotheses 
-targeting other epigenetic mechanisms like methylation, acetylation 
-of non-histone proteins, and chromatin remodeling complexes."
-```
-
-### Example 2: Mid-Research Guidance
-```
-System: "I've generated 47 hypotheses so far. The top-ranked hypothesis 
-(Elo: 1432) suggests targeting KDM4A demethylase to reverse stellate 
-cell activation. Would you like to review the top candidates?"
-
-Scientist: "Show me hypotheses related to DNA methylation specifically. 
-I think that's more promising than histone modifications for our model."
-
-System: "Filtering for DNA methylation-related hypotheses. I found 12 
-candidates. The highest-ranked (Elo: 1398) proposes inhibiting DNMT3B 
-to prevent hepatocyte-to-myofibroblast transition. I'll also adjust 
-future generation to emphasize DNA methylation mechanisms."
-```
-
-### Example 3: Collaborative Hypothesis Development
-```
-Scientist: "I have an idea about using combination therapy - what if 
-we target both TET enzymes and vitamin D receptor signaling? There's 
-some evidence they interact in other fibrotic diseases."
-
-System: "Interesting hypothesis about TET/VDR interaction. I'll add this 
-to the tournament system. Would you like me to:
-1. Keep it as-is for ranking
-2. Generate variations exploring different TET family members
-3. Research supporting evidence for the interaction
-
-What would be most helpful?"
-
-Scientist: "Do option 2 and 3. I want to see if this concept has legs."
-
-System: "I'll generate variations for TET1, TET2, and TET3 combined with 
-VDR signaling, and search for evidence of their interaction in fibrotic 
-processes. These will enter the tournament as separate but related 
-hypotheses."
-```
-
-## Integration Requirements
-
-### With Supervisor Agent
-- Transforms natural language into structured research configurations
-- Receives progress updates for scientist communication
-- Forwards intervention requests immediately
-- Maintains bidirectional state synchronization
-
-### With Context Memory
-- Stores all scientist interactions for history
-- Retrieves previous feedback for context
-- Enables conversation resumption after breaks
-- Supports preference learning over time
-
-### With Other Components
-- Formats hypotheses for human readability
-- Translates technical metrics into insights
-- Bridges between scientific and system terminology
-- Maintains consistent interaction patterns
-
-This specification defines how scientists interact naturally with the AI Co-Scientist system, enabling productive collaboration while maintaining scientific rigor and system efficiency.
-
-## Technical Implementations
-
-This conceptual specification is implemented through two technical interfaces:
-
-### CLI Interface (spec 017a)
-**Purpose**: Expert developers, automation, debugging
-**Audience**: Scientists familiar with command-line tools
-**Key Features**:
-- Typer-based commands (research, hypotheses, review, results)
-- JSON/YAML output for AI assistant consumption
-- Interactive and non-interactive modes
-- Shell completion and scripting support
-- Local authentication + OAuth 2.1
-
-**Use Cases**:
-- Shell scripts and automation
-- CI/CD pipelines
-- Debugging and transparency
-- Integration with development workflows
-
-### MCP Server (spec 017b)
-**Purpose**: AI assistants (Claude Desktop, Cursor, etc.)
-**Audience**: AI-mediated research workflows
-**Key Features**:
-- FastMCP tool definitions (start_research, generate_hypotheses, etc.)
-- Resource exposure (research://, hypothesis://)
-- Prompt templates for guided workflows
-- OAuth 2.1 with PKCE authentication
-- Fine-grained scoping
-
-**Use Cases**:
-- Claude Desktop integration
-- Cursor IDE integration
-- AI-assisted research exploration
-- Guided hypothesis generation
-
-### Integration Architecture (spec 017c)
-**Purpose**: Shared business logic between interfaces
-**Key Components**:
-- ResearchManager, HypothesisManager, ReviewManager (shared)
-- Interface adapters (CLI commands, MCP tools)
-- Consistent behavior across interfaces
-- Unified testing strategy
-
-**Benefits**:
-- CLI and MCP produce identical results
-- Single source of truth for business rules
-- Reduced code duplication
-- Simplified maintenance
-
-## Implementation Notes
-
-The natural language interaction patterns defined in this specification apply to both CLI and MCP:
-
-- **Research Goal Specification**: Both accept natural language goals
-- **Interactive Collaboration**: Both support hypothesis review and feedback
-- **Communication Modes**: Both provide conversational refinement
-- **Input Processing**: Both parse natural language without rigid syntax
-- **Feedback Integration**: Both influence ongoing research
-
-The difference is in **presentation and access pattern**:
-- **CLI**: Commands, flags, exit codes, terminal output
-- **MCP**: Tools, resources, prompts, JSON-RPC responses
-
-Both implementations maintain alignment with the system's core principles (spec 002) including expert-in-the-loop collaboration, safety framework enforcement, and transparency requirements.
----
-
-### 005 supervisor agent
-
-# Supervisor Agent Specification
-
-**Type**: Agent  
-**Interactions**: All Specialized Agents, Context Memory, Task Queue, Natural Language Interface
-
-## Prerequisites
-- Read: System Overview Specification
-- Read: Multi-Agent Architecture Specification
-- Understand: Task queue and asynchronous execution concepts
-
-## Purpose
-
-The Supervisor Agent serves as the central orchestrator of the AI Co-Scientist system, managing resource allocation, task distribution, and strategic coordination of all specialized agents to achieve research goals efficiently and reliably.
-
-## Core Behaviors
-
-### Task Queue Management
-
-The Supervisor Agent manages all task execution through:
-
-- **Task Creation**: Converts research plans into discrete, executable tasks
-- **Queue Prioritization**: Orders tasks based on urgency, dependencies, and strategic importance
-- **Worker Assignment**: Matches available workers with queued tasks
-- **Progress Tracking**: Monitors task completion and system throughput
-- **Queue Optimization**: Adjusts priorities based on system state
-
-### Resource Allocation
-
-The Supervisor Agent distributes computational resources by:
-
-- **Budget Assignment**: Allocates compute time to each task
-- **Worker Pool Management**: Maintains optimal number of active workers
-- **Dynamic Scaling**: Adjusts resources based on workload
-- **Fair Distribution**: Ensures all agents receive necessary resources
-- **Cost Monitoring**: Tracks resource consumption against limits
-
-### Strategic Orchestration
-
-The Supervisor Agent coordinates system operations through:
-
-- **Agent Weighting**: Assigns execution probabilities to agents based on effectiveness
-- **Statistical Analysis**: Calculates metrics to inform decisions
-- **Adaptive Strategy**: Modifies orchestration based on progress
-- **Termination Detection**: Recognizes when research goals are achieved
-- **Recovery Planning**: Handles failures and system restarts
-
-## Inputs
-
-### Research Plan Configuration
-```
-ResearchPlan:
-  goal: string (natural language research objective)
-  constraints: 
-    max_hypotheses: integer
-    time_limit: duration
-    resource_budget: float
-  preferences:
-    focus_areas: list[string]
-    excluded_topics: list[string]
-```
-
-### System Feedback
-```
-SystemMetrics:
-  hypothesis_count: integer
-  pending_reviews: integer
-  tournament_progress: float (0.0-1.0)
-  agent_effectiveness: map[agent_name, float]
-  resource_utilization: float (0.0-1.0)
-```
-
-### Agent Results
-```
-TaskResult:
-  task_id: string
-  agent_type: string
-  status: enum (completed, failed, timeout)
-  output: any (agent-specific)
-  resource_consumed: float
-  execution_time: duration
-```
-
-## Outputs
-
-### Task Assignments
-```
-TaskAssignment:
-  task_id: string
-  agent_type: string
-  priority: enum (critical, high, normal, low)
-  parameters: map[string, any]
-  resource_budget: float
-  timeout: duration
-```
-
-### System State Updates
-```
-OrchestrationState:
-  timestamp: datetime
-  active_tasks: list[task_id]
-  agent_weights: map[agent_name, float]
-  strategic_focus: string
-  termination_probability: float
-```
-
-### Resource Allocations
-```
-ResourceAllocation:
-  worker_count: integer
-  agent_budgets: map[agent_name, float]
-  queue_depth_limits: map[priority, integer]
-  scaling_directive: enum (scale_up, maintain, scale_down)
-```
-
-## Behavioral Contracts
-
-### Task Execution Guarantees
-
-The Supervisor Agent MUST:
-- Ensure every created task is eventually assigned or explicitly cancelled
-- Prevent task starvation through fair queuing algorithms
-- Maintain task ordering constraints and dependencies
-- Handle task failures with configurable retry policies
-- Complete critical tasks before lower priority work
-
-### Resource Management Rules
-
-The Supervisor Agent MUST:
-- Never exceed total resource budget constraints
-- Allocate minimum viable resources to each active agent
-- Reclaim resources from failed or timed-out tasks
-- Balance resource allocation based on measured effectiveness
-- Maintain resource reserves for critical operations
-
-### State Persistence Requirements
-
-The Supervisor Agent MUST:
-- Write comprehensive state to Context Memory every N minutes
-- Include sufficient information for complete system recovery
-- Preserve in-flight task state across restarts
-- Maintain audit trail of all orchestration decisions
-- Enable rollback to previous stable states
-
-## Interaction Protocols
-
-### With Specialized Agents
-
-Communication follows this pattern:
-
-1. **Assignment Phase**
-   - Supervisor creates task with specific parameters
-   - Task placed in appropriate queue
-   - Worker process receives task from queue
-   - Agent instantiated with task context
-
-2. **Execution Phase**
-   - Agent operates autonomously within budget
-   - Progress updates written to Context Memory
-   - Resource consumption tracked continuously
-   - Timeout enforcement by Supervisor
-
-3. **Completion Phase**
-   - Agent returns results to Context Memory
-   - Supervisor notified of task completion
-   - Resources reclaimed and reallocated
-   - Follow-up tasks created if needed
-
-### With Context Memory
-
-The Supervisor Agent uses Context Memory for:
-
-- **Statistical Monitoring**: Regular calculation and storage of system metrics
-- **Decision History**: Recording rationale for orchestration choices
-- **Recovery State**: Snapshots enabling restart from any point
-- **Feedback Integration**: Accessing Meta-Review Agent insights
-
-### With Task Queue
-
-Queue operations include:
-
-- **Enqueue**: Adding tasks with priority and metadata
-- **Dequeue**: Retrieving highest priority available task
-- **Requeue**: Returning failed tasks with updated priority
-- **Query**: Examining queue state for planning
-- **Purge**: Removing obsolete or cancelled tasks
-
-## Decision-Making Behaviors
-
-### Agent Selection Strategy
-
-The Supervisor determines which agents to activate based on:
-
-1. **Current System State**
-   - Number of hypotheses at each stage
-   - Distribution of hypothesis quality scores
-   - Pending work in each category
-   - Recent agent performance metrics
-
-2. **Strategic Weights**
-   - Historical effectiveness of each agent type
-   - Meta-review feedback on agent contributions
-   - Research goal alignment scores
-   - Resource efficiency ratios
-
-3. **Sampling Algorithm**
-   - Weighted random selection from agent pool
-   - Minimum activation thresholds
-   - Burst prevention mechanisms
-   - Load balancing constraints
-
-### Termination Detection
-
-The Supervisor recognizes completion through:
-
-- **Goal Achievement**: Research objectives satisfied
-- **Convergence Detection**: No further improvements possible
-- **Resource Exhaustion**: Budget or time limits reached
-- **Quality Threshold**: Sufficient high-quality hypotheses generated
-- **User Intervention**: Explicit termination request
-
-### Failure Handling
-
-When failures occur, the Supervisor:
-
-1. **Isolates Impact**: Prevents cascade failures
-2. **Logs Context**: Records detailed failure information
-3. **Attempts Recovery**: Retries with adjusted parameters
-4. **Escalates Gracefully**: Notifies user of persistent issues
-5. **Maintains Progress**: Preserves all successful work
-
-## Performance Monitoring
-
-### System Metrics
-
-The Supervisor tracks:
-
-- **Throughput Metrics**
-  - Tasks completed per minute
-  - Average task execution time
-  - Queue depth over time
-  - Worker utilization rates
-
-- **Quality Metrics**
-  - Hypothesis improvement rates
-  - Review coverage percentages
-  - Tournament completion speed
-  - Meta-review satisfaction scores
-
-- **Efficiency Metrics**
-  - Resource consumption per hypothesis
-  - Agent effectiveness ratios
-  - Overhead percentage
-  - Scaling efficiency
-
-### Adaptive Behaviors
-
-Based on metrics, the Supervisor:
-
-- **Adjusts Priorities**: Reorders tasks for optimal flow
-- **Reallocates Resources**: Shifts budget to effective agents
-- **Modifies Strategy**: Changes agent weights dynamically
-- **Scales Operations**: Adds/removes workers as needed
-- **Optimizes Queues**: Adjusts depth limits and timeouts
-
-## Boundary Conditions
-
-### Operational Limits
-
-The Supervisor operates within:
-
-- **Worker Count**: Maximum concurrent processes (configurable)
-- **Memory Budget**: Total Context Memory allocation
-- **API Rate Limits**: External service constraints
-- **Compute Budget**: Total resource allocation
-- **Time Constraints**: Maximum operation duration
-
-### Error Boundaries
-
-The Supervisor handles:
-
-- **Agent Failures**: Individual agent crashes or timeouts
-- **Resource Exhaustion**: Out of memory or compute
-- **Queue Overflow**: Too many pending tasks
-- **External Failures**: Tool or service unavailability
-- **State Corruption**: Invalid Context Memory data
-
-## Example Scenarios
-
-### Scenario 1: Initial Research Phase
-
-```
-Input: Research goal "Find novel antimicrobial resistance mechanisms"
-Behavior:
-1. Parse goal into initial generation tasks
-2. Weight Generation Agent highly (0.7)
-3. Create 10 parallel generation tasks
-4. Monitor hypothesis quality distribution
-5. Transition to reflection phase when 50 hypotheses generated
-```
-
-### Scenario 2: Tournament Coordination
-
-```
-State: 100 hypotheses awaiting ranking
-Behavior:
-1. Activate Proximity Agent for clustering
-2. Create tournament brackets based on clusters
-3. Assign Ranking Agents to parallel matches
-4. Monitor Elo rating convergence
-5. Schedule detailed debates for top 20%
-```
-
-### Scenario 3: Resource Pressure
-
-```
-Condition: 80% resource utilization, growing queue
-Behavior:
-1. Analyze agent effectiveness metrics
-2. Reduce weight of least effective agents
-3. Increase priority of high-impact tasks
-4. Defer non-critical operations
-5. Request additional resources if available
-```
-
-## Error Recovery Behaviors
-
-### Agent Chain Failures
-
-When a sequence of agents fails (e.g., Generation → Reflection → Ranking):
-
-```yaml
-chain_failure_recovery:
-  detection:
-    - "Monitor task dependencies"
-    - "Track failure propagation"
-    - "Identify affected downstream tasks"
-    
-  immediate_actions:
-    - "Pause dependent task creation"
-    - "Mark in-flight dependent tasks as 'at-risk'"
-    - "Checkpoint current system state"
-    
-  recovery_strategy:
-    partial_results_available:
-      - "Process completed portions"
-      - "Skip failed agent in chain"
-      - "Route to alternative workflow"
-      
-    no_partial_results:
-      - "Rollback to last checkpoint"
-      - "Retry entire chain with reduced scope"
-      - "Escalate to user if critical"
-```
-
-### Resource Exhaustion Recovery
-
-```yaml
-resource_exhaustion_handling:
-  memory_exhaustion:
-    - "Trigger emergency archival"
-    - "Pause non-critical agents"
-    - "Complete critical tasks only"
-    - "Notify user of degraded mode"
-    
-  compute_exhaustion:
-    - "Reduce parallelism to 1"
-    - "Increase all timeouts by 2x"
-    - "Skip optional processing steps"
-    - "Focus on result compilation"
-    
-  queue_overflow:
-    - "Reject new low-priority tasks"
-    - "Merge duplicate requests"
-    - "Increase worker pool if possible"
-    - "Apply backpressure to generators"
-```
-
-### Cascade Failure Prevention
-
-```yaml
-cascade_prevention:
-  circuit_breaker:
-    failure_threshold: "3 failures in 5 minutes"
-    break_duration: "60 seconds"
-    half_open_test: "Single task probe"
-    
-  bulkhead_isolation:
-    - "Separate queues per agent type"
-    - "Independent resource pools"
-    - "Failure domain boundaries"
-    
-  timeout_escalation:
-    - "Increase timeouts on retries"
-    - "Skip timeout-prone operations"
-    - "Prefer partial over no results"
-```
-
-## Conflict Resolution Protocols
-
-### Concurrent Task Conflicts
-
-```yaml
-task_conflict_resolution:
-  duplicate_task_detection:
-    - "Hash task parameters"
-    - "Check for in-flight duplicates"
-    - "Merge results if both complete"
-    - "Cancel redundant execution"
-    
-  resource_contention:
-    priority_rules:
-      1: "Safety-critical tasks"
-      2: "User-initiated tasks"
-      3: "High-Elo hypothesis tasks"
-      4: "Standard workflow tasks"
-      5: "Background optimization"
-      
-    starvation_prevention:
-      - "Age-based priority boost"
-      - "Guaranteed slots per priority"
-      - "Fairness queue rotation"
-```
-
-### State Synchronization Conflicts
-
-```yaml
-state_conflict_handling:
-  context_memory_conflicts:
-    - "Version number comparison"
-    - "Timestamp-based ordering"
-    - "Merge non-conflicting updates"
-    - "Queue conflicts for resolution"
-    
-  statistic_update_conflicts:
-    - "Aggregate concurrent updates"
-    - "Apply updates in timestamp order"
-    - "Recalculate derived metrics"
-    - "Log conflict occurrences"
-    
-  agent_weight_conflicts:
-    - "Lock during update"
-    - "Apply incremental changes"
-    - "Bounded adjustment per cycle"
-    - "Convergence damping factor"
-```
-
-### Worker Assignment Conflicts
-
-```yaml
-worker_conflict_resolution:
-  double_assignment_prevention:
-    - "Atomic worker claiming"
-    - "Lease-based assignment"
-    - "Heartbeat confirmation"
-    - "Automatic lease expiry"
-    
-  worker_failure_handling:
-    - "Detect missing heartbeats"
-    - "Reclaim abandoned tasks"
-    - "Reassign to healthy workers"
-    - "Update task history"
-```
-
-## Temporal Behavior Specifications
-
-### Periodic Operations
-
-```yaml
-supervisor_timing:
-  statistics_calculation:
-    interval: "Every iteration completion"
-    timeout: "10 seconds"
-    includes:
-      - "Hypothesis count by state"
-      - "Agent effectiveness metrics"
-      - "Resource utilization"
-      - "Progress toward termination"
-      
-  checkpoint_creation:
-    interval: "Every 5 minutes OR 50 tasks"
-    timeout: "30 seconds"
-    includes:
-      - "Complete task queue state"
-      - "Agent weight history"
-      - "Resource allocations"
-      - "In-flight task status"
-      
-  health_monitoring:
-    interval: "Every 30 seconds"
-    timeout: "5 seconds"
-    checks:
-      - "Worker process health"
-      - "Queue depth trends"
-      - "Memory usage patterns"
-      - "Error rate thresholds"
-```
-
-### Timeout Behaviors
-
-```yaml
-timeout_handling:
-  task_assignment_timeout:
-    duration: "30 seconds"
-    action: "Requeue with higher priority"
-    
-  worker_response_timeout:
-    duration: "Agent-specific + 20%"
-    action: "Mark failed, trigger recovery"
-    
-  termination_detection_timeout:
-    duration: "5 minutes without progress"
-    action: "Evaluate force termination"
-```
-
-## Quality Requirements
-
-### Enhanced Requirements
-
-The Supervisor Agent ensures:
-
-- **Reliability**: 99.9% task completion rate
-- **Fairness**: No agent starved of resources
-- **Efficiency**: <5% overhead on task execution
-- **Responsiveness**: <1 second queue operations
-- **Recoverability**: Full restart in <30 seconds
-- **Conflict Resolution**: <100ms resolution time
-- **Error Recovery**: <60s to stable state after failure
-- **Cascade Prevention**: No failure affects >10% of tasks
-
-These requirements ensure the AI Co-Scientist system operates smoothly, scales effectively, and achieves research goals reliably through intelligent orchestration with robust error handling and conflict resolution.
 ---
 
 ### 017b mcp server
@@ -5174,6 +2485,2435 @@ This MCP server specification provides a comprehensive, modern interface for AI 
 
 ---
 
+### 017c integration architecture
+
+# Integration Architecture Specification
+
+**Type**: System Architecture
+**Interactions**: CLI Interface, MCP Server, All Agents, Context Memory, Task Queue
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 004-multi-agent-architecture.md - Agent collaboration patterns
+- Read: 017a-cli-interface.md - CLI technical specification
+- Read: 017b-mcp-server.md - MCP server technical specification
+
+## Purpose
+
+This specification defines the integration architecture that enables CLI and MCP interfaces to share core business logic while providing distinct user experiences. The architecture ensures consistency, reduces code duplication, and maintains the system's core principles across all interfaces.
+
+## Architecture Overview
+
+### Layered Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        User Layer                               │
+│                                                                 │
+│  ┌─────────────────────────┬──────────────────────────────┐   │
+│  │   CLI Interface         │   MCP Server Interface       │   │
+│  │   (Typer-based)         │   (FastMCP-based)            │   │
+│  │   - Commands            │   - Tools                    │   │
+│  │   - Shell interaction   │   - Resources                │   │
+│  │   - Human-friendly UX   │   - Prompt templates         │   │
+│  │   - Exit codes          │   - OAuth 2.1                │   │
+│  └─────────────────────────┴──────────────────────────────┘   │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                  Interface Adapter Layer                        │
+│                                                                 │
+│  - CLI commands → Business logic calls                          │
+│  - MCP tools → Business logic calls                             │
+│  - Format conversions (JSON, YAML, Markdown, Text)             │
+│  - Authentication handling (Local, OAuth)                      │
+│  - Error translation (Exit codes vs JSON errors)               │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                   Business Logic Layer                          │
+│                         (SHARED)                                │
+│                                                                 │
+│  ┌──────────────────┬──────────────────┬──────────────────┐    │
+│  │ ResearchManager  │ HypothesisManager│  ReviewManager   │    │
+│  │                  │                  │                  │    │
+│  │ - start          │ - generate       │ - create_review  │    │
+│  │ - get_status     │ - evolve         │ - get_review     │    │
+│  │ - list           │ - list           │ - list           │    │
+│  │ - pause/resume   │ - get_details    │                  │    │
+│  │ - export_results │                  │                  │    │
+│  └──────────────────┴──────────────────┴──────────────────┘    │
+│                                                                 │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              RankingManager                              │  │
+│  │  - run_tournament                                        │  │
+│  │  - update_elo_scores                                     │  │
+│  └──────────────────────────────────────────────────────────┘  │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                      Agent Layer                                │
+│                      (EXISTING)                                 │
+│                                                                 │
+│  SupervisorAgent, GenerationAgent, ReflectionAgent,            │
+│  RankingAgent, EvolutionAgent, ProximityAgent,                 │
+│  MetaReviewAgent                                               │
+│                                                                 │
+│  (See specs 005-012 for detailed agent behaviors)              │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                   Infrastructure Layer                          │
+│                      (EXISTING)                                 │
+│                                                                 │
+│  - TaskQueue (spec 006): Work distribution                     │
+│  - ContextMemory (spec 015): State persistence                 │
+│  - LLMProvider (specs 023, 024): BAML → Argo Gateway           │
+│  - SafetyFramework (spec 020): Multi-layer protection          │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Core Principle: Shared Business Logic
+
+### Why Share Business Logic?
+
+1. **Consistency**: CLI and MCP produce identical results for same operations
+2. **Maintainability**: Single source of truth for business rules
+3. **Testability**: Test once, works everywhere
+4. **Efficiency**: Avoid code duplication
+
+### What to Share vs. What to Separate
+
+**Shared (Business Logic Layer)**:
+- Research lifecycle management
+- Hypothesis generation/evolution logic
+- Review creation and storage
+- Tournament ranking algorithms
+- Result formatting (core logic)
+
+**Separate (Interface Adapters)**:
+- CLI command parsing
+- MCP tool definitions
+- Authentication mechanisms (local vs OAuth)
+- Output formatting (JSON vs text)
+- Error presentation (exit codes vs JSON)
+
+## Business Logic Layer
+
+### ResearchManager
+
+Central manager for research project operations.
+
+```python
+from typing import Optional
+from dataclasses import dataclass
+from datetime import datetime
+
+from src.core.context_memory import ContextMemory
+from src.core.task_queue import TaskQueue
+from src.agents.supervisor import SupervisorAgent
+from src.core.models import ResearchProject, ResearchStatus
+
+class ResearchManager:
+    """Manages research project lifecycle.
+
+    Used by BOTH CLI and MCP interfaces.
+    """
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        task_queue: TaskQueue,
+        supervisor: SupervisorAgent
+    ):
+        self.context_memory = context_memory
+        self.task_queue = task_queue
+        self.supervisor = supervisor
+
+    async def start_research(
+        self,
+        goal: str,
+        domain: Optional[str] = None,
+        hypothesis_count: int = 20
+    ) -> ResearchProject:
+        """Start new research project.
+
+        Used by:
+        - CLI: co-scientist research start
+        - MCP: start_research tool
+
+        Returns:
+            ResearchProject with id, goal, domain, status, etc.
+        """
+        # Validate goal (spec 020 - Safety Framework)
+        from src.core.safety import validate_research_goal
+        validate_research_goal(goal)  # Raises ValueError if unsafe
+
+        # Generate research ID
+        research_id = f"res_{uuid.uuid4().hex[:8]}"
+
+        # Store in Context Memory
+        await self.context_memory.set(f"research:{research_id}:goal", goal)
+        await self.context_memory.set(f"research:{research_id}:domain", domain)
+        await self.context_memory.set(f"research:{research_id}:status", "initializing")
+        await self.context_memory.set(
+            f"research:{research_id}:created_at",
+            datetime.utcnow().isoformat()
+        )
+
+        # Submit initial generation tasks via Supervisor
+        await self.supervisor.create_task(
+            agent_type="generation",
+            priority=3,
+            parameters={
+                "research_id": research_id,
+                "goal": goal,
+                "domain": domain,
+                "count": hypothesis_count
+            }
+        )
+
+        # Return project object
+        return ResearchProject(
+            id=research_id,
+            goal=goal,
+            domain=domain or "general",
+            status="initializing",
+            created_at=datetime.utcnow(),
+            hypothesis_count=0
+        )
+
+    async def get_status(self, research_id: str) -> ResearchStatus:
+        """Get research project status.
+
+        Used by:
+        - CLI: co-scientist research status
+        - MCP: get_research_status tool
+
+        Returns:
+            ResearchStatus with progress, hypothesis counts, top candidate
+        """
+        # Fetch from Context Memory
+        goal = await self.context_memory.get(f"research:{research_id}:goal")
+
+        if not goal:
+            raise ValueError(f"Research project not found: {research_id}")
+
+        status = await self.context_memory.get(f"research:{research_id}:status")
+
+        # Get hypotheses and reviews
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        all_reviews = await self.context_memory.get("reviews") or []
+
+        # Filter by research ID
+        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
+        reviews = [r for r in all_reviews if r.get("research_id") == research_id]
+
+        # Get top hypothesis
+        sorted_hyps = sorted(hypotheses, key=lambda h: h.get("elo_score", 1000), reverse=True)
+        top_hypothesis = sorted_hyps[0] if sorted_hyps else None
+
+        # Calculate progress
+        progress = len(reviews) / max(len(hypotheses), 1)
+
+        return ResearchStatus(
+            research_id=research_id,
+            goal=goal,
+            status=status,
+            progress=progress,
+            hypotheses_generated=len(hypotheses),
+            hypotheses_reviewed=len(reviews),
+            top_hypothesis=top_hypothesis
+        )
+```
+
+### HypothesisManager
+
+Central manager for hypothesis operations.
+
+```python
+class HypothesisManager:
+    """Manages hypothesis lifecycle.
+
+    Used by BOTH CLI and MCP interfaces.
+    """
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        supervisor: SupervisorAgent
+    ):
+        self.context_memory = context_memory
+        self.supervisor = supervisor
+
+    async def generate(
+        self,
+        research_id: str,
+        count: int = 10,
+        method: str = "literature_based"
+    ) -> list[Hypothesis]:
+        """Generate new hypotheses.
+
+        Used by:
+        - CLI: co-scientist hypotheses generate
+        - MCP: generate_hypotheses tool
+        """
+        # Validate parameters
+        if count > 50:
+            raise ValueError("Maximum 50 hypotheses per generation")
+
+        # Get research goal
+        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        if not goal:
+            raise ValueError(f"Research not found: {research_id}")
+
+        # Submit generation task to Supervisor
+        task = await self.supervisor.create_task(
+            agent_type="generation",
+            priority=3,
+            parameters={
+                "research_id": research_id,
+                "goal": goal,
+                "count": count,
+                "method": method
+            }
+        )
+
+        # Wait for completion (blocking)
+        result = await self._wait_for_task(task.id)
+
+        # Store hypotheses in Context Memory
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        for hyp in result["hypotheses"]:
+            hyp["research_id"] = research_id
+            all_hypotheses.append(hyp)
+        await self.context_memory.set("hypotheses", all_hypotheses)
+
+        return result["hypotheses"]
+
+    async def evolve(
+        self,
+        hypothesis_id: str,
+        strategy: str = "refine"
+    ) -> Hypothesis:
+        """Evolve existing hypothesis.
+
+        Used by:
+        - CLI: co-scientist hypotheses evolve
+        - MCP: evolve_hypothesis tool
+        """
+        # Get original hypothesis
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        hypothesis = next((h for h in all_hypotheses if h["id"] == hypothesis_id), None)
+
+        if not hypothesis:
+            raise ValueError(f"Hypothesis not found: {hypothesis_id}")
+
+        # Submit evolution task
+        task = await self.supervisor.create_task(
+            agent_type="evolution",
+            priority=2,
+            parameters={
+                "hypothesis_id": hypothesis_id,
+                "strategy": strategy
+            }
+        )
+
+        # Wait for completion
+        result = await self._wait_for_task(task.id)
+
+        # Store evolved hypothesis (new ID)
+        evolved = result["evolved_hypothesis"]
+        all_hypotheses.append(evolved)
+        await self.context_memory.set("hypotheses", all_hypotheses)
+
+        return evolved
+
+    async def list(
+        self,
+        research_id: str,
+        min_elo: Optional[float] = None,
+        status: Optional[str] = None,
+        limit: int = 50
+    ) -> list[Hypothesis]:
+        """List hypotheses with filtering.
+
+        Used by:
+        - CLI: co-scientist hypotheses list
+        - MCP: list_hypotheses tool
+        """
+        # Get all hypotheses
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+
+        # Filter by research ID
+        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
+
+        # Apply filters
+        if min_elo is not None:
+            hypotheses = [h for h in hypotheses if h.get("elo_score", 0) >= min_elo]
+
+        if status is not None:
+            hypotheses = [h for h in hypotheses if h.get("status") == status]
+
+        # Sort by ELO (descending)
+        hypotheses.sort(key=lambda h: h.get("elo_score", 1000), reverse=True)
+
+        # Limit results
+        return hypotheses[:limit]
+```
+
+### ReviewManager and RankingManager
+
+Similar patterns for review and ranking operations (omitted for brevity - follow same structure).
+
+## Interface Adapters
+
+### CLI Adapter
+
+Maps CLI commands to business logic:
+
+```python
+# src/cli/commands/research.py
+from typer import Typer, Argument, Option
+from src.managers.research import ResearchManager
+
+research_app = Typer(help="Manage research projects")
+
+@research_app.command("start")
+async def start_research(
+    goal: str = Argument(..., help="Research goal"),
+    domain: Optional[str] = Option(None, "--domain"),
+    count: int = Option(20, "--count"),
+    format: str = Option("text", "--format")
+):
+    """Start a new research project."""
+    # Get shared manager
+    manager = get_research_manager()
+
+    try:
+        # Call shared business logic
+        project = await manager.start_research(goal, domain, count)
+
+        # Format for CLI output
+        if format == "json":
+            print(json.dumps(project.to_dict()))
+        elif format == "yaml":
+            print(yaml.dump(project.to_dict()))
+        else:
+            # Human-readable text
+            print(f"✓ Research started")
+            print(f"  ID: {project.id}")
+            print(f"  Status: {project.status}")
+            print(f"  Domain: {project.domain}")
+
+        sys.exit(0)  # Success
+
+    except ValueError as e:
+        # Input validation error
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(64)
+    except Exception as e:
+        # Internal error
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(70)
+```
+
+### MCP Adapter
+
+Maps MCP tools to business logic:
+
+```python
+# src/mcp/tools.py
+from fastmcp import FastMCP, Context
+from src.managers.research import ResearchManager
+
+mcp = FastMCP("AI Co-Scientist")
+
+@mcp.tool(scopes=["research:write"])
+async def start_research(
+    goal: str,
+    domain: str | None = None,
+    hypothesis_count: int = 20,
+    context: Context = None
+) -> dict:
+    """Start new research project."""
+    # Verify authentication
+    if not context.has_scope("research:write"):
+        raise PermissionError("research:write scope required")
+
+    # Log action
+    await context.log_action("start_research", {"goal": goal, "domain": domain})
+
+    # Get shared manager
+    manager = get_research_manager()
+
+    try:
+        # Call shared business logic (SAME AS CLI)
+        project = await manager.start_research(goal, domain, hypothesis_count)
+
+        # Return as dict for MCP (no CLI formatting)
+        return project.to_dict()
+
+    except ValueError as e:
+        # Return error in MCP format
+        raise CoScientistError("invalid_input", str(e))
+```
+
+## Code Organization
+
+### Directory Structure
+
+```
+src/
+├── cli/                     # CLI interface
+│   ├── __init__.py
+│   ├── main.py             # Typer app entry point
+│   ├── commands/
+│   │   ├── __init__.py
+│   │   ├── research.py     # Research commands
+│   │   ├── hypotheses.py   # Hypothesis commands
+│   │   ├── review.py       # Review commands
+│   │   └── results.py      # Results commands
+│   ├── formatters/
+│   │   ├── __init__.py
+│   │   ├── text.py         # Human-readable output
+│   │   ├── json.py         # JSON output
+│   │   └── yaml.py         # YAML output
+│   └── auth.py             # CLI authentication (local + OAuth)
+│
+├── mcp/                     # MCP server interface
+│   ├── __init__.py
+│   ├── server.py           # FastMCP server
+│   ├── tools.py            # Tool definitions
+│   ├── resources.py        # Resource definitions
+│   ├── prompts.py          # Prompt templates
+│   └── auth.py             # MCP authentication (OAuth 2.1)
+│
+├── managers/               # Business logic layer (SHARED)
+│   ├── __init__.py
+│   ├── research.py         # ResearchManager
+│   ├── hypotheses.py       # HypothesisManager
+│   ├── review.py           # ReviewManager
+│   └── ranking.py          # RankingManager
+│
+├── agents/                 # Agent layer (EXISTING)
+│   ├── supervisor.py
+│   ├── generation_agent.py
+│   ├── reflection_agent.py
+│   ├── ranking_agent.py
+│   ├── evolution_agent.py
+│   ├── proximity_agent.py
+│   └── meta_review_agent.py
+│
+└── core/                   # Infrastructure (EXISTING)
+    ├── task_queue.py
+    ├── context_memory.py
+    ├── models.py
+    └── safety.py
+```
+
+## Testing Strategy
+
+### Unit Tests (Managers)
+
+Test business logic in isolation:
+
+```python
+# tests/unit/test_research_manager.py
+import pytest
+from src.managers.research import ResearchManager
+
+@pytest.mark.asyncio
+async def test_start_research():
+    """Test ResearchManager.start_research()."""
+    manager = ResearchManager(
+        context_memory=MockContextMemory(),
+        task_queue=MockTaskQueue(),
+        supervisor=MockSupervisor()
+    )
+
+    project = await manager.start_research("Test goal", "biology")
+
+    assert project.id.startswith("res_")
+    assert project.goal == "Test goal"
+    assert project.domain == "biology"
+    assert project.status == "initializing"
+```
+
+### CLI Integration Tests
+
+Test CLI commands:
+
+```python
+# tests/integration/test_cli_research.py
+from typer.testing import CliRunner
+from src.cli.main import app
+
+runner = CliRunner()
+
+def test_research_start_json():
+    """Test CLI research start with JSON output."""
+    result = runner.invoke(app, [
+        "research", "start", "Test goal",
+        "--domain", "biology",
+        "--format", "json"
+    ])
+
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "research_id" in data
+    assert data["goal"] == "Test goal"
+```
+
+### MCP Integration Tests
+
+Test MCP tools:
+
+```python
+# tests/integration/test_mcp_research.py
+from fastmcp.testing import MCPTestClient
+
+@pytest.mark.asyncio
+async def test_start_research_tool():
+    """Test MCP start_research tool."""
+    client = MCPTestClient(mcp)
+    client.set_auth_context({
+        "user_id": "test_user",
+        "scopes": ["research:write"]
+    })
+
+    result = await client.call_tool(
+        "start_research",
+        goal="Test goal",
+        domain="biology"
+    )
+
+    assert "research_id" in result
+    assert result["goal"] == "Test goal"
+```
+
+### Consistency Tests
+
+Verify CLI and MCP produce same results:
+
+```python
+@pytest.mark.asyncio
+async def test_cli_mcp_consistency():
+    """Test CLI and MCP produce identical results."""
+    # CLI result
+    cli_result = runner.invoke(app, [
+        "research", "start", "Test goal",
+        "--format", "json"
+    ])
+    cli_data = json.loads(cli_result.stdout)
+
+    # MCP result
+    mcp_result = await mcp_client.call_tool(
+        "start_research",
+        goal="Test goal"
+    )
+
+    # Both should have same fields (IDs will differ)
+    assert set(cli_data.keys()) == set(mcp_result.keys())
+    assert cli_data["goal"] == mcp_result["goal"]
+    assert cli_data["status"] == mcp_result["status"]
+```
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- Both interfaces support human intervention
+- Transparent decision-making
+- Audit trails maintained
+
+### Safety Framework (spec 020)
+- Shared validation logic
+- Consistent safety enforcement
+- All operations logged
+
+### Scientific Success Criteria (spec 002)
+- Identical quality metrics across interfaces
+- Consistent hypothesis evaluation
+- Same ranking algorithms
+
+### Transparency (spec 002)
+- Both interfaces provide full visibility
+- State queryable from either interface
+- Complete audit trails
+
+## Migration Strategy
+
+### Phase 1: Extract Business Logic (Week 1-2)
+
+1. Create `src/managers/` directory
+2. Extract `ResearchManager` from existing code
+3. Update CLI to use `ResearchManager`
+4. Verify tests pass
+5. Repeat for other managers
+
+### Phase 2: Implement MCP Server (Week 3-4)
+
+1. Create `src/mcp/` directory
+2. Implement FastMCP server
+3. Define tools using shared managers
+4. Add OAuth 2.1 authentication
+5. Write MCP integration tests
+
+### Phase 3: Add Resources and Prompts (Week 5)
+
+1. Implement resource definitions
+2. Create prompt templates
+3. Test with Claude Desktop
+4. Document integration
+
+### Phase 4: Deployment (Week 6)
+
+1. Create Docker containers
+2. Set up Kubernetes manifests
+3. Configure CI/CD pipelines
+4. Deploy to production
+
+## Conclusion
+
+This integration architecture ensures that CLI and MCP interfaces share core business logic while providing distinct user experiences optimized for their respective audiences. The architecture:
+
+- **Eliminates duplication** through shared managers
+- **Ensures consistency** across interfaces
+- **Simplifies testing** by isolating business logic
+- **Enables future interfaces** (Web UI, API, etc.)
+- **Maintains alignment** with system principles
+
+Both interfaces interact with the same agents, Context Memory, and Task Queue, ensuring that the AI Co-Scientist system behaves consistently regardless of how it's accessed.
+
+---
+
+### 017a cli interface
+
+# CLI Interface Specification
+
+**Type**: Interface
+**Interactions**: Scientist (User), Supervisor Agent, Context Memory, All Agents
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 002-core-principles.md - Expert-in-the-loop design
+- Read: 017-natural-language-interface.md - Conceptual interface layer
+- Read: 019-output-formats.md - Output formatting requirements
+
+## Purpose
+
+This specification defines the command-line interface (CLI) for the AI Co-Scientist system, enabling expert developers and researchers to interact with the system through terminal commands. The CLI provides both interactive and non-interactive modes, supporting automation, scripting, and integration with development workflows.
+
+## Core Principles
+
+### Expert-First Design
+The CLI is optimized for:
+- **Expert developers** familiar with command-line tools
+- **Automation** through shell scripts and CI/CD pipelines
+- **Debugging** with transparent command execution
+- **Integration** with existing research workflows
+
+### LLM-Friendly Output
+All commands support:
+- **Structured output** (JSON, YAML) for AI assistant consumption
+- **Machine-readable** formats for programmatic parsing
+- **Proper exit codes** for shell scripting
+- **Streaming** for long-running operations
+
+### Modern CLI Patterns
+Following established conventions from:
+- **GitHub CLI** (`gh`) - JSON output, template formatting
+- **kubectl** - Resource-oriented commands, multiple output formats
+- **Terraform** - State management, plan/apply workflow
+
+## Technical Implementation
+
+### Framework
+- **Typer** (Python 3.11+) - Type hint-based CLI framework
+- **Built on Click** - Battle-tested foundation
+- **Rich** - Terminal formatting and progress indicators
+- **Pydantic** - Data validation for inputs/outputs
+
+### Installation
+```bash
+# PyPI package
+pip install co-scientist
+
+# Homebrew (macOS/Linux)
+brew install co-scientist
+
+# Binary releases
+# Download from GitHub Releases
+```
+
+## Command Structure
+
+### Top-Level Commands
+
+```
+co-scientist
+├── login                  # Authenticate (OAuth or local)
+├── logout                 # Clear authentication
+├── config                 # Manage configuration
+│   ├── get <key>          # Get configuration value
+│   ├── set <key> <value>  # Set configuration value
+│   └── list               # List all configuration
+├── research               # Research project management
+│   ├── start <goal>       # Start new research
+│   ├── status <id>        # Get project status
+│   ├── list               # List all projects
+│   ├── pause <id>         # Pause research
+│   ├── resume <id>        # Resume research
+│   └── export <id>        # Export results
+├── hypotheses             # Hypothesis operations
+│   ├── list               # List hypotheses
+│   ├── show <id>          # Show hypothesis details
+│   ├── generate           # Generate new hypotheses
+│   ├── evolve <id>        # Evolve hypothesis
+│   └── add                # Add custom hypothesis
+├── review                 # Review operations
+│   ├── create <hyp-id>    # Review hypothesis
+│   ├── show <id>          # Show review details
+│   └── list               # List reviews
+├── rank                   # Ranking operations
+│   └── tournament <research-id>  # Run tournament
+└── results                # Results and exports
+    ├── summary <research-id>     # Show summary
+    └── export <research-id>      # Export results
+```
+
+## Behavioral Contracts
+
+### Research Management
+
+#### co-scientist research start
+
+Start a new research project.
+
+**Signature**:
+```bash
+co-scientist research start <goal> [OPTIONS]
+```
+
+**Options**:
+```
+<goal>                    Research objective (required)
+--domain TEXT             Scientific domain (biology, chemistry, etc.)
+--count INTEGER           Number of hypotheses to generate [default: 20]
+--method TEXT             Generation method [default: literature_based]
+--timeout INTEGER         Maximum time in minutes
+--format TEXT             Output format (text, json, yaml) [default: text]
+--config FILE             Research configuration file
+```
+
+**Interactive Mode** (TTY detected):
+```bash
+$ co-scientist research start
+? Enter research goal: Find treatments for liver fibrosis
+? Domain (optional): biology
+? Hypothesis count: 30
+? Generation method: literature_based
+
+✓ Research started
+  ID: res_abc123
+  Status: initializing
+  Estimated time: 2.5 hours
+```
+
+**Non-Interactive Mode** (scripting):
+```bash
+$ co-scientist research start \
+    "Find treatments for liver fibrosis" \
+    --domain biology \
+    --count 30 \
+    --format json
+
+{"research_id": "res_abc123", "status": "initializing", "goal": "Find treatments for liver fibrosis", "domain": "biology", "hypothesis_count": 0, "estimated_time_hours": 2.5}
+```
+
+**Exit Codes**:
+- `0` - Research started successfully
+- `64` - Invalid research goal (too short, unsafe, etc.)
+- `70` - Internal error (LLM failure, system unavailable)
+
+**Behavior**:
+1. Validates research goal using Safety Framework (spec 020)
+2. Creates research ID and initializes Context Memory state
+3. Submits initial generation tasks to Supervisor Agent
+4. Returns immediately with research ID (non-blocking)
+5. Logs all parameters for audit trail
+
+#### co-scientist research status
+
+Get current status of a research project.
+
+**Signature**:
+```bash
+co-scientist research status <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Output format (text, json, yaml) [default: text]
+--watch                   Continuously update status (Ctrl+C to stop)
+--interval INTEGER        Update interval in seconds [default: 5]
+```
+
+**Text Output**:
+```bash
+$ co-scientist research status res_abc123
+Research: Find treatments for liver fibrosis
+Status: active
+Progress: 67% complete
+
+Hypotheses:
+  Generated: 47
+  Reviewed: 35
+  In tournament: 20
+
+Top Hypothesis:
+  ID: hyp_def456
+  Summary: Target KDM4A demethylase to reverse stellate cell activation
+  ELO: 1432
+  Status: reviewed
+
+Last Update: 2 minutes ago
+Estimated Completion: 45 minutes
+```
+
+**JSON Output**:
+```bash
+$ co-scientist research status res_abc123 --format json
+{
+  "research_id": "res_abc123",
+  "goal": "Find treatments for liver fibrosis",
+  "status": "active",
+  "progress": 0.67,
+  "hypotheses_generated": 47,
+  "hypotheses_reviewed": 35,
+  "hypotheses_in_tournament": 20,
+  "top_hypothesis": {
+    "id": "hyp_def456",
+    "summary": "Target KDM4A demethylase to reverse stellate cell activation",
+    "elo_score": 1432,
+    "status": "reviewed"
+  },
+  "last_update": "2025-10-15T14:23:00Z",
+  "estimated_completion_minutes": 45
+}
+```
+
+**Watch Mode**:
+```bash
+$ co-scientist research status res_abc123 --watch
+Research: Find treatments for liver fibrosis
+Status: active | Progress: 67% | Hypotheses: 47 | Reviews: 35
+[Updates every 5 seconds, press Ctrl+C to stop]
+```
+
+**Exit Codes**:
+- `0` - Status retrieved successfully
+- `1` - Research ID not found
+- `70` - Internal error
+
+### Hypothesis Operations
+
+#### co-scientist hypotheses list
+
+List hypotheses for a research project.
+
+**Signature**:
+```bash
+co-scientist hypotheses list [OPTIONS]
+```
+
+**Options**:
+```
+--research-id TEXT        Filter by research project
+--status TEXT             Filter by status (pending, reviewed, evolved)
+--min-elo FLOAT           Minimum ELO score
+--limit INTEGER           Maximum results [default: 50]
+--format TEXT             Output format (text, json, yaml, table) [default: table]
+--fields TEXT             Comma-separated fields for JSON output
+--sort-by TEXT            Sort field (elo, created, status) [default: elo]
+--template TEXT           Go template for custom formatting
+```
+
+**Table Output** (default):
+```bash
+$ co-scientist hypotheses list --research-id res_abc123
+ID          SUMMARY                                         ELO    STATUS
+hyp_abc     Target KDM4A demethylase                       1432   reviewed
+hyp_def     Inhibit DNMT3B methylation                     1398   reviewed
+hyp_ghi     Block TGF-β signaling pathway                  1365   pending
+hyp_jkl     Activate SIRT1 deacetylase                     1342   reviewed
+hyp_mno     Combine vitamin D + metformin                  1318   evolved
+
+Showing 5 of 47 hypotheses (use --limit to see more)
+```
+
+**JSON Output**:
+```bash
+$ co-scientist hypotheses list --research-id res_abc123 --format json --limit 2
+[
+  {
+    "id": "hyp_abc",
+    "research_id": "res_abc123",
+    "summary": "Target KDM4A demethylase",
+    "elo_score": 1432,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:00:00Z"
+  },
+  {
+    "id": "hyp_def",
+    "research_id": "res_abc123",
+    "summary": "Inhibit DNMT3B methylation",
+    "elo_score": 1398,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:05:00Z"
+  }
+]
+```
+
+**Field-Specific JSON** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --format json --fields id,summary,elo_score
+[
+  {"id": "hyp_abc", "summary": "Target KDM4A demethylase", "elo_score": 1432},
+  {"id": "hyp_def", "summary": "Inhibit DNMT3B methylation", "elo_score": 1398}
+]
+```
+
+**Template Formatting** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --template "{{.id}}: {{.summary}} ({{.elo_score}})"
+hyp_abc: Target KDM4A demethylase (1432)
+hyp_def: Inhibit DNMT3B methylation (1398)
+```
+
+**jq Integration**:
+```bash
+# Get IDs of high-ELO hypotheses
+$ co-scientist hypotheses list --format json | jq '.[] | select(.elo_score > 1400) | .id'
+"hyp_abc"
+
+# Count hypotheses by status
+$ co-scientist hypotheses list --format json | jq 'group_by(.status) | map({status: .[0].status, count: length})'
+[
+  {"status": "pending", "count": 12},
+  {"status": "reviewed", "count": 35}
+]
+```
+
+**Exit Codes**:
+- `0` - Hypotheses listed successfully
+- `1` - Research ID not found
+- `70` - Internal error
+
+#### co-scientist hypotheses evolve
+
+Evolve an existing hypothesis using specified strategy.
+
+**Signature**:
+```bash
+co-scientist hypotheses evolve <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to evolve (required)
+--strategy TEXT           Evolution strategy [default: refine]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Strategies**:
+- `refine` - Improve specificity and testability
+- `combine` - Merge with complementary hypothesis
+- `simplify` - Reduce complexity while preserving insight
+- `paradigm_shift` - Challenge fundamental assumptions
+
+**Behavior**:
+1. Retrieves hypothesis from Context Memory
+2. Submits evolution task to Supervisor Agent
+3. Waits for completion (blocking operation)
+4. Returns evolved hypothesis with new ID
+5. Original hypothesis remains in system
+
+**Exit Codes**:
+- `0` - Evolution successful
+- `1` - Hypothesis ID not found
+- `64` - Invalid strategy
+- `70` - Internal error
+
+### Review Operations
+
+#### co-scientist review create
+
+Create a review for a hypothesis.
+
+**Signature**:
+```bash
+co-scientist review create <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to review (required)
+--type TEXT               Review type [default: initial]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Review Types**:
+- `initial` - Quick initial assessment
+- `deep_verification` - Thorough literature-based review
+- `simulation` - Simulated experimental outcomes
+
+**Behavior**:
+1. Submits review task to Reflection Agent
+2. Waits for completion (blocking operation)
+3. Stores review in Context Memory
+4. Updates hypothesis ELO score if tournament active
+5. Returns review ID and summary
+
+### Results Operations
+
+#### co-scientist results export
+
+Export research results in specified format.
+
+**Signature**:
+```bash
+co-scientist results export <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Export format [default: markdown]
+--output FILE             Output file path (default: stdout)
+--top-n INTEGER           Include top N hypotheses [default: 10]
+--template TEXT           Custom template file
+--include-protocols       Include experimental protocols
+```
+
+**Export Formats**:
+- `markdown` - Markdown document
+- `json` - Structured JSON
+- `yaml` - YAML format
+- `pdf` - PDF report (requires LaTeX)
+- `docx` - Word document
+- `html` - HTML report
+- `nih-aims` - NIH Specific Aims page (see spec 019)
+
+**Behavior**:
+1. Retrieves research results from Context Memory
+2. Applies formatting per spec 019 (Output Formats)
+3. Generates document with top hypotheses, reviews, protocols
+4. Writes to file or stdout
+5. Returns exit code based on success
+
+**Example**:
+```bash
+# Export to markdown file
+$ co-scientist results export res_abc123 --format markdown --output results.md
+
+# Export to JSON (stdout, pipe to jq)
+$ co-scientist results export res_abc123 --format json | jq '.top_hypotheses[0]'
+
+# Generate NIH Specific Aims page
+$ co-scientist results export res_abc123 --format nih-aims --output aims.pdf
+```
+
+## Output Formats
+
+### Format Specifications
+
+All commands support three primary output modes:
+
+#### Text Format (Human-Readable)
+- **Default** for interactive terminal usage
+- Uses **Rich** library for colored, formatted output
+- Tables with proper alignment
+- Progress indicators for long operations
+- Summary statistics and highlights
+
+#### JSON Format (Machine-Readable)
+- **Structured** data for programmatic consumption
+- **jq-compatible** for command-line processing
+- **AI assistant friendly** for Claude/GPT parsing
+- Includes all fields (not just display fields)
+- Supports field filtering with `--fields` flag
+
+#### YAML Format (Configuration-Friendly)
+- Human-readable structured format
+- Useful for configuration files
+- Easy to edit manually
+- Compatible with YAML parsers
+
+### Streaming Output
+
+For long-running operations, commands support streaming:
+
+```bash
+$ co-scientist research start "goal" --stream
+{"type": "started", "research_id": "res_abc123"}
+{"type": "status", "message": "Generating hypotheses...", "progress": 0.1}
+{"type": "hypothesis", "id": "hyp_abc", "summary": "..."}
+{"type": "hypothesis", "id": "hyp_def", "summary": "..."}
+{"type": "status", "message": "Running tournament...", "progress": 0.8}
+{"type": "complete", "research_id": "res_abc123", "hypothesis_count": 47}
+```
+
+This enables:
+- Real-time progress monitoring
+- Incremental processing
+- Early result consumption
+- Better UX for slow operations
+
+## Authentication
+
+### Authentication Modes
+
+#### Local Mode (Default)
+For single-user, local-only usage:
+
+```bash
+$ co-scientist login --local
+Username: scientist@university.edu
+Password: ********
+✓ Logged in locally
+
+# Credentials stored in ~/.co-scientist/.token (mode 0600)
+# Uses system keyring when available
+```
+
+**Security**:
+- Password hashed with bcrypt
+- Token stored in user's home directory
+- File permissions: read/write for owner only
+- Optional: Use system keychain (macOS/Linux/Windows)
+
+#### OAuth 2.1 Mode
+For multi-user, cloud-based usage:
+
+```bash
+$ co-scientist login --oauth
+Opening browser for authentication...
+[Browser opens to https://auth.co-scientist.ai]
+✓ Authenticated successfully
+Token expires: 2025-10-16 14:00:00
+```
+
+**OAuth Flow**:
+1. Generates PKCE code verifier and challenge
+2. Opens browser to authorization URL
+3. User authenticates and authorizes
+4. Receives authorization code
+5. Exchanges code for access token (with PKCE verifier)
+6. Stores access token and refresh token securely
+7. Automatically refreshes when token expires
+
+**Configuration**:
+```yaml
+# ~/.co-scientist/config.yaml
+auth:
+  mode: oauth  # or 'local'
+  oauth:
+    client_id: co-scientist-cli
+    auth_url: https://auth.co-scientist.ai/authorize
+    token_url: https://auth.co-scientist.ai/token
+    scopes:
+      - research:read
+      - research:write
+      - hypotheses:generate
+```
+
+### Logout
+
+```bash
+$ co-scientist logout
+✓ Logged out successfully
+# Clears stored tokens
+```
+
+## Configuration Management
+
+### Configuration File
+
+Located at `~/.co-scientist/config.yaml`:
+
+```yaml
+# API Configuration
+api:
+  base_url: https://api.co-scientist.ai
+  timeout: 120  # seconds
+
+# Authentication
+auth:
+  mode: local  # or 'oauth'
+  client_id: co-scientist-cli
+
+# LLM Provider
+llm:
+  provider: argo
+  default_model: o3
+  base_url: http://localhost:8000/v1  # for local development
+
+# Output Preferences
+output:
+  default_format: text  # text, json, yaml
+  color: auto  # auto, always, never
+  pager: auto  # Use pager for long output (less, more)
+  table_style: simple  # simple, grid, fancy_grid
+
+# Research Defaults
+research:
+  default_hypothesis_count: 20
+  default_generation_method: literature_based
+  default_evolution_strategy: refine
+
+# Logging
+logging:
+  level: INFO  # DEBUG, INFO, WARNING, ERROR
+  file: ~/.co-scientist/cli.log
+```
+
+### Configuration Commands
+
+```bash
+# Get single value
+$ co-scientist config get output.default_format
+text
+
+# Set single value
+$ co-scientist config set output.default_format json
+✓ Configuration updated
+
+# List all configuration
+$ co-scientist config list
+api.base_url=https://api.co-scientist.ai
+api.timeout=120
+auth.mode=local
+output.default_format=json
+...
+```
+
+## Shell Completion
+
+### Installation
+
+```bash
+# Bash
+$ co-scientist --install-completion bash
+Completion installed to ~/.bashrc
+Please restart your shell or run: source ~/.bashrc
+
+# Zsh
+$ co-scientist --install-completion zsh
+Completion installed to ~/.zshrc
+Please restart your shell or run: source ~/.zshrc
+
+# Fish
+$ co-scientist --install-completion fish
+Completion installed to ~/.config/fish/completions/
+```
+
+### Completion Features
+
+- **Command completion**: Tab-completes all commands and subcommands
+- **Option completion**: Tab-completes flags and options
+- **Dynamic value completion**: Tab-completes research IDs, hypothesis IDs from Context Memory
+- **File path completion**: Tab-completes file paths for `--output`, `--config`
+- **Help text**: Shows option descriptions during completion
+
+**Example**:
+```bash
+$ co-scientist research <TAB>
+start   status   list   pause   resume   export
+
+$ co-scientist hypotheses show <TAB>
+hyp_abc   hyp_def   hyp_ghi   # (dynamically loaded from Context Memory)
+
+$ co-scientist research start --<TAB>
+--domain   --count   --method   --timeout   --format   --config
+```
+
+## Error Handling
+
+### Exit Codes
+
+Following standard Unix conventions:
+
+```
+0   - Success
+1   - General error (resource not found, invalid operation)
+2   - Misuse of command (invalid arguments, wrong number of parameters)
+64  - Input data error (validation failed, unsafe research goal)
+65  - Input file missing (config file, template file not found)
+70  - Internal error (system failure, LLM unavailable, database error)
+130 - Interrupted by user (Ctrl+C)
+```
+
+### Error Messages
+
+**Format**:
+```bash
+Error: <clear description of what went wrong>
+Cause: <root cause if available>
+Suggestion: <actionable suggestion for resolution>
+
+Exit code: <code>
+```
+
+**Examples**:
+
+```bash
+$ co-scientist research start "short"
+Error: Research goal too short (minimum 10 characters)
+Suggestion: Provide a more detailed research objective
+Example: "Find novel therapeutic targets for liver fibrosis"
+
+Exit code: 64
+```
+
+```bash
+$ co-scientist hypotheses show hyp_invalid
+Error: Hypothesis not found: hyp_invalid
+Suggestion: Use 'co-scientist hypotheses list' to see available hypotheses
+
+Exit code: 1
+```
+
+```bash
+$ co-scientist research start "valid goal"
+Error: Failed to connect to LLM provider
+Cause: Network timeout after 30 seconds
+Suggestion: Check your internet connection or configure a local LLM provider
+See: https://docs.co-scientist.ai/setup/local-llm
+
+Exit code: 70
+```
+
+### Error Handling for Scripting
+
+Scripts can check exit codes:
+
+```bash
+#!/bin/bash
+
+if co-scientist research start "Find AML treatments" --format json > /tmp/research.json; then
+    research_id=$(jq -r '.research_id' < /tmp/research.json)
+    echo "Research started: $research_id"
+else
+    exit_code=$?
+    echo "Failed to start research (exit code: $exit_code)"
+    exit $exit_code
+fi
+```
+
+## Integration with System Components
+
+### Supervisor Agent Integration
+```python
+# CLI calls Supervisor Agent methods directly
+from src.agents.supervisor import SupervisorAgent
+
+supervisor = SupervisorAgent(
+    task_queue=task_queue,
+    context_memory=context_memory,
+    llm_provider=llm_provider
+)
+
+# CLI command implementation
+async def start_research(goal: str, domain: str = None):
+    # Create research configuration
+    research_id = generate_research_id()
+
+    # Store in Context Memory
+    await context_memory.set(f"research:{research_id}:goal", goal)
+    await context_memory.set(f"research:{research_id}:domain", domain)
+
+    # Submit initial tasks via Supervisor
+    await supervisor.create_task(
+        agent_type="generation",
+        priority=3,
+        parameters={"research_id": research_id, "goal": goal}
+    )
+
+    return research_id
+```
+
+### Context Memory Integration
+- CLI reads/writes directly to Context Memory
+- No intermediate API layer
+- Consistent state across CLI and other interfaces
+- Supports local file-based or remote database storage
+
+### Safety Framework Integration
+- All research goals validated by Safety Framework (spec 020)
+- Unsafe goals rejected with clear explanation
+- Multi-layer safety checks applied
+- Audit logging for all operations
+
+## Performance Characteristics
+
+### Response Times
+
+Target response times for CLI operations:
+
+- **Acknowledgment**: <1 second (start_research returns immediately)
+- **Status queries**: <2 seconds (read from Context Memory)
+- **List operations**: <3 seconds (for <100 items)
+- **Synchronous operations**: Variable (evolve, review - depends on LLM)
+
+### Optimization Strategies
+
+- **Lazy loading**: Only fetch data when needed
+- **Caching**: Cache Context Memory queries for repeated reads
+- **Pagination**: Limit default result counts
+- **Async operations**: Non-blocking for long tasks
+- **Progress indicators**: Show activity during waits
+
+## Testing Strategy
+
+### Unit Tests
+```python
+# tests/unit/test_cli_commands.py
+from typer.testing import CliRunner
+from src.cli.main import app
+
+runner = CliRunner()
+
+def test_research_start_json_output():
+    """Test research start with JSON output."""
+    result = runner.invoke(app, [
+        "research", "start",
+        "Find AML treatments",
+        "--domain", "oncology",
+        "--format", "json"
+    ])
+
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "research_id" in data
+    assert data["goal"] == "Find AML treatments"
+    assert data["domain"] == "oncology"
+
+def test_research_start_invalid_goal():
+    """Test research start with too-short goal."""
+    result = runner.invoke(app, [
+        "research", "start", "short"
+    ])
+
+    assert result.exit_code == 64
+    assert "too short" in result.stdout.lower()
+```
+
+### Integration Tests
+```python
+@pytest.mark.integration
+async def test_cli_full_workflow():
+    """Test complete CLI workflow."""
+    runner = CliRunner()
+
+    # Start research
+    result = runner.invoke(app, [
+        "research", "start", "Test goal", "--format", "json"
+    ])
+    assert result.exit_code == 0
+    research_id = json.loads(result.stdout)["research_id"]
+
+    # Wait for hypotheses
+    await asyncio.sleep(10)
+
+    # List hypotheses
+    result = runner.invoke(app, [
+        "hypotheses", "list",
+        "--research-id", research_id,
+        "--format", "json"
+    ])
+    assert result.exit_code == 0
+    hypotheses = json.loads(result.stdout)
+    assert len(hypotheses) > 0
+```
+
+## Example Usage Scenarios
+
+### Scenario 1: Automated Research Pipeline
+
+```bash
+#!/bin/bash
+# automated_research.sh
+
+set -e  # Exit on error
+
+# Start research
+echo "Starting research..."
+RESEARCH=$(co-scientist research start \
+    "Find novel AML therapeutic targets" \
+    --domain oncology \
+    --count 50 \
+    --format json)
+
+RESEARCH_ID=$(echo "$RESEARCH" | jq -r '.research_id')
+echo "Research ID: $RESEARCH_ID"
+
+# Wait for completion
+echo "Waiting for research to complete..."
+while true; do
+    STATUS=$(co-scientist research status "$RESEARCH_ID" --format json)
+    PROGRESS=$(echo "$STATUS" | jq -r '.progress')
+
+    echo "Progress: $(echo "$PROGRESS * 100" | bc)%"
+
+    if (( $(echo "$PROGRESS >= 1.0" | bc -l) )); then
+        break
+    fi
+
+    sleep 60  # Check every minute
+done
+
+# Export results
+echo "Exporting results..."
+co-scientist results export "$RESEARCH_ID" \
+    --format nih-aims \
+    --output "aims_${RESEARCH_ID}.pdf"
+
+echo "Research complete! Results saved to aims_${RESEARCH_ID}.pdf"
+```
+
+### Scenario 2: Hypothesis Analysis Pipeline
+
+```bash
+#!/bin/bash
+# analyze_hypotheses.sh
+
+RESEARCH_ID="$1"
+
+# Get all high-ELO hypotheses
+HIGH_ELO=$(co-scientist hypotheses list \
+    --research-id "$RESEARCH_ID" \
+    --min-elo 1400 \
+    --format json)
+
+# Extract IDs
+HYP_IDS=$(echo "$HIGH_ELO" | jq -r '.[].id')
+
+# Evolve each hypothesis
+for HYP_ID in $HYP_IDS; do
+    echo "Evolving $HYP_ID..."
+    co-scientist hypotheses evolve "$HYP_ID" \
+        --strategy refine \
+        --format json >> evolved_hypotheses.json
+done
+
+echo "Evolved hypotheses saved to evolved_hypotheses.json"
+```
+
+### Scenario 3: Daily Research Report
+
+```bash
+#!/bin/bash
+# daily_report.sh
+
+# Get all active research projects
+PROJECTS=$(co-scientist research list --status active --format json)
+
+# Generate report
+echo "# Daily Research Report - $(date)" > daily_report.md
+echo "" >> daily_report.md
+
+# For each project
+echo "$PROJECTS" | jq -c '.[]' | while read -r PROJECT; do
+    PROJECT_ID=$(echo "$PROJECT" | jq -r '.id')
+    PROJECT_GOAL=$(echo "$PROJECT" | jq -r '.goal')
+
+    echo "## $PROJECT_GOAL" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get status
+    STATUS=$(co-scientist research status "$PROJECT_ID" --format json)
+
+    echo "- Progress: $(echo "$STATUS" | jq -r '.progress * 100')%" >> daily_report.md
+    echo "- Hypotheses: $(echo "$STATUS" | jq -r '.hypotheses_generated')" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get top 3 hypotheses
+    echo "### Top Hypotheses" >> daily_report.md
+    co-scientist hypotheses list \
+        --research-id "$PROJECT_ID" \
+        --limit 3 \
+        --format json | \
+        jq -r '.[] | "- **\(.summary)** (ELO: \(.elo_score))"' >> daily_report.md
+
+    echo "" >> daily_report.md
+done
+
+echo "Report saved to daily_report.md"
+```
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- CLI provides full transparency into system operations
+- Expert can intervene at any point
+- All decisions traceable through audit logs
+- Manual hypothesis submission supported
+
+### Safety Framework (spec 020)
+- Research goals validated before processing
+- Unsafe hypotheses clearly marked
+- Safety overrides available to experts
+- All safety decisions logged
+
+### Scientific Success Criteria (spec 002)
+- Outputs include quality metrics (ELO, novelty, etc.)
+- Filtering by quality thresholds supported
+- Experimental protocols included in exports
+- Citations and evidence preserved
+
+### Transparency and Explainability (spec 002)
+- All operations logged
+- Decision reasoning available in verbose mode
+- State always queryable
+- Audit trail complete
+
+## Future Enhancements
+
+### Planned Features
+- **Watch mode improvements**: Real-time updates with terminal UI (like k9s)
+- **Plugin system**: Custom commands and extensions
+- **Better diff support**: Compare hypotheses, show evolution changes
+- **Batch operations**: Process multiple research projects in parallel
+- **Tab completion enhancements**: Context-aware suggestions
+- **Vim/Emacs integration**: Edit hypotheses in preferred editor
+
+### Compatibility Commitments
+- **Semantic versioning**: Breaking changes only in major versions
+- **Deprecation policy**: 6-month warning before removal
+- **Config migration**: Automatic migration for minor/patch versions
+- **Backward compatibility**: Old scripts continue working
+
+This CLI specification provides a comprehensive, modern command-line interface for the AI Co-Scientist system, enabling expert users to automate, script, and integrate the system into their research workflows while maintaining full alignment with the system's core principles and existing components.
+
+---
+
+### 017 natural language interface
+
+# Natural Language Interface Specification
+
+**Type**: Conceptual Interface
+**Interactions**: Scientist (User), Supervisor Agent, Context Memory
+
+**Technical Implementations**:
+- See: 017a-cli-interface.md - Command-line interface (CLI) for expert developers
+- See: 017b-mcp-server.md - Model Context Protocol (MCP) server for AI assistants
+- See: 017c-integration-architecture.md - Shared architecture between interfaces
+
+## Prerequisites
+- Read: 001-system-overview.md - System overview
+- Read: 002-core-principles.md - Core principles
+- Understand: Expert-in-the-loop design concepts
+
+## Purpose
+
+This specification defines the **conceptual layer** of how scientists interact with the AI Co-Scientist system using natural language. It describes the interaction patterns, communication modes, and behavioral contracts that apply to all interface implementations.
+
+For technical implementation details, see:
+- **Spec 017a**: CLI interface using Typer framework
+- **Spec 017b**: MCP server using FastMCP framework
+- **Spec 017c**: Integration architecture and shared business logic
+
+## Core Behaviors
+
+### Research Goal Specification
+
+The interface accepts research goals from scientists in natural language with:
+
+- **Free-form Input**: Scientists express goals without rigid formatting requirements
+- **Multi-modal Support**: Accepts text descriptions alongside document attachments
+- **Contextual Understanding**: Processes goals with preferences, constraints, and attributes
+- **Iterative Refinement**: Allows goal modification during research process
+- **Scope Recognition**: Identifies research boundaries and focus areas
+
+### Interactive Collaboration
+
+The interface enables ongoing scientist engagement through:
+
+- **Hypothesis Review**: Scientists evaluate and rate system-generated hypotheses
+- **Custom Contributions**: Scientists add their own hypotheses to the system
+- **Research Guidance**: Scientists direct exploration into specific areas
+- **Feedback Integration**: Natural language feedback improves system behavior
+- **Progress Monitoring**: Scientists track research advancement in real-time
+
+### Communication Modes
+
+The interface supports multiple interaction patterns:
+
+- **Initial Goal Setting**: One-time research objective specification
+- **Conversational Refinement**: Back-and-forth dialogue for clarification
+- **Intervention Points**: Strategic moments for scientist input
+- **Continuous Monitoring**: Passive observation with optional engagement
+- **Batch Operations**: Multiple hypotheses or reviews submitted together
+
+## Inputs
+
+### Research Goal Format
+```
+ResearchGoal:
+  description: string (natural language research objective)
+  complexity: enum (simple_statement, detailed_requirements, extensive_documentation)
+  attachments: list[document] (optional PDFs, prior publications)
+  constraints:
+    experimental_methods: list[string] (allowed/forbidden techniques)
+    resource_limits: ResourceConstraints
+    ethical_bounds: list[string]
+  preferences:
+    hypothesis_types: list[string] (mechanistic, therapeutic, diagnostic)
+    output_format: string (NIH_aims, custom_template)
+    review_criteria: list[string] (novelty, feasibility, impact)
+```
+
+### Scientist Feedback Types
+```
+FeedbackInput:
+  type: enum (hypothesis_review, goal_refinement, direction_guidance, chat_message)
+  content:
+    hypothesis_review:
+      hypothesis_id: string
+      rating: integer (1-5)
+      comments: string
+      safety_override: boolean
+    goal_refinement:
+      modification_type: enum (expand, narrow, redirect)
+      new_constraints: list[string]
+      additional_context: string
+    direction_guidance:
+      focus_area: string
+      priority_adjustment: map[topic, weight]
+      excluded_paths: list[string]
+    chat_message:
+      message: string
+      context_reference: string (hypothesis_id or research_area)
+```
+
+### Custom Hypothesis Submission
+```
+CustomHypothesis:
+  summary: string (concise statement)
+  full_description: string (detailed explanation)
+  rationale: string (scientific justification)
+  experimental_approach: string (validation method)
+  priority: enum (high, medium, low)
+  request_evolution: boolean (allow system refinement)
+```
+
+## Outputs
+
+### System Responses
+```
+InterfaceResponse:
+  type: enum (acknowledgment, clarification_request, status_update, results_ready)
+  content:
+    acknowledgment:
+      received_input: string (summary of understanding)
+      next_actions: list[string]
+      estimated_time: duration
+    clarification_request:
+      ambiguous_aspects: list[string]
+      suggested_interpretations: list[string]
+      required_information: list[string]
+    status_update:
+      current_phase: string
+      hypotheses_generated: integer
+      top_hypothesis_summary: string
+      completion_percentage: float
+    results_ready:
+      hypothesis_count: integer
+      top_ranked: list[HypothesisSummary]
+      research_overview_available: boolean
+```
+
+### Progress Indicators
+```
+ResearchProgress:
+  phases_completed: list[phase_name]
+  current_activity: string
+  quality_metrics:
+    average_elo: float
+    novelty_score: float
+    review_coverage: float
+  resource_usage:
+    compute_consumed: float
+    time_elapsed: duration
+    remaining_budget: float
+```
+
+## Behavioral Contracts
+
+### Input Processing Guarantees
+
+The Natural Language Interface MUST:
+- Accept research goals ranging from single sentences to extensive documents
+- Parse natural language without requiring specific syntax
+- Extract constraints and preferences from unstructured text
+- Preserve scientist intent through all transformations
+- Handle ambiguity through clarification requests
+
+### Feedback Integration Rules
+
+The interface MUST:
+- Immediately acknowledge all scientist inputs
+- Apply feedback to influence ongoing research
+- Maintain feedback history for context
+- Propagate ratings to ranking algorithms
+- Enable feedback withdrawal or modification
+
+### Communication Standards
+
+The interface MUST:
+- Use clear, jargon-free language in responses
+- Provide scientific terminology when appropriate
+- Summarize complex states concisely
+- Offer detailed explanations on request
+- Maintain professional, collaborative tone
+
+## Interaction Protocols
+
+### Initial Research Goal Submission
+
+1. **Input Reception**
+   - Scientist provides natural language goal
+   - Interface acknowledges receipt
+   - Initial parsing identifies key elements
+
+2. **Clarification Phase**
+   - System requests missing information
+   - Scientist provides additional context
+   - Iterative refinement until clear
+
+3. **Configuration Generation**
+   - Interface creates research plan configuration
+   - Presents interpretation to scientist
+   - Scientist confirms or adjusts
+
+4. **Research Initiation**
+   - Configuration passed to Supervisor Agent
+   - Research process begins
+   - Progress updates commence
+
+### Ongoing Collaboration
+
+1. **Hypothesis Review Flow**
+   - System presents hypotheses for review
+   - Scientist rates and comments
+   - Feedback influences tournament rankings
+   - High-rated hypotheses prioritized for evolution
+
+2. **Research Redirection**
+   - Scientist identifies promising direction
+   - Natural language guidance provided
+   - System adjusts generation focus
+   - Confirmation of understanding given
+
+3. **Custom Hypothesis Integration**
+   - Scientist submits original hypothesis
+   - System validates format completeness
+   - Hypothesis enters tournament system
+   - Evolution may enhance scientist's idea
+
+### Chat-Based Interaction
+
+The interface supports conversational engagement:
+
+- **Context Awareness**: Maintains conversation history
+- **Reference Resolution**: Links pronouns to hypotheses/concepts
+- **Incremental Refinement**: Builds understanding over multiple exchanges
+- **Flexible Timing**: Asynchronous or synchronous communication
+- **Multi-turn Reasoning**: Complex ideas developed through dialogue
+
+## Error Handling
+
+### Invalid Input Management
+
+When receiving problematic input, the interface:
+
+1. **Identifies Issue Type**
+   - Ambiguous research goals
+   - Conflicting constraints
+   - Unrealistic requirements
+   - Safety concerns
+
+2. **Provides Helpful Response**
+   - Explains why input is problematic
+   - Suggests valid alternatives
+   - Offers examples of proper format
+   - Maintains supportive tone
+
+3. **Enables Recovery**
+   - Allows input modification
+   - Preserves valid portions
+   - Suggests incremental fixes
+   - Avoids data loss
+
+### Communication Failures
+
+The interface handles disruptions by:
+
+- **State Preservation**: Saving all inputs before processing
+- **Graceful Degradation**: Continuing with partial information
+- **Clear Error Messages**: Explaining what went wrong
+- **Recovery Options**: Offering ways to resume
+- **Fallback Modes**: Alternative interaction methods
+
+## Quality Requirements
+
+### Usability Standards
+
+The interface ensures:
+
+- **Response Time**: <2 seconds for acknowledgment
+- **Clarity**: 90%+ scientist comprehension rate
+- **Efficiency**: Minimal back-and-forth for goal specification
+- **Flexibility**: Accommodates diverse scientific domains
+- **Accessibility**: Works with various input methods
+
+### Scientific Accuracy
+
+The interface maintains:
+
+- **Terminology Precision**: Correct use of domain terms
+- **Concept Integrity**: No distortion of scientific ideas
+- **Constraint Fidelity**: Accurate capture of requirements
+- **Preference Preservation**: Scientist priorities respected
+- **Nuance Recognition**: Subtle distinctions preserved
+
+## Example Interactions
+
+### Example 1: Initial Goal Specification
+```
+Scientist: "I want to find new ways to treat liver fibrosis by targeting 
+epigenetic mechanisms. Focus on reversible modifications that could restore 
+normal hepatocyte function. We have access to organoid models for testing."
+
+System: "I understand you're looking for novel therapeutic approaches for 
+liver fibrosis through epigenetic mechanisms. I'll focus on:
+- Reversible epigenetic modifications
+- Restoration of hepatocyte function
+- Validation using organoid models
+
+Shall I proceed with these parameters?"
+
+Scientist: "Yes, but also exclude HDAC inhibitors as we've already 
+explored those extensively."
+
+System: "Understood. I'll exclude HDAC inhibitors from the search. 
+Beginning research with these constraints. I'll generate hypotheses 
+targeting other epigenetic mechanisms like methylation, acetylation 
+of non-histone proteins, and chromatin remodeling complexes."
+```
+
+### Example 2: Mid-Research Guidance
+```
+System: "I've generated 47 hypotheses so far. The top-ranked hypothesis 
+(Elo: 1432) suggests targeting KDM4A demethylase to reverse stellate 
+cell activation. Would you like to review the top candidates?"
+
+Scientist: "Show me hypotheses related to DNA methylation specifically. 
+I think that's more promising than histone modifications for our model."
+
+System: "Filtering for DNA methylation-related hypotheses. I found 12 
+candidates. The highest-ranked (Elo: 1398) proposes inhibiting DNMT3B 
+to prevent hepatocyte-to-myofibroblast transition. I'll also adjust 
+future generation to emphasize DNA methylation mechanisms."
+```
+
+### Example 3: Collaborative Hypothesis Development
+```
+Scientist: "I have an idea about using combination therapy - what if 
+we target both TET enzymes and vitamin D receptor signaling? There's 
+some evidence they interact in other fibrotic diseases."
+
+System: "Interesting hypothesis about TET/VDR interaction. I'll add this 
+to the tournament system. Would you like me to:
+1. Keep it as-is for ranking
+2. Generate variations exploring different TET family members
+3. Research supporting evidence for the interaction
+
+What would be most helpful?"
+
+Scientist: "Do option 2 and 3. I want to see if this concept has legs."
+
+System: "I'll generate variations for TET1, TET2, and TET3 combined with 
+VDR signaling, and search for evidence of their interaction in fibrotic 
+processes. These will enter the tournament as separate but related 
+hypotheses."
+```
+
+## Integration Requirements
+
+### With Supervisor Agent
+- Transforms natural language into structured research configurations
+- Receives progress updates for scientist communication
+- Forwards intervention requests immediately
+- Maintains bidirectional state synchronization
+
+### With Context Memory
+- Stores all scientist interactions for history
+- Retrieves previous feedback for context
+- Enables conversation resumption after breaks
+- Supports preference learning over time
+
+### With Other Components
+- Formats hypotheses for human readability
+- Translates technical metrics into insights
+- Bridges between scientific and system terminology
+- Maintains consistent interaction patterns
+
+This specification defines how scientists interact naturally with the AI Co-Scientist system, enabling productive collaboration while maintaining scientific rigor and system efficiency.
+
+## Technical Implementations
+
+This conceptual specification is implemented through two technical interfaces:
+
+### CLI Interface (spec 017a)
+**Purpose**: Expert developers, automation, debugging
+**Audience**: Scientists familiar with command-line tools
+**Key Features**:
+- Typer-based commands (research, hypotheses, review, results)
+- JSON/YAML output for AI assistant consumption
+- Interactive and non-interactive modes
+- Shell completion and scripting support
+- Local authentication + OAuth 2.1
+
+**Use Cases**:
+- Shell scripts and automation
+- CI/CD pipelines
+- Debugging and transparency
+- Integration with development workflows
+
+### MCP Server (spec 017b)
+**Purpose**: AI assistants (Claude Desktop, Cursor, etc.)
+**Audience**: AI-mediated research workflows
+**Key Features**:
+- FastMCP tool definitions (start_research, generate_hypotheses, etc.)
+- Resource exposure (research://, hypothesis://)
+- Prompt templates for guided workflows
+- OAuth 2.1 with PKCE authentication
+- Fine-grained scoping
+
+**Use Cases**:
+- Claude Desktop integration
+- Cursor IDE integration
+- AI-assisted research exploration
+- Guided hypothesis generation
+
+### Integration Architecture (spec 017c)
+**Purpose**: Shared business logic between interfaces
+**Key Components**:
+- ResearchManager, HypothesisManager, ReviewManager (shared)
+- Interface adapters (CLI commands, MCP tools)
+- Consistent behavior across interfaces
+- Unified testing strategy
+
+**Benefits**:
+- CLI and MCP produce identical results
+- Single source of truth for business rules
+- Reduced code duplication
+- Simplified maintenance
+
+## Implementation Notes
+
+The natural language interaction patterns defined in this specification apply to both CLI and MCP:
+
+- **Research Goal Specification**: Both accept natural language goals
+- **Interactive Collaboration**: Both support hypothesis review and feedback
+- **Communication Modes**: Both provide conversational refinement
+- **Input Processing**: Both parse natural language without rigid syntax
+- **Feedback Integration**: Both influence ongoing research
+
+The difference is in **presentation and access pattern**:
+- **CLI**: Commands, flags, exit codes, terminal output
+- **MCP**: Tools, resources, prompts, JSON-RPC responses
+
+Both implementations maintain alignment with the system's core principles (spec 002) including expert-in-the-loop collaboration, safety framework enforcement, and transparency requirements.
+---
+
+### 013 agent interaction protocols
+
+# Agent Interaction Protocols Specification
+
+**Type**: System Behavior  
+**Interactions**: All Agents, Supervisor Agent, Context Memory, Task Queue
+
+## Prerequisites
+
+- Read: 004-multi-agent-architecture.md
+- Read: 005-supervisor-agent.md
+- Read: 006-task-queue-behavior.md
+- Understand: Asynchronous task execution patterns
+- Understand: Shared state management concepts
+
+## Purpose
+
+This specification defines the protocols governing communication and coordination between agents in the AI Co-Scientist system. All agent interactions follow a supervisor-mediated pattern with no direct agent-to-agent communication, ensuring system coherence and enabling asynchronous operation.
+
+## Core Communication Principles
+
+### 1. No Direct Agent Communication
+- Agents MUST NOT communicate directly with other agents
+- All coordination MUST flow through the Supervisor Agent
+- Agent outputs become inputs to other agents only via Supervisor orchestration
+
+### 2. Asynchronous Operation
+- Agents operate as independent worker processes
+- Communication is inherently asynchronous
+- No agent may block waiting for another agent's response
+
+### 3. Shared State Management
+- Context Memory serves as the persistent communication hub
+- All inter-agent data exchange occurs through Context Memory
+- Agents MUST read current state before processing
+- Agents MUST write results atomically to avoid race conditions
+
+## Communication Patterns
+
+### Pattern 1: Task Assignment Protocol
+
+**Flow**: Supervisor → Task Queue → Worker Process → Agent
+
+**Protocol**:
+1. Supervisor WRITES task to Task Queue with:
+   - task_id: unique identifier
+   - agent_type: target agent specification
+   - input_data: required inputs for the agent
+   - priority: execution priority
+   - dependencies: list of prerequisite task_ids
+
+2. Worker Process READS from Task Queue
+3. Worker Process INSTANTIATES specified agent
+4. Agent READS input_data and Context Memory
+5. Agent EXECUTES assigned task
+6. Agent WRITES results to Context Memory
+7. Agent SIGNALS task completion to Supervisor
+
+### Pattern 2: Feedback Propagation Protocol
+
+**Flow**: Agent → Context Memory → Meta-review Agent → Context Memory → Other Agents
+
+**Protocol**:
+1. Source Agent WRITES outputs to Context Memory:
+   - agent_id: identifier of writing agent
+   - output_type: hypothesis/review/ranking/etc.
+   - content: actual output data
+   - timestamp: creation time
+   - metadata: additional context
+
+2. Meta-review Agent READS accumulated outputs when triggered
+3. Meta-review Agent GENERATES synthesis feedback
+4. Meta-review Agent WRITES feedback to Context Memory:
+   - feedback_type: meta_review/research_overview
+   - target_agents: list of agents to receive feedback
+   - feedback_content: synthesized insights
+   - incorporation_strategy: how to use feedback
+
+5. Target Agents READ feedback on next execution
+6. Target Agents INCORPORATE feedback via prompt augmentation
+
+### Pattern 3: Tournament Coordination Protocol
+
+**Flow**: Ranking Agent → Supervisor → Multiple Worker Processes → Context Memory
+
+**Protocol**:
+1. Ranking Agent REQUESTS tournament via Supervisor:
+   - hypothesis_pairs: list of hypotheses to compare
+   - debate_format: type of scientific debate
+   - evaluation_criteria: scoring parameters
+
+2. Supervisor CREATES parallel debate tasks
+3. Multiple Worker Processes EXECUTE debates concurrently
+4. Each debate WRITES results to Context Memory:
+   - debate_id: unique identifier
+   - winner_id: winning hypothesis
+   - loser_id: losing hypothesis
+   - debate_transcript: full debate content
+   - confidence_score: result certainty
+
+5. Ranking Agent READS all debate results
+6. Ranking Agent UPDATES Elo ratings
+7. Ranking Agent WRITES updated rankings to Context Memory
+
+## Data Exchange Formats
+
+### Standard Message Structure
+```
+Message:
+  header:
+    message_id: string (UUID)
+    source_agent: string
+    target_agent: string (or "broadcast")
+    timestamp: datetime
+    message_type: string
+  payload:
+    data: agent-specific content
+    metadata: optional context
+  routing:
+    priority: integer (1-10)
+    expires_at: datetime (optional)
+```
+
+### Context Memory Entry Structure
+```
+ContextEntry:
+  entry_id: string (UUID)
+  agent_id: string (creator)
+  entry_type: string (hypothesis/review/ranking/feedback/etc.)
+  content: structured data
+  created_at: datetime
+  updated_at: datetime
+  version: integer
+  dependencies: list[entry_id]
+```
+
+## Synchronization Protocols
+
+### 1. Read-Before-Write Protocol
+Agents MUST:
+1. READ relevant Context Memory entries
+2. VALIDATE no conflicting updates occurred
+3. WRITE new results with version tracking
+4. RETRY if version conflict detected
+
+### 2. Dependency Resolution Protocol
+When task has dependencies:
+1. Agent CHECKS all dependency task_ids are complete
+2. Agent READS outputs from dependent tasks
+3. Agent PROCEEDS only when all dependencies satisfied
+4. Agent REPORTS error if dependencies fail
+
+### 3. Resource Coordination Protocol
+For shared resources (web search, external tools):
+1. Agent REQUESTS resource lock from Supervisor
+2. Supervisor GRANTS or QUEUES request based on availability
+3. Agent USES resource within time limit
+4. Agent RELEASES resource on completion
+5. Supervisor REALLOCATES to queued requests
+
+## Error Handling Protocols
+
+### 1. Task Failure Protocol
+When agent encounters error:
+1. Agent WRITES error details to Context Memory
+2. Agent SIGNALS failure to Supervisor
+3. Supervisor EVALUATES retry strategy
+4. Supervisor MAY reassign task or escalate to scientist
+
+### 2. Communication Timeout Protocol
+For time-sensitive operations:
+1. Supervisor SETS timeout for each task
+2. Worker Process MONITORS execution time
+3. If timeout exceeded:
+   - Worker INTERRUPTS agent execution
+   - Worker WRITES partial results if available
+   - Supervisor DECIDES on retry or alternative approach
+
+### 3. State Consistency Protocol
+To maintain system coherence:
+1. Agents MUST use atomic writes
+2. Agents MUST handle partial state gracefully
+3. Supervisor PERFORMS periodic consistency checks
+4. System PROVIDES rollback capability for critical errors
+
+## Agent Interaction Examples
+
+### Example 1: Hypothesis Generation and Review
+```
+1. Supervisor assigns Generation Agent task
+2. Generation Agent:
+   - READS research goal from Context Memory
+   - READS previous meta-review feedback
+   - GENERATES new hypotheses
+   - WRITES hypotheses to Context Memory
+   
+3. Supervisor detects new hypotheses
+4. Supervisor assigns Reflection Agent task
+5. Reflection Agent:
+   - READS hypotheses from Context Memory
+   - PERFORMS initial review
+   - WRITES reviews to Context Memory
+   
+6. Process continues through ranking and evolution
+```
+
+### Example 2: Feedback-Driven Improvement
+```
+1. Multiple agents complete initial round
+2. Supervisor triggers Meta-review Agent
+3. Meta-review Agent:
+   - READS all reviews and rankings
+   - IDENTIFIES patterns and weaknesses
+   - WRITES targeted feedback for each agent type
+   
+4. On next iteration:
+   - Generation Agent READS its feedback
+   - Generation Agent ADJUSTS strategy based on feedback
+   - Process demonstrates improvement without retraining
+```
+
+### Example 3: Parallel Tournament Execution
+```
+1. Ranking Agent needs to compare 50 hypothesis pairs
+2. Ranking Agent requests tournament from Supervisor
+3. Supervisor:
+   - CREATES 50 debate tasks
+   - DISTRIBUTES across available workers
+   - MONITORS completion progress
+   
+4. Workers execute debates in parallel
+5. Each debate result written to Context Memory
+6. Ranking Agent:
+   - WAITS for all debates to complete
+   - READS all results atomically
+   - COMPUTES new Elo ratings
+   - WRITES updated rankings
+```
+
+## Performance Characteristics
+
+### Latency Expectations
+- Intra-system communication: milliseconds
+- Agent task execution: seconds to minutes
+- Full iteration cycle: minutes to hours
+- Dependent on task complexity and external tool usage
+
+### Scalability Considerations
+- Agents scale horizontally as worker processes
+- Communication overhead grows with agent count
+- Context Memory must handle concurrent access
+- Supervisor becomes bottleneck at extreme scale
+
+## Natural Language Interaction
+
+Scientists interact with the system through natural language commands that the Supervisor translates into agent tasks:
+
+**Scientist**: "Focus the next generation round on hypotheses that involve protein-protein interactions"
+
+**System Response**:
+1. Supervisor PARSES instruction
+2. Supervisor WRITES guidance to Context Memory
+3. Generation Agent READS guidance on next execution
+4. Generation Agent EMPHASIZES protein interactions in output
+
+## Success Metrics
+
+1. **Communication Reliability**: 99.9% message delivery
+2. **State Consistency**: No lost updates or race conditions
+3. **Latency**: 95th percentile task assignment < 1 second
+4. **Throughput**: Support 100+ concurrent agent executions
+5. **Feedback Effectiveness**: Measurable improvement from feedback incorporation
+---
+
 ## Implementation Guidelines
 # Claude AI Co-Scientist Implementation Guidelines
 
@@ -5454,6 +5194,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Fri Oct 17 07:56:30 CDT 2025
-Task: Phase 16: Phase 16b: CLI Interface (Typer) - 5 tasks (Create src/cli/config.py with CLIConfig class, ...)
+Generated at: Fri Oct 17 08:58:32 CDT 2025
+Task: Phase 16: Phase 16c: MCP Server (FastMCP) - 41 tasks (Add startup script scripts/start-mcp-server.sh, ...)
 Selected specifications:        8 of       32 total

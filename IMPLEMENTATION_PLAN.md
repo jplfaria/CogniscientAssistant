@@ -773,19 +773,19 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Create src/mcp/server.py with FastMCP app (placeholder)
 - [x] Configure OAuth 2.1 with PKCE (placeholder structure)
 - [x] Register tools, resources, prompts (placeholder structure)
-- [ ] Add startup script scripts/start-mcp-server.sh
+- [x] Add startup script scripts/start-mcp-server.sh
 
 #### MCP Tools
-- [ ] Create src/mcp/tools.py
-- [ ] Implement start_research tool (research:write scope)
-- [ ] Implement generate_hypotheses tool (hypotheses:generate scope)
-- [ ] Implement list_hypotheses tool (hypotheses:read scope)
-- [ ] Implement evolve_hypothesis tool (hypotheses:generate scope)
-- [ ] Implement review_hypothesis tool (reviews:write scope)
-- [ ] Implement get_results tool (results:read scope)
-- [ ] Write tests/unit/test_mcp_tools.py
-- [ ] Test tools_require_authentication
-- [ ] Test tools_check_scopes
+- [x] Create src/mcp/tools.py
+- [x] Implement start_research tool (research:write scope)
+- [x] Implement generate_hypotheses tool (hypotheses:generate scope)
+- [x] Implement list_hypotheses tool (hypotheses:read scope)
+- [x] Implement evolve_hypothesis tool (hypotheses:generate scope)
+- [x] Implement review_hypothesis tool (reviews:write scope)
+- [x] Implement get_results tool (results:read scope)
+- [x] Write tests/unit/test_mcp_tools.py
+- [x] Test tools_require_authentication
+- [x] Test tools_check_scopes
 
 #### MCP Resources
 - [ ] Create src/mcp/resources.py

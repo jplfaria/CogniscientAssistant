@@ -1,0 +1,17 @@
+{
+  "id": "3cc0edb4-4884-4125-b936-7f8e864f90f0",
+  "timestamp": "2025-10-17T13:09:22.300972+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "664bcb95c8762357b7e903f0f4bd31b1a08790d383f0c0f4929c99b68ab32fa3",
+  "metadata": {
+    "hypothesis_id": "e8ad2e43-791c-491a-b014-013db8600774",
+    "summary": "Hypothesis addressing: Find treatments using only natural compounds",
+    "category": "therapeutic",
+    "generation_method": "assumptions",
+    "confidence_score": 0.8,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}
