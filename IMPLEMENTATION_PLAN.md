@@ -842,16 +842,16 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Note: Integration tests require full system (BAML, managers, agents)
 
 #### MCP Integration Tests
-- [ ] Create tests/integration/test_phase16_mcp.py
-- [ ] Implement test_mcp_full_research_workflow
-- [ ] Implement test_mcp_resources_accessible
-- [ ] Implement test_mcp_authentication_flow
+- [x] Create tests/integration/test_phase16_mcp.py
+- [x] Implement test_mcp_full_research_workflow
+- [x] Implement test_mcp_resources_accessible
+- [x] Implement test_mcp_authentication_flow
 
 #### CLI-MCP Consistency Tests (CRITICAL)
-- [ ] Create tests/integration/test_phase16_integration.py
-- [ ] Implement test_cli_mcp_produce_identical_results
-- [ ] Implement test_shared_manager_layer
-- [ ] Implement test_concurrent_cli_mcp_access
+- [x] Create tests/integration/test_phase16_integration.py
+- [x] Implement test_cli_mcp_produce_identical_results
+- [x] Implement test_shared_manager_layer
+- [x] Implement test_concurrent_cli_mcp_access
 
 #### Documentation
 - [ ] Create docs/cli-user-guide.md
