@@ -757,22 +757,22 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Test token_refresh
 
 #### Configuration
-- [ ] Create src/cli/config.py with CLIConfig class
-- [ ] Implement load() method (from YAML)
-- [ ] Implement save() method (to YAML)
-- [ ] Add config validation
-- [ ] Write tests/unit/test_cli_config.py
+- [x] Create src/cli/config.py with CLIConfig class
+- [x] Implement load() method (from YAML)
+- [x] Implement save() method (to YAML)
+- [x] Add config validation
+- [x] Write tests/unit/test_cli_config.py
 
 ### Phase 16c: MCP Server (FastMCP)
 
 #### Dependencies and Structure
-- [ ] Add fastmcp dependency to pyproject.toml
-- [ ] Create src/mcp/ directory structure
+- [x] Add fastmcp dependency to pyproject.toml
+- [x] Create src/mcp/ directory structure
 
-#### MCP Server
-- [ ] Create src/mcp/server.py with FastMCP app
-- [ ] Configure OAuth 2.1 with PKCE
-- [ ] Register tools, resources, prompts
+#### MCP Server (Placeholder for Phase 16c)
+- [x] Create src/mcp/server.py with FastMCP app (placeholder)
+- [x] Configure OAuth 2.1 with PKCE (placeholder structure)
+- [x] Register tools, resources, prompts (placeholder structure)
 - [ ] Add startup script scripts/start-mcp-server.sh
 
 #### MCP Tools
