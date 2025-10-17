@@ -734,16 +734,16 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests/unit/test_cli_results_commands.py
 
 #### Output Formatters
-- [ ] Create src/cli/formatters/text.py with rich tables/panels
-- [ ] Create src/cli/formatters/json.py
-- [ ] Create src/cli/formatters/yaml.py
-- [ ] Create src/cli/formatters/template.py with Jinja2
-- [ ] Write tests/unit/test_cli_formatters.py
-- [ ] Test text_formatter_research_project
-- [ ] Test text_formatter_hypothesis_list
-- [ ] Test json_formatter_output
-- [ ] Test yaml_formatter_output
-- [ ] Test template_formatter_with_jinja2
+- [x] Create src/cli/formatters/text.py with rich tables/panels
+- [x] Create src/cli/formatters/json.py
+- [x] Create src/cli/formatters/yaml.py
+- [x] Create src/cli/formatters/template.py with Jinja2
+- [x] Write tests/unit/test_cli_formatters.py
+- [x] Test text_formatter_research_project
+- [x] Test text_formatter_hypothesis_list
+- [x] Test json_formatter_output
+- [x] Test yaml_formatter_output
+- [x] Test template_formatter_with_jinja2
 
 #### Authentication
 - [ ] Create src/cli/auth.py with CLIAuthenticator class
