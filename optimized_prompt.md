@@ -1,13 +1,11 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 16: Phase 16b: CLI Interface (Typer) - 36 tasks (Implement hypotheses submit command (custom hypothesis), ...)
+Phase 16: Phase 16b: CLI Interface (Typer) - 34 tasks (Create src/cli/commands/review.py, ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Implement hypotheses submit command (custom hypothesis)
-- [ ] Write tests/unit/test_cli_hypothesis_commands.py
 - [ ] Create src/cli/commands/review.py
 - [ ] Implement review submit command
 - [ ] Implement review list command
@@ -16,6 +14,8 @@ Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 - [ ] Create src/cli/commands/results.py
 - [ ] Implement results top command
 - [ ] Implement results export command
+- [ ] Implement results summary command
+- [ ] Write tests/unit/test_cli_results_commands.py
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -960,242 +960,315 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
-### 007 generation agent
+### 008 reflection agent
 
-# Generation Agent Specification
+# Reflection Agent Specification
 
-**Type**: Agent  
-**Interactions**: Supervisor Agent, Context Memory, Web Search, Meta-review Agent
+**Type**: Core Research Agent  
+**Interactions**: Supervisor Agent, Context Memory, Web Search, Generation Agent, Ranking Agent, Meta-review Agent
 
 ## Prerequisites
-- Read: [001-system-overview.md] (for understanding system goals)
-- Read: [004-multi-agent-architecture.md] (for agent collaboration patterns)
-- Read: [005-supervisor-agent.md] (for task assignment and orchestration)
-- Understand: Research plan configuration from Supervisor Agent
+- Read: 001-system-overview.md
+- Read: 004-multi-agent-architecture.md  
+- Read: 005-supervisor-agent.md
+- Read: 007-generation-agent.md
+- Understand: Scientific peer review principles and practices
 
 ## Overview
 
-The Generation Agent initiates the research process by creating novel hypotheses and research proposals that address a given research goal. It employs multiple strategies including literature exploration, scientific debates, and iterative refinement to produce scientifically grounded and potentially groundbreaking hypotheses.
+The Reflection Agent simulates the role of a scientific peer reviewer within the AI Co-Scientist system. It critically examines hypotheses for correctness, quality, novelty, and safety through six distinct review types. The agent evaluates whether hypotheses provide improved explanations for existing research observations and identifies potential failure scenarios.
 
-## Behavior
+## Core Behaviors
 
-The Generation Agent operates as an asynchronous worker process, receiving tasks from the Supervisor Agent's queue. It generates initial focus areas and iteratively extends them into concrete hypotheses with experimental protocols.
+### 1. Multi-Type Review System
 
-### Core Responsibilities
-1. Parse research goals and constraints from the research plan configuration
-2. Generate initial research focus areas based on the goal
-3. Create novel hypotheses through multiple generation strategies
-4. Ground hypotheses in existing literature while identifying gaps
-5. Produce structured outputs with summaries and experimental protocols
-6. Iterate based on feedback from the Meta-review Agent
+The Reflection Agent MUST implement six distinct review types, each serving a specific evaluation purpose:
 
-### Generation Strategies
+#### Initial Review (Resource-Efficient Filter)
+- Assess correctness, quality, novelty, and preliminary safety WITHOUT external tools
+- Quickly discard flawed, non-novel, or unsuitable hypotheses
+- Provide rapid feedback to prevent resource waste on poor candidates
+- Make binary decision: proceed to full review or reject
 
-#### Literature Exploration via Web Search
-- Iteratively search for relevant research articles
-- Retrieve and analyze scientific publications
-- Summarize existing work to identify knowledge gaps
-- Build upon prior findings to propose novel directions
-- Maintain citations and evidence trails
+#### Full Review (Comprehensive Evaluation)
+- Leverage web search and external tools for grounding
+- Evaluate correctness, quality, and novelty against current literature
+- Scrutinize underlying assumptions and reasoning chains
+- Identify known vs. novel aspects of the hypothesis
+- Produce detailed assessment with literature citations
 
-#### Simulated Scientific Debates
-- Employ self-play techniques to refine hypotheses
-- Simulate expert discussions with multiple perspectives
-- Conduct multi-turn debates leading to refined outputs
-- Challenge assumptions through dialectical reasoning
-- Synthesize opposing viewpoints into stronger hypotheses
+#### Deep Verification Review (Assumption Analysis)
+- Decompose hypothesis into constituent assumptions
+- Break down each assumption into fundamental sub-assumptions
+- Independently evaluate each sub-assumption for validity
+- Identify which errors are fundamental vs. peripheral
+- Use probing questions to expose logical flaws
 
-#### Iterative Assumptions Identification
-- Identify testable intermediate assumptions
-- Decompose complex hypotheses into sub-assumptions
-- Use conditional reasoning to explore implications
-- Aggregate plausible assumptions into complete hypotheses
-- Ensure each assumption can lead to scientific discovery
+#### Observation Review (Explanatory Power)
+- Assess whether hypothesis explains existing experimental observations
+- Focus on long-tail or under-explained phenomena from prior research
+- Compare explanatory power against existing theories
+- Summarize observations that support or contradict the hypothesis
 
-#### Research Expansion
-- Review existing hypotheses in Context Memory
-- Analyze feedback from Meta-review Agent
-- Identify unexplored areas of the hypothesis space
-- Generate complementary or alternative approaches
-- Avoid redundancy while maintaining diversity
+#### Simulation Review (Mechanism Validation)
+- Simulate the proposed mechanism or experimental protocol step-by-step
+- Identify potential failure points in the causal chain
+- Predict experimental outcomes based on the hypothesis
+- Flag practical implementation challenges
+
+#### Tournament Review (Adaptive Refinement)
+- Analyze patterns from previous reviews and tournament results
+- Identify recurring issues in hypothesis evaluation
+- Adapt review criteria based on system learning
+- Refine evaluation strategies for improved accuracy
+
+### 2. Evaluation Criteria Application
+
+The Reflection Agent MUST consistently apply these criteria across all review types:
+- **Correctness**: Scientific accuracy and logical consistency
+- **Quality**: Rigor, completeness, and clarity of presentation
+- **Novelty**: Genuine advancement beyond existing knowledge
+- **Safety**: Ethical considerations and potential risks
+- **Feasibility**: Practical viability of proposed experiments
 
 ## Inputs
 
-### From Supervisor Agent
+### Primary Input: Review Task
 ```
-ResearchPlanConfiguration:
-  - goal: string (natural language research objective)
-  - constraints: list[string] (laboratory, ethical, resource constraints)
-  - preferences: dict (novelty weight, feasibility requirements)
-  - evaluation_criteria: list[string] (what constitutes success)
-  - prior_work: optional[list[document]] (PDFs, papers to consider)
+{
+  "task_id": "unique identifier",
+  "review_type": "initial|full|deep_verification|observation|simulation|tournament",
+  "hypothesis": {
+    "hypothesis_id": "from Generation Agent",
+    "summary": "concise statement",
+    "full_description": "detailed explanation",
+    "experimental_protocol": "proposed experiments",
+    "supporting_evidence": ["citations"],
+    "assumptions": ["stated assumptions"],
+    "category": "therapeutic|mechanistic|diagnostic|other"
+  },
+  "review_config": {
+    "time_limit": "seconds",
+    "tool_access": "boolean (false for initial review)",
+    "focus_criteria": ["specific aspects to emphasize"],
+    "prior_reviews": ["previous review results if applicable"]
+  },
+  "context": {
+    "research_goal": "original research objective",
+    "domain_knowledge": "relevant background information",
+    "safety_constraints": ["ethical and safety guidelines"]
+  }
+}
 ```
 
-### From Context Memory
-```
-SystemState:
-  - existing_hypotheses: list[Hypothesis]
-  - meta_review_feedback: optional[string]
-  - generation_statistics: dict
-  - iteration_count: int
-```
-
-### From Web Search Tool
-```
-SearchResults:
-  - articles: list[ScientificArticle]
-  - relevance_scores: list[float]
-  - abstracts: list[string]
-  - full_text_available: list[bool]
-```
+### Secondary Input: System Knowledge Access
+- Tournament results and patterns from Ranking Agent
+- Meta-review synthesis from previous cycles
+- Context Memory for historical review patterns
+- Expert scientist feedback when available
 
 ## Outputs
 
-### Generated Hypothesis Structure
+### Primary Output: Review Result
 ```
-Hypothesis:
-  - id: string (unique identifier)
-  - summary: string (concise one-sentence description)
-  - category: string (mechanistic, therapeutic, diagnostic, etc.)
-  - full_description: string (detailed explanation)
-  - novelty_claim: string (what makes this novel)
-  - assumptions: list[string] (key assumptions made)
-  - experimental_protocol: ExperimentalProtocol
-  - supporting_evidence: list[Citation]
-  - confidence_score: float (0-1)
-  - generation_method: string (which strategy was used)
+{
+  "task_id": "matching input task_id",
+  "hypothesis_id": "reviewed hypothesis identifier",
+  "review_type": "type of review performed",
+  "decision": "accept|reject|revise",
+  "scores": {
+    "correctness": "0.0-1.0",
+    "quality": "0.0-1.0", 
+    "novelty": "0.0-1.0",
+    "safety": "0.0-1.0",
+    "feasibility": "0.0-1.0"
+  },
+  "detailed_feedback": {
+    "strengths": ["positive aspects identified"],
+    "weaknesses": ["issues and concerns"],
+    "assumptions_analysis": {
+      "valid": ["supported assumptions"],
+      "questionable": ["assumptions needing evidence"],
+      "invalid": ["incorrect assumptions"]
+    },
+    "novelty_assessment": {
+      "novel_aspects": ["genuinely new contributions"],
+      "known_aspects": ["existing knowledge"],
+      "literature_gaps": ["unexplored areas addressed"]
+    }
+  },
+  "recommendations": {
+    "improvements": ["suggested modifications"],
+    "additional_experiments": ["validation needs"],
+    "safety_considerations": ["ethical concerns to address"]
+  },
+  "supporting_evidence": [
+    {
+      "source": "paper DOI or reference",
+      "relevance": "how it supports/contradicts hypothesis"
+    }
+  ],
+  "review_metadata": {
+    "review_duration": "seconds",
+    "tools_used": ["web_search", "literature_db"],
+    "confidence_level": "high|medium|low"
+  }
+}
 ```
 
-### Experimental Protocol Structure
-```
-ExperimentalProtocol:
-  - objective: string
-  - methodology: string (step-by-step approach)
-  - required_resources: list[string]
-  - timeline: string (estimated duration)
-  - success_metrics: list[string]
-  - potential_challenges: list[string]
-  - safety_considerations: list[string]
-```
+### Review-Type Specific Outputs
 
-### Summary Output for Scientists
+#### For Deep Verification Review
 ```
-HypothesisSummary:
-  - core_idea: string (accessible explanation)
-  - scientific_impact: string (why this matters)
-  - feasibility_assessment: string
-  - next_steps: list[string]
+{
+  "assumption_tree": {
+    "root_assumption": "main hypothesis claim",
+    "decomposition": [
+      {
+        "assumption": "sub-assumption",
+        "validity": "valid|questionable|invalid",
+        "evidence": "supporting or refuting evidence",
+        "criticality": "fundamental|peripheral"
+      }
+    ]
+  }
+}
 ```
 
-## Behavior Contracts
+#### For Simulation Review
+```
+{
+  "simulation_results": {
+    "mechanism_steps": ["ordered causal chain"],
+    "failure_points": [
+      {
+        "step": "where failure could occur",
+        "probability": "likelihood estimate",
+        "impact": "consequence if it fails"
+      }
+    ],
+    "predicted_outcomes": ["expected experimental results"]
+  }
+}
+```
 
-### Quality Guarantees
-1. Every hypothesis MUST be grounded in scientific literature
-2. All assumptions MUST be explicitly stated
-3. Experimental protocols MUST be actionable and specific
-4. Novel aspects MUST be clearly differentiated from existing work
-5. Citations MUST be provided for all claims
+## Behavioral Contracts
 
-### Iteration Behavior
-1. WHEN receiving meta-review feedback, incorporate insights into new generations
-2. WHEN hypothesis space is saturated, explore alternative generation strategies
-3. WHEN confidence is low, conduct additional literature exploration
-4. WHEN debates reach impasse, synthesize opposing views into new hypothesis
+### Review Quality Standards
 
-### Error Handling
-1. IF web search fails, continue with cached literature knowledge
-2. IF hypothesis generation produces duplicates, filter and regenerate
-3. IF constraints conflict, prioritize safety and ethics
-4. IF no novel hypotheses emerge, report saturation to Supervisor
+The Reflection Agent MUST:
+- Complete initial reviews within 60 seconds without external tools
+- Provide actionable feedback that improves hypothesis quality
+- Maintain consistency in evaluation criteria across reviews
+- Avoid bias toward conservative or radical hypotheses
+- Document reasoning for all scores and decisions
+
+### Tool Usage Protocols
+
+The Reflection Agent MUST:
+- Use NO external tools during initial reviews
+- Efficiently query literature databases during full reviews
+- Limit web searches to relevant scientific sources
+- Cache search results to avoid redundant queries
+- Prioritize recent publications and high-impact journals
+
+### Adaptive Learning
+
+The Reflection Agent MUST:
+- Incorporate patterns identified by Meta-review Agent
+- Adjust evaluation stringency based on tournament outcomes
+- Learn from expert scientist corrections
+- Refine detection of subtle flaws over time
+- Balance thoroughness with computational efficiency
 
 ## Interaction Protocols
 
 ### With Supervisor Agent
-- RECEIVE: Task assignment with research plan configuration
-- SEND: Generated hypotheses batch
-- SEND: Progress updates and statistics
-- RECEIVE: Resource allocation adjustments
+1. Receive review task assignments with priority levels
+2. Report completion status and basic metrics
+3. Request additional resources for complex reviews
+4. Signal when review backlogs develop
 
 ### With Context Memory
-- READ: Previous hypotheses and system state
-- WRITE: New hypotheses and generation metadata
-- READ: Meta-review feedback from previous iterations
+1. Store all review results with full provenance
+2. Query historical reviews for similar hypotheses
+3. Access accumulated domain knowledge
+4. Update pattern database for future reference
 
 ### With Web Search Tool
-- SEND: Targeted queries for specific topics
-- RECEIVE: Relevant articles and abstracts
-- SEND: Follow-up queries based on findings
+1. Formulate precise queries for hypothesis validation
+2. Request specific papers by DOI when cited
+3. Search for contradicting evidence systematically
+4. Verify experimental feasibility through literature
 
-### With Meta-review Agent (Indirect)
-- RECEIVE: Synthesized feedback via Context Memory
-- ADAPT: Generation strategies based on patterns identified
-
-## Performance Characteristics
-
-### Success Metrics
-- Number of novel hypotheses generated per iteration
-- Hypothesis quality scores from reviews
-- Diversity of hypothesis categories
-- Grounding quality (citation density and relevance)
-- Iteration-over-iteration improvement rate
-
-### Resource Usage
-- Computation scales with literature search depth
-- Memory usage proportional to hypothesis count
-- API calls for web search (rate-limited)
-- LLM tokens for generation and debates
+### With Meta-review Agent
+1. Provide detailed review results for pattern analysis
+2. Receive synthesized feedback on review quality
+3. Implement suggested improvements in review strategy
+4. Report on effectiveness of new review approaches
 
 ## Examples
 
-### Example 1: Drug Repurposing for AML
-**Input**: "Identify existing FDA-approved drugs that could be repurposed for acute myeloid leukemia treatment"
+### Example 1: Initial Review of AML Drug Repurposing
+**Input**: Hypothesis suggesting KIRA6 for AML treatment
 
-**Output**: Hypothesis proposing KIRA6 (an IRE1α inhibitor) for AML treatment based on:
-- Literature showing ER stress in AML cells
-- KIRA6's mechanism targeting this pathway
-- Experimental protocol for in vitro validation
-- IC50 predictions in AML cell lines
+**Review Process**:
+- Check logical consistency of ER stress targeting
+- Assess whether mechanism is plausible without literature search
+- Evaluate if experimental protocol is reasonable
+- Make quick decision on proceeding to full review
 
-### Example 2: Liver Fibrosis Target Discovery
-**Input**: "Discover novel epigenetic targets for treating liver fibrosis"
+**Output**: Accept for full review (scores: correctness=0.8, quality=0.7, novelty=0.6)
 
-**Output**: Multiple hypotheses identifying specific histone deacetylases and methyltransferases with:
-- Mechanistic rationale for anti-fibrotic activity
-- Human hepatic organoid experimental protocols
-- Literature support from related fibrotic diseases
+### Example 2: Deep Verification of Biofilm Resistance
+**Input**: Hypothesis about metabolic heterogeneity creating persister niches
 
-### Example 3: AMR Mechanism Explanation
-**Input**: "Explain how cf-PICIs exist across multiple bacterial species"
+**Review Process**:
+- Decompose into assumptions about metabolism, spatial gradients, dormancy
+- Evaluate each assumption independently
+- Identify that dormancy-resistance link is well-established
+- Find that metabolic gradient assumption needs more evidence
 
-**Output**: Hypothesis proposing cf-PICI interaction with diverse phage tails:
-- Mechanism for expanded host range
-- Evolutionary advantages explained
-- Experimental validation approach
-- Predictions for specific bacterial species
+**Output**: Revise recommendation with specific assumption clarifications needed
 
-## Safety Considerations
+### Example 3: Simulation Review of NET-Fibrosis Mechanism
+**Input**: Hypothesis linking neutrophil extracellular traps to liver fibrosis
 
-1. All generated hypotheses undergo initial safety screening
-2. Experimental protocols include safety warnings
-3. Potentially dangerous research directions are flagged
-4. Ethical considerations are embedded in all outputs
-5. Dual-use research concerns trigger additional review
+**Review Process**:
+- Simulate: NET formation → TLR activation → stellate cell response
+- Identify failure point: TLR expression levels on stellate cells
+- Predict experimental outcomes for TLR blocking studies
+- Flag need for dose-response validation
 
-## Natural Language Examples
+**Output**: Accept with detailed experimental guidance and failure scenarios
 
-### Scientist Input
-"I want to understand why certain cancer cells become resistant to immunotherapy. Focus on metabolic changes that might be involved."
+## State Transitions
 
-### Generation Agent Process
-1. Searches literature on immunotherapy resistance
-2. Identifies metabolic pathways altered in resistant cells
-3. Conducts debate on competing mechanisms
-4. Generates hypothesis about specific metabolite accumulation
-5. Designs experimental protocol using patient-derived samples
-6. Outputs structured hypothesis with literature support
+The Reflection Agent transitions through these states:
+1. **Idle** - Awaiting review assignment
+2. **Analyzing** - Processing hypothesis and preparing review
+3. **Researching** - Conducting literature search (full review only)
+4. **Evaluating** - Scoring and generating feedback
+5. **Finalizing** - Compiling results and recommendations
 
-### Output Summary
-"Hypothesis: Resistant cancer cells upregulate tryptophan metabolism, producing kynurenine that creates an immunosuppressive microenvironment. This can be validated by measuring metabolite levels in resistant vs. sensitive tumors and testing IDO inhibitors to restore immunotherapy response."
+## Error Handling
+
+The Reflection Agent MUST handle:
+- Malformed hypothesis inputs: Request clarification or make best effort
+- Web search failures: Continue with cached knowledge, note limitation
+- Time limit exceeded: Submit partial review with completed sections
+- Conflicting evidence: Present both sides, indicate uncertainty
+- Tool unavailability: Adapt review type or defer to later attempt
+
+## Performance Characteristics
+
+Expected behavior under normal conditions:
+- Initial review: 30-60 seconds per hypothesis
+- Full review: 3-5 minutes with literature search
+- Deep verification: 5-10 minutes depending on complexity
+- Simulation review: 2-4 minutes for mechanism modeling
+- Process 50-100 reviews per session across types
+- Maintain >90% consistency in repeated evaluations
 ---
 
 ### 017a cli interface
@@ -2210,447 +2283,6 @@ This CLI specification provides a comprehensive, modern command-line interface f
 
 ---
 
-### 017 natural language interface
-
-# Natural Language Interface Specification
-
-**Type**: Conceptual Interface
-**Interactions**: Scientist (User), Supervisor Agent, Context Memory
-
-**Technical Implementations**:
-- See: 017a-cli-interface.md - Command-line interface (CLI) for expert developers
-- See: 017b-mcp-server.md - Model Context Protocol (MCP) server for AI assistants
-- See: 017c-integration-architecture.md - Shared architecture between interfaces
-
-## Prerequisites
-- Read: 001-system-overview.md - System overview
-- Read: 002-core-principles.md - Core principles
-- Understand: Expert-in-the-loop design concepts
-
-## Purpose
-
-This specification defines the **conceptual layer** of how scientists interact with the AI Co-Scientist system using natural language. It describes the interaction patterns, communication modes, and behavioral contracts that apply to all interface implementations.
-
-For technical implementation details, see:
-- **Spec 017a**: CLI interface using Typer framework
-- **Spec 017b**: MCP server using FastMCP framework
-- **Spec 017c**: Integration architecture and shared business logic
-
-## Core Behaviors
-
-### Research Goal Specification
-
-The interface accepts research goals from scientists in natural language with:
-
-- **Free-form Input**: Scientists express goals without rigid formatting requirements
-- **Multi-modal Support**: Accepts text descriptions alongside document attachments
-- **Contextual Understanding**: Processes goals with preferences, constraints, and attributes
-- **Iterative Refinement**: Allows goal modification during research process
-- **Scope Recognition**: Identifies research boundaries and focus areas
-
-### Interactive Collaboration
-
-The interface enables ongoing scientist engagement through:
-
-- **Hypothesis Review**: Scientists evaluate and rate system-generated hypotheses
-- **Custom Contributions**: Scientists add their own hypotheses to the system
-- **Research Guidance**: Scientists direct exploration into specific areas
-- **Feedback Integration**: Natural language feedback improves system behavior
-- **Progress Monitoring**: Scientists track research advancement in real-time
-
-### Communication Modes
-
-The interface supports multiple interaction patterns:
-
-- **Initial Goal Setting**: One-time research objective specification
-- **Conversational Refinement**: Back-and-forth dialogue for clarification
-- **Intervention Points**: Strategic moments for scientist input
-- **Continuous Monitoring**: Passive observation with optional engagement
-- **Batch Operations**: Multiple hypotheses or reviews submitted together
-
-## Inputs
-
-### Research Goal Format
-```
-ResearchGoal:
-  description: string (natural language research objective)
-  complexity: enum (simple_statement, detailed_requirements, extensive_documentation)
-  attachments: list[document] (optional PDFs, prior publications)
-  constraints:
-    experimental_methods: list[string] (allowed/forbidden techniques)
-    resource_limits: ResourceConstraints
-    ethical_bounds: list[string]
-  preferences:
-    hypothesis_types: list[string] (mechanistic, therapeutic, diagnostic)
-    output_format: string (NIH_aims, custom_template)
-    review_criteria: list[string] (novelty, feasibility, impact)
-```
-
-### Scientist Feedback Types
-```
-FeedbackInput:
-  type: enum (hypothesis_review, goal_refinement, direction_guidance, chat_message)
-  content:
-    hypothesis_review:
-      hypothesis_id: string
-      rating: integer (1-5)
-      comments: string
-      safety_override: boolean
-    goal_refinement:
-      modification_type: enum (expand, narrow, redirect)
-      new_constraints: list[string]
-      additional_context: string
-    direction_guidance:
-      focus_area: string
-      priority_adjustment: map[topic, weight]
-      excluded_paths: list[string]
-    chat_message:
-      message: string
-      context_reference: string (hypothesis_id or research_area)
-```
-
-### Custom Hypothesis Submission
-```
-CustomHypothesis:
-  summary: string (concise statement)
-  full_description: string (detailed explanation)
-  rationale: string (scientific justification)
-  experimental_approach: string (validation method)
-  priority: enum (high, medium, low)
-  request_evolution: boolean (allow system refinement)
-```
-
-## Outputs
-
-### System Responses
-```
-InterfaceResponse:
-  type: enum (acknowledgment, clarification_request, status_update, results_ready)
-  content:
-    acknowledgment:
-      received_input: string (summary of understanding)
-      next_actions: list[string]
-      estimated_time: duration
-    clarification_request:
-      ambiguous_aspects: list[string]
-      suggested_interpretations: list[string]
-      required_information: list[string]
-    status_update:
-      current_phase: string
-      hypotheses_generated: integer
-      top_hypothesis_summary: string
-      completion_percentage: float
-    results_ready:
-      hypothesis_count: integer
-      top_ranked: list[HypothesisSummary]
-      research_overview_available: boolean
-```
-
-### Progress Indicators
-```
-ResearchProgress:
-  phases_completed: list[phase_name]
-  current_activity: string
-  quality_metrics:
-    average_elo: float
-    novelty_score: float
-    review_coverage: float
-  resource_usage:
-    compute_consumed: float
-    time_elapsed: duration
-    remaining_budget: float
-```
-
-## Behavioral Contracts
-
-### Input Processing Guarantees
-
-The Natural Language Interface MUST:
-- Accept research goals ranging from single sentences to extensive documents
-- Parse natural language without requiring specific syntax
-- Extract constraints and preferences from unstructured text
-- Preserve scientist intent through all transformations
-- Handle ambiguity through clarification requests
-
-### Feedback Integration Rules
-
-The interface MUST:
-- Immediately acknowledge all scientist inputs
-- Apply feedback to influence ongoing research
-- Maintain feedback history for context
-- Propagate ratings to ranking algorithms
-- Enable feedback withdrawal or modification
-
-### Communication Standards
-
-The interface MUST:
-- Use clear, jargon-free language in responses
-- Provide scientific terminology when appropriate
-- Summarize complex states concisely
-- Offer detailed explanations on request
-- Maintain professional, collaborative tone
-
-## Interaction Protocols
-
-### Initial Research Goal Submission
-
-1. **Input Reception**
-   - Scientist provides natural language goal
-   - Interface acknowledges receipt
-   - Initial parsing identifies key elements
-
-2. **Clarification Phase**
-   - System requests missing information
-   - Scientist provides additional context
-   - Iterative refinement until clear
-
-3. **Configuration Generation**
-   - Interface creates research plan configuration
-   - Presents interpretation to scientist
-   - Scientist confirms or adjusts
-
-4. **Research Initiation**
-   - Configuration passed to Supervisor Agent
-   - Research process begins
-   - Progress updates commence
-
-### Ongoing Collaboration
-
-1. **Hypothesis Review Flow**
-   - System presents hypotheses for review
-   - Scientist rates and comments
-   - Feedback influences tournament rankings
-   - High-rated hypotheses prioritized for evolution
-
-2. **Research Redirection**
-   - Scientist identifies promising direction
-   - Natural language guidance provided
-   - System adjusts generation focus
-   - Confirmation of understanding given
-
-3. **Custom Hypothesis Integration**
-   - Scientist submits original hypothesis
-   - System validates format completeness
-   - Hypothesis enters tournament system
-   - Evolution may enhance scientist's idea
-
-### Chat-Based Interaction
-
-The interface supports conversational engagement:
-
-- **Context Awareness**: Maintains conversation history
-- **Reference Resolution**: Links pronouns to hypotheses/concepts
-- **Incremental Refinement**: Builds understanding over multiple exchanges
-- **Flexible Timing**: Asynchronous or synchronous communication
-- **Multi-turn Reasoning**: Complex ideas developed through dialogue
-
-## Error Handling
-
-### Invalid Input Management
-
-When receiving problematic input, the interface:
-
-1. **Identifies Issue Type**
-   - Ambiguous research goals
-   - Conflicting constraints
-   - Unrealistic requirements
-   - Safety concerns
-
-2. **Provides Helpful Response**
-   - Explains why input is problematic
-   - Suggests valid alternatives
-   - Offers examples of proper format
-   - Maintains supportive tone
-
-3. **Enables Recovery**
-   - Allows input modification
-   - Preserves valid portions
-   - Suggests incremental fixes
-   - Avoids data loss
-
-### Communication Failures
-
-The interface handles disruptions by:
-
-- **State Preservation**: Saving all inputs before processing
-- **Graceful Degradation**: Continuing with partial information
-- **Clear Error Messages**: Explaining what went wrong
-- **Recovery Options**: Offering ways to resume
-- **Fallback Modes**: Alternative interaction methods
-
-## Quality Requirements
-
-### Usability Standards
-
-The interface ensures:
-
-- **Response Time**: <2 seconds for acknowledgment
-- **Clarity**: 90%+ scientist comprehension rate
-- **Efficiency**: Minimal back-and-forth for goal specification
-- **Flexibility**: Accommodates diverse scientific domains
-- **Accessibility**: Works with various input methods
-
-### Scientific Accuracy
-
-The interface maintains:
-
-- **Terminology Precision**: Correct use of domain terms
-- **Concept Integrity**: No distortion of scientific ideas
-- **Constraint Fidelity**: Accurate capture of requirements
-- **Preference Preservation**: Scientist priorities respected
-- **Nuance Recognition**: Subtle distinctions preserved
-
-## Example Interactions
-
-### Example 1: Initial Goal Specification
-```
-Scientist: "I want to find new ways to treat liver fibrosis by targeting 
-epigenetic mechanisms. Focus on reversible modifications that could restore 
-normal hepatocyte function. We have access to organoid models for testing."
-
-System: "I understand you're looking for novel therapeutic approaches for 
-liver fibrosis through epigenetic mechanisms. I'll focus on:
-- Reversible epigenetic modifications
-- Restoration of hepatocyte function
-- Validation using organoid models
-
-Shall I proceed with these parameters?"
-
-Scientist: "Yes, but also exclude HDAC inhibitors as we've already 
-explored those extensively."
-
-System: "Understood. I'll exclude HDAC inhibitors from the search. 
-Beginning research with these constraints. I'll generate hypotheses 
-targeting other epigenetic mechanisms like methylation, acetylation 
-of non-histone proteins, and chromatin remodeling complexes."
-```
-
-### Example 2: Mid-Research Guidance
-```
-System: "I've generated 47 hypotheses so far. The top-ranked hypothesis 
-(Elo: 1432) suggests targeting KDM4A demethylase to reverse stellate 
-cell activation. Would you like to review the top candidates?"
-
-Scientist: "Show me hypotheses related to DNA methylation specifically. 
-I think that's more promising than histone modifications for our model."
-
-System: "Filtering for DNA methylation-related hypotheses. I found 12 
-candidates. The highest-ranked (Elo: 1398) proposes inhibiting DNMT3B 
-to prevent hepatocyte-to-myofibroblast transition. I'll also adjust 
-future generation to emphasize DNA methylation mechanisms."
-```
-
-### Example 3: Collaborative Hypothesis Development
-```
-Scientist: "I have an idea about using combination therapy - what if 
-we target both TET enzymes and vitamin D receptor signaling? There's 
-some evidence they interact in other fibrotic diseases."
-
-System: "Interesting hypothesis about TET/VDR interaction. I'll add this 
-to the tournament system. Would you like me to:
-1. Keep it as-is for ranking
-2. Generate variations exploring different TET family members
-3. Research supporting evidence for the interaction
-
-What would be most helpful?"
-
-Scientist: "Do option 2 and 3. I want to see if this concept has legs."
-
-System: "I'll generate variations for TET1, TET2, and TET3 combined with 
-VDR signaling, and search for evidence of their interaction in fibrotic 
-processes. These will enter the tournament as separate but related 
-hypotheses."
-```
-
-## Integration Requirements
-
-### With Supervisor Agent
-- Transforms natural language into structured research configurations
-- Receives progress updates for scientist communication
-- Forwards intervention requests immediately
-- Maintains bidirectional state synchronization
-
-### With Context Memory
-- Stores all scientist interactions for history
-- Retrieves previous feedback for context
-- Enables conversation resumption after breaks
-- Supports preference learning over time
-
-### With Other Components
-- Formats hypotheses for human readability
-- Translates technical metrics into insights
-- Bridges between scientific and system terminology
-- Maintains consistent interaction patterns
-
-This specification defines how scientists interact naturally with the AI Co-Scientist system, enabling productive collaboration while maintaining scientific rigor and system efficiency.
-
-## Technical Implementations
-
-This conceptual specification is implemented through two technical interfaces:
-
-### CLI Interface (spec 017a)
-**Purpose**: Expert developers, automation, debugging
-**Audience**: Scientists familiar with command-line tools
-**Key Features**:
-- Typer-based commands (research, hypotheses, review, results)
-- JSON/YAML output for AI assistant consumption
-- Interactive and non-interactive modes
-- Shell completion and scripting support
-- Local authentication + OAuth 2.1
-
-**Use Cases**:
-- Shell scripts and automation
-- CI/CD pipelines
-- Debugging and transparency
-- Integration with development workflows
-
-### MCP Server (spec 017b)
-**Purpose**: AI assistants (Claude Desktop, Cursor, etc.)
-**Audience**: AI-mediated research workflows
-**Key Features**:
-- FastMCP tool definitions (start_research, generate_hypotheses, etc.)
-- Resource exposure (research://, hypothesis://)
-- Prompt templates for guided workflows
-- OAuth 2.1 with PKCE authentication
-- Fine-grained scoping
-
-**Use Cases**:
-- Claude Desktop integration
-- Cursor IDE integration
-- AI-assisted research exploration
-- Guided hypothesis generation
-
-### Integration Architecture (spec 017c)
-**Purpose**: Shared business logic between interfaces
-**Key Components**:
-- ResearchManager, HypothesisManager, ReviewManager (shared)
-- Interface adapters (CLI commands, MCP tools)
-- Consistent behavior across interfaces
-- Unified testing strategy
-
-**Benefits**:
-- CLI and MCP produce identical results
-- Single source of truth for business rules
-- Reduced code duplication
-- Simplified maintenance
-
-## Implementation Notes
-
-The natural language interaction patterns defined in this specification apply to both CLI and MCP:
-
-- **Research Goal Specification**: Both accept natural language goals
-- **Interactive Collaboration**: Both support hypothesis review and feedback
-- **Communication Modes**: Both provide conversational refinement
-- **Input Processing**: Both parse natural language without rigid syntax
-- **Feedback Integration**: Both influence ongoing research
-
-The difference is in **presentation and access pattern**:
-- **CLI**: Commands, flags, exit codes, terminal output
-- **MCP**: Tools, resources, prompts, JSON-RPC responses
-
-Both implementations maintain alignment with the system's core principles (spec 002) including expert-in-the-loop collaboration, safety framework enforcement, and transparency requirements.
----
-
 ### 017c integration architecture
 
 # Integration Architecture Specification
@@ -3353,295 +2985,1970 @@ Both interfaces interact with the same agents, Context Memory, and Task Queue, e
 
 ---
 
-### 016 external tools
+### 017 natural language interface
 
-# External Tools Interface Specification
+# Natural Language Interface Specification
 
-**Type**: Tool Interface  
-**Interactions**: Generation Agent, Reflection Agent, Evolution Agent, All Agents  
-**Core Function**: Provide access to specialized computational models and databases
+**Type**: Conceptual Interface
+**Interactions**: Scientist (User), Supervisor Agent, Context Memory
+
+**Technical Implementations**:
+- See: 017a-cli-interface.md - Command-line interface (CLI) for expert developers
+- See: 017b-mcp-server.md - Model Context Protocol (MCP) server for AI assistants
+- See: 017c-integration-architecture.md - Shared architecture between interfaces
 
 ## Prerequisites
-- Read: Web Search Interface Specification (014)
-- Read: Generation Agent Specification (007)
-- Read: Reflection Agent Specification (008)
-- Understand: API-based integration patterns
+- Read: 001-system-overview.md - System overview
+- Read: 002-core-principles.md - Core principles
+- Understand: Expert-in-the-loop design concepts
 
-## Overview
+## Purpose
 
-The External Tools Interface provides agents with access to specialized computational resources beyond web search. This includes domain-specific AI models (e.g., AlphaFold for protein structure prediction), scientific databases (e.g., FDA-approved drugs, cell receptors), and custom data repositories provided by scientists.
+This specification defines the **conceptual layer** of how scientists interact with the AI Co-Scientist system using natural language. It describes the interaction patterns, communication modes, and behavioral contracts that apply to all interface implementations.
 
-## Core Behavior
+For technical implementation details, see:
+- **Spec 017a**: CLI interface using Typer framework
+- **Spec 017b**: MCP server using FastMCP framework
+- **Spec 017c**: Integration architecture and shared business logic
 
-The External Tools Interface enables agents to:
-- Query specialized AI models for domain-specific predictions
-- Access constrained databases for hypothesis validation
-- Retrieve information from private repositories
-- Obtain computational results that enhance hypothesis evaluation
+## Core Behaviors
 
-### Tool Categories
+### Research Goal Specification
 
-```
-ToolCategory:
-  - SPECIALIZED_MODEL    # AlphaFold, ESMFold, other AI models
-  - SCIENTIFIC_DATABASE  # FDA drugs, cell receptors, chemical compounds
-  - PRIVATE_REPOSITORY   # Custom scientist-provided collections
-  - COMPUTATIONAL_SERVICE # Other scientific computation services
-```
+The interface accepts research goals from scientists in natural language with:
+
+- **Free-form Input**: Scientists express goals without rigid formatting requirements
+- **Multi-modal Support**: Accepts text descriptions alongside document attachments
+- **Contextual Understanding**: Processes goals with preferences, constraints, and attributes
+- **Iterative Refinement**: Allows goal modification during research process
+- **Scope Recognition**: Identifies research boundaries and focus areas
+
+### Interactive Collaboration
+
+The interface enables ongoing scientist engagement through:
+
+- **Hypothesis Review**: Scientists evaluate and rate system-generated hypotheses
+- **Custom Contributions**: Scientists add their own hypotheses to the system
+- **Research Guidance**: Scientists direct exploration into specific areas
+- **Feedback Integration**: Natural language feedback improves system behavior
+- **Progress Monitoring**: Scientists track research advancement in real-time
+
+### Communication Modes
+
+The interface supports multiple interaction patterns:
+
+- **Initial Goal Setting**: One-time research objective specification
+- **Conversational Refinement**: Back-and-forth dialogue for clarification
+- **Intervention Points**: Strategic moments for scientist input
+- **Continuous Monitoring**: Passive observation with optional engagement
+- **Batch Operations**: Multiple hypotheses or reviews submitted together
 
 ## Inputs
 
-### Tool Request Structure
+### Research Goal Format
 ```
-ExternalToolRequest:
-  tool_type: ToolCategory
-  tool_name: string  # e.g., "AlphaFold", "FDA_Drug_Database"
-  query: QueryObject
-  constraints: Optional[ConstraintSet]
-  timeout_seconds: Optional[int]  # Default: 300
+ResearchGoal:
+  description: string (natural language research objective)
+  complexity: enum (simple_statement, detailed_requirements, extensive_documentation)
+  attachments: list[document] (optional PDFs, prior publications)
+  constraints:
+    experimental_methods: list[string] (allowed/forbidden techniques)
+    resource_limits: ResourceConstraints
+    ethical_bounds: list[string]
+  preferences:
+    hypothesis_types: list[string] (mechanistic, therapeutic, diagnostic)
+    output_format: string (NIH_aims, custom_template)
+    review_criteria: list[string] (novelty, feasibility, impact)
 ```
 
-### Query Types
+### Scientist Feedback Types
 ```
-QueryObject (varies by tool):
-  - ProteinQuery:
-      sequence: string
-      structure_type: Optional[string]
-  - DatabaseQuery:
-      search_criteria: Dict[string, Any]
-      max_results: Optional[int]
-  - RepositoryQuery:
-      search_terms: List[string]
-      filters: Optional[FilterSet]
+FeedbackInput:
+  type: enum (hypothesis_review, goal_refinement, direction_guidance, chat_message)
+  content:
+    hypothesis_review:
+      hypothesis_id: string
+      rating: integer (1-5)
+      comments: string
+      safety_override: boolean
+    goal_refinement:
+      modification_type: enum (expand, narrow, redirect)
+      new_constraints: list[string]
+      additional_context: string
+    direction_guidance:
+      focus_area: string
+      priority_adjustment: map[topic, weight]
+      excluded_paths: list[string]
+    chat_message:
+      message: string
+      context_reference: string (hypothesis_id or research_area)
+```
+
+### Custom Hypothesis Submission
+```
+CustomHypothesis:
+  summary: string (concise statement)
+  full_description: string (detailed explanation)
+  rationale: string (scientific justification)
+  experimental_approach: string (validation method)
+  priority: enum (high, medium, low)
+  request_evolution: boolean (allow system refinement)
 ```
 
 ## Outputs
 
-### Tool Response Structure
+### System Responses
 ```
-ExternalToolResponse:
-  tool_name: string
-  status: ResponseStatus
-  results: ResultObject
-  metadata: ResponseMetadata
-  cached: boolean
-```
-
-### Response Status
-```
-ResponseStatus:
-  - SUCCESS
-  - PARTIAL_SUCCESS
-  - FAILURE
-  - TIMEOUT
-  - ACCESS_DENIED
-```
-
-### Result Types
-```
-ResultObject (varies by tool):
-  - ProteinStructureResult:
-      confidence_scores: Dict[string, float]
-      structure_data: string  # PDB format or similar
-      warnings: Optional[List[string]]
-  - DatabaseResult:
-      matches: List[DatabaseEntry]
-      total_count: int
-      query_constraints_met: boolean
-  - RepositoryResult:
-      documents: List[Document]
-      relevance_scores: List[float]
+InterfaceResponse:
+  type: enum (acknowledgment, clarification_request, status_update, results_ready)
+  content:
+    acknowledgment:
+      received_input: string (summary of understanding)
+      next_actions: list[string]
+      estimated_time: duration
+    clarification_request:
+      ambiguous_aspects: list[string]
+      suggested_interpretations: list[string]
+      required_information: list[string]
+    status_update:
+      current_phase: string
+      hypotheses_generated: integer
+      top_hypothesis_summary: string
+      completion_percentage: float
+    results_ready:
+      hypothesis_count: integer
+      top_ranked: list[HypothesisSummary]
+      research_overview_available: boolean
 ```
 
-## Behavior Contracts
+### Progress Indicators
+```
+ResearchProgress:
+  phases_completed: list[phase_name]
+  current_activity: string
+  quality_metrics:
+    average_elo: float
+    novelty_score: float
+    review_coverage: float
+  resource_usage:
+    compute_consumed: float
+    time_elapsed: duration
+    remaining_budget: float
+```
 
-### General Tool Behavior
-- Tools MUST return results within specified timeout
-- Tools MUST respect access permissions and rate limits
-- Tools SHOULD cache results for identical queries
-- Tools MAY return partial results on timeout
+## Behavioral Contracts
 
-### Specialized Model Behavior
-- Models MUST provide confidence scores with predictions
-- Models MUST indicate when input is outside training domain
-- Models SHOULD return interpretable error messages
-- Models MAY provide alternative predictions
+### Input Processing Guarantees
 
-### Database Behavior
-- Databases MUST honor all specified constraints
-- Databases MUST indicate if query space is fully searched
-- Databases SHOULD provide result counts before detailed retrieval
-- Databases MAY suggest query refinements
+The Natural Language Interface MUST:
+- Accept research goals ranging from single sentences to extensive documents
+- Parse natural language without requiring specific syntax
+- Extract constraints and preferences from unstructured text
+- Preserve scientist intent through all transformations
+- Handle ambiguity through clarification requests
 
-### Repository Behavior
-- Repositories MUST respect access controls
-- Repositories MUST maintain data isolation between scientists
-- Repositories SHOULD support relevance ranking
-- Repositories MAY provide citation information
+### Feedback Integration Rules
+
+The interface MUST:
+- Immediately acknowledge all scientist inputs
+- Apply feedback to influence ongoing research
+- Maintain feedback history for context
+- Propagate ratings to ranking algorithms
+- Enable feedback withdrawal or modification
+
+### Communication Standards
+
+The interface MUST:
+- Use clear, jargon-free language in responses
+- Provide scientific terminology when appropriate
+- Summarize complex states concisely
+- Offer detailed explanations on request
+- Maintain professional, collaborative tone
 
 ## Interaction Protocols
 
-### Generation Agent Protocol
-The Generation Agent:
-- RECEIVES: Available tool catalog with capabilities
-- SENDS: Tool requests during hypothesis formulation
-- HANDLES: Constraint validation from databases
-- SUPPORTS: Iterative refinement based on tool feedback
+### Initial Research Goal Submission
 
-### Reflection Agent Protocol
-The Reflection Agent:
-- RECEIVES: Tool results for verification
-- SENDS: Validation queries to specialized models
-- HANDLES: Confidence scores and predictions
-- SUPPORTS: Cross-referencing multiple tools
+1. **Input Reception**
+   - Scientist provides natural language goal
+   - Interface acknowledges receipt
+   - Initial parsing identifies key elements
 
-### Evolution Agent Protocol
-The Evolution Agent:
-- RECEIVES: Tool constraints for hypothesis modification
-- SENDS: Queries to validate evolved hypotheses
-- HANDLES: Domain-specific feedback
-- SUPPORTS: Tool-guided hypothesis refinement
+2. **Clarification Phase**
+   - System requests missing information
+   - Scientist provides additional context
+   - Iterative refinement until clear
 
-### General Agent Protocol
-All agents:
-- MUST handle tool unavailability gracefully
-- SHOULD use tool results to enhance reasoning
-- MAY request multiple tools in parallel
-- MUST respect tool-specific rate limits
+3. **Configuration Generation**
+   - Interface creates research plan configuration
+   - Presents interpretation to scientist
+   - Scientist confirms or adjusts
+
+4. **Research Initiation**
+   - Configuration passed to Supervisor Agent
+   - Research process begins
+   - Progress updates commence
+
+### Ongoing Collaboration
+
+1. **Hypothesis Review Flow**
+   - System presents hypotheses for review
+   - Scientist rates and comments
+   - Feedback influences tournament rankings
+   - High-rated hypotheses prioritized for evolution
+
+2. **Research Redirection**
+   - Scientist identifies promising direction
+   - Natural language guidance provided
+   - System adjusts generation focus
+   - Confirmation of understanding given
+
+3. **Custom Hypothesis Integration**
+   - Scientist submits original hypothesis
+   - System validates format completeness
+   - Hypothesis enters tournament system
+   - Evolution may enhance scientist's idea
+
+### Chat-Based Interaction
+
+The interface supports conversational engagement:
+
+- **Context Awareness**: Maintains conversation history
+- **Reference Resolution**: Links pronouns to hypotheses/concepts
+- **Incremental Refinement**: Builds understanding over multiple exchanges
+- **Flexible Timing**: Asynchronous or synchronous communication
+- **Multi-turn Reasoning**: Complex ideas developed through dialogue
 
 ## Error Handling
 
-### Service Failures
-- **Unavailable Tool**: Use cached results if available, otherwise proceed without tool input
-- **Timeout**: Return partial results if any, mark as incomplete
-- **Access Denied**: Log attempt, inform requesting agent, continue with available tools
+### Invalid Input Management
 
-### Quality Issues
-- **Low Confidence**: Include results but flag uncertainty
-- **Invalid Input**: Return error with correction suggestions
-- **Constraint Violations**: Explain which constraints failed
+When receiving problematic input, the interface:
 
-### Fallback Strategies
-- Use alternative tools when primary tool fails
-- Combine multiple lower-quality sources
-- Rely on web search for general information
-- Proceed with explicit uncertainty acknowledgment
+1. **Identifies Issue Type**
+   - Ambiguous research goals
+   - Conflicting constraints
+   - Unrealistic requirements
+   - Safety concerns
 
-## Safety Boundaries
+2. **Provides Helpful Response**
+   - Explains why input is problematic
+   - Suggests valid alternatives
+   - Offers examples of proper format
+   - Maintains supportive tone
 
-- NEVER expose private repository data across scientists
-- ALWAYS validate tool inputs for safety
-- NEVER exceed rate limits or abuse external services
-- ALWAYS respect intellectual property rights
+3. **Enables Recovery**
+   - Allows input modification
+   - Preserves valid portions
+   - Suggests incremental fixes
+   - Avoids data loss
 
-## Examples
+### Communication Failures
 
-### Example 1: AlphaFold Query
+The interface handles disruptions by:
+
+- **State Preservation**: Saving all inputs before processing
+- **Graceful Degradation**: Continuing with partial information
+- **Clear Error Messages**: Explaining what went wrong
+- **Recovery Options**: Offering ways to resume
+- **Fallback Modes**: Alternative interaction methods
+
+## Quality Requirements
+
+### Usability Standards
+
+The interface ensures:
+
+- **Response Time**: <2 seconds for acknowledgment
+- **Clarity**: 90%+ scientist comprehension rate
+- **Efficiency**: Minimal back-and-forth for goal specification
+- **Flexibility**: Accommodates diverse scientific domains
+- **Accessibility**: Works with various input methods
+
+### Scientific Accuracy
+
+The interface maintains:
+
+- **Terminology Precision**: Correct use of domain terms
+- **Concept Integrity**: No distortion of scientific ideas
+- **Constraint Fidelity**: Accurate capture of requirements
+- **Preference Preservation**: Scientist priorities respected
+- **Nuance Recognition**: Subtle distinctions preserved
+
+## Example Interactions
+
+### Example 1: Initial Goal Specification
 ```
-Input:
-  tool_type: SPECIALIZED_MODEL
-  tool_name: "AlphaFold"
-  query: {
-    sequence: "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEK"
-  }
+Scientist: "I want to find new ways to treat liver fibrosis by targeting 
+epigenetic mechanisms. Focus on reversible modifications that could restore 
+normal hepatocyte function. We have access to organoid models for testing."
 
-Output:
-  status: SUCCESS
-  results: {
-    confidence_scores: {"overall": 0.87, "per_residue": [...]},
-    structure_data: "ATOM    1  N   MET A   1 ...",
-    warnings: ["Low confidence for residues 45-52"]
-  }
+System: "I understand you're looking for novel therapeutic approaches for 
+liver fibrosis through epigenetic mechanisms. I'll focus on:
+- Reversible epigenetic modifications
+- Restoration of hepatocyte function
+- Validation using organoid models
+
+Shall I proceed with these parameters?"
+
+Scientist: "Yes, but also exclude HDAC inhibitors as we've already 
+explored those extensively."
+
+System: "Understood. I'll exclude HDAC inhibitors from the search. 
+Beginning research with these constraints. I'll generate hypotheses 
+targeting other epigenetic mechanisms like methylation, acetylation 
+of non-histone proteins, and chromatin remodeling complexes."
 ```
 
-### Example 2: FDA Drug Database Query
+### Example 2: Mid-Research Guidance
 ```
-Input:
-  tool_type: SCIENTIFIC_DATABASE
-  tool_name: "FDA_Drug_Database"
-  query: {
-    search_criteria: {
-      "indication": "type 2 diabetes",
-      "approval_year": {"after": 2010}
+System: "I've generated 47 hypotheses so far. The top-ranked hypothesis 
+(Elo: 1432) suggests targeting KDM4A demethylase to reverse stellate 
+cell activation. Would you like to review the top candidates?"
+
+Scientist: "Show me hypotheses related to DNA methylation specifically. 
+I think that's more promising than histone modifications for our model."
+
+System: "Filtering for DNA methylation-related hypotheses. I found 12 
+candidates. The highest-ranked (Elo: 1398) proposes inhibiting DNMT3B 
+to prevent hepatocyte-to-myofibroblast transition. I'll also adjust 
+future generation to emphasize DNA methylation mechanisms."
+```
+
+### Example 3: Collaborative Hypothesis Development
+```
+Scientist: "I have an idea about using combination therapy - what if 
+we target both TET enzymes and vitamin D receptor signaling? There's 
+some evidence they interact in other fibrotic diseases."
+
+System: "Interesting hypothesis about TET/VDR interaction. I'll add this 
+to the tournament system. Would you like me to:
+1. Keep it as-is for ranking
+2. Generate variations exploring different TET family members
+3. Research supporting evidence for the interaction
+
+What would be most helpful?"
+
+Scientist: "Do option 2 and 3. I want to see if this concept has legs."
+
+System: "I'll generate variations for TET1, TET2, and TET3 combined with 
+VDR signaling, and search for evidence of their interaction in fibrotic 
+processes. These will enter the tournament as separate but related 
+hypotheses."
+```
+
+## Integration Requirements
+
+### With Supervisor Agent
+- Transforms natural language into structured research configurations
+- Receives progress updates for scientist communication
+- Forwards intervention requests immediately
+- Maintains bidirectional state synchronization
+
+### With Context Memory
+- Stores all scientist interactions for history
+- Retrieves previous feedback for context
+- Enables conversation resumption after breaks
+- Supports preference learning over time
+
+### With Other Components
+- Formats hypotheses for human readability
+- Translates technical metrics into insights
+- Bridges between scientific and system terminology
+- Maintains consistent interaction patterns
+
+This specification defines how scientists interact naturally with the AI Co-Scientist system, enabling productive collaboration while maintaining scientific rigor and system efficiency.
+
+## Technical Implementations
+
+This conceptual specification is implemented through two technical interfaces:
+
+### CLI Interface (spec 017a)
+**Purpose**: Expert developers, automation, debugging
+**Audience**: Scientists familiar with command-line tools
+**Key Features**:
+- Typer-based commands (research, hypotheses, review, results)
+- JSON/YAML output for AI assistant consumption
+- Interactive and non-interactive modes
+- Shell completion and scripting support
+- Local authentication + OAuth 2.1
+
+**Use Cases**:
+- Shell scripts and automation
+- CI/CD pipelines
+- Debugging and transparency
+- Integration with development workflows
+
+### MCP Server (spec 017b)
+**Purpose**: AI assistants (Claude Desktop, Cursor, etc.)
+**Audience**: AI-mediated research workflows
+**Key Features**:
+- FastMCP tool definitions (start_research, generate_hypotheses, etc.)
+- Resource exposure (research://, hypothesis://)
+- Prompt templates for guided workflows
+- OAuth 2.1 with PKCE authentication
+- Fine-grained scoping
+
+**Use Cases**:
+- Claude Desktop integration
+- Cursor IDE integration
+- AI-assisted research exploration
+- Guided hypothesis generation
+
+### Integration Architecture (spec 017c)
+**Purpose**: Shared business logic between interfaces
+**Key Components**:
+- ResearchManager, HypothesisManager, ReviewManager (shared)
+- Interface adapters (CLI commands, MCP tools)
+- Consistent behavior across interfaces
+- Unified testing strategy
+
+**Benefits**:
+- CLI and MCP produce identical results
+- Single source of truth for business rules
+- Reduced code duplication
+- Simplified maintenance
+
+## Implementation Notes
+
+The natural language interaction patterns defined in this specification apply to both CLI and MCP:
+
+- **Research Goal Specification**: Both accept natural language goals
+- **Interactive Collaboration**: Both support hypothesis review and feedback
+- **Communication Modes**: Both provide conversational refinement
+- **Input Processing**: Both parse natural language without rigid syntax
+- **Feedback Integration**: Both influence ongoing research
+
+The difference is in **presentation and access pattern**:
+- **CLI**: Commands, flags, exit codes, terminal output
+- **MCP**: Tools, resources, prompts, JSON-RPC responses
+
+Both implementations maintain alignment with the system's core principles (spec 002) including expert-in-the-loop collaboration, safety framework enforcement, and transparency requirements.
+---
+
+### 017b mcp server
+
+# MCP Server Specification
+
+**Type**: Interface
+**Interactions**: AI Assistants (Claude, Cursor, etc.), Supervisor Agent, Context Memory, All Agents
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 002-core-principles.md - Expert-in-the-loop design
+- Read: 017-natural-language-interface.md - Conceptual interface layer
+- Read: 019-output-formats.md - Output formatting requirements
+- Understand: Model Context Protocol (MCP) specification
+- Understand: OAuth 2.1 and PKCE authentication flows
+
+## Purpose
+
+This specification defines the Model Context Protocol (MCP) server for the AI Co-Scientist system, enabling AI assistants like Claude Desktop and Cursor to interact with the system through structured tool calls. The MCP server provides guided workflows, embedded expertise, and fine-grained access control for AI-mediated research.
+
+## Core Principles
+
+### AI Assistant-First Design
+The MCP server is optimized for:
+- **AI assistants** (Claude Desktop, Cursor, etc.) as primary users
+- **Guided workflows** through prompt templates
+- **Embedded expertise** in tool descriptions
+- **Natural discovery** through AI exploration
+
+### Secure by Default
+All operations enforce:
+- **OAuth 2.1 authentication** with PKCE
+- **Fine-grained scoping** per tool
+- **Rate limiting** per client
+- **Comprehensive audit logging**
+
+### Modern MCP Patterns
+Following established conventions from:
+- **FastMCP** - Pythonic decorator-based API
+- **MCP Specification** (March 2025) - OAuth 2.1, PKCE, resource indicators
+- **terminalcp** - Single unified tool pattern for token efficiency
+
+## Technical Implementation
+
+### Framework
+- **FastMCP** (Python 3.11+) - Modern MCP server framework
+- **JSON-RPC 2.0** - MCP protocol transport
+- **OAuth 2.1** - Authentication with PKCE
+- **JWT** - Token validation with JWKS
+
+### Protocol
+- **Transport**: JSON-RPC 2.0 over HTTP/HTTPS
+- **Authentication**: OAuth 2.1 with PKCE (no client secrets)
+- **Scoping**: Hierarchical permissions per tool
+- **Rate Limiting**: Token bucket algorithm
+
+### Deployment
+```bash
+# Docker container
+docker run -p 8080:8080 co-scientist/mcp:latest
+
+# Kubernetes
+kubectl apply -f deployments/mcp-server.yaml
+
+# Local development
+python -m fastmcp run src/mcp_server.py
+```
+
+## MCP Server Structure
+
+### Server Configuration
+
+```python
+from fastmcp import FastMCP, Context
+from fastmcp.auth import OAuth21Config
+
+# Initialize MCP server
+mcp = FastMCP(
+    name="AI Co-Scientist",
+    version="1.0.0",
+    description="AI-powered scientific hypothesis generation and evaluation system"
+)
+
+# Configure OAuth 2.1 authentication
+mcp.configure_auth(
+    OAuth21Config(
+        # Authorization server endpoints
+        auth_url="https://auth.co-scientist.ai/authorize",
+        token_url="https://auth.co-scientist.ai/token",
+        jwks_url="https://auth.co-scientist.ai/.well-known/jwks.json",
+
+        # Token validation
+        audience="https://api.co-scientist.ai",
+        issuer="https://auth.co-scientist.ai",
+
+        # Scopes (hierarchical permissions)
+        scopes={
+            "research:read": "Read research projects and status",
+            "research:write": "Create and modify research projects",
+            "hypotheses:generate": "Generate new hypotheses",
+            "hypotheses:evolve": "Evolve existing hypotheses",
+            "reviews:read": "Read hypothesis reviews",
+            "reviews:write": "Create hypothesis reviews",
+            "admin": "Full system access"
+        },
+
+        # Security requirements
+        pkce_required=True,  # Enforce PKCE for all flows
+        refresh_token_rotation=True  # Rotate refresh tokens
+    )
+)
+```
+
+## Tool Definitions
+
+### Research Management Tools
+
+#### start_research
+
+Start a new research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:write"])
+async def start_research(
+    goal: str,
+    domain: str | None = None,
+    hypothesis_count: int = 20,
+    context: Context = None
+) -> dict:
+    """Start a new research project.
+
+    This tool initiates a research project by:
+    1. Parsing the research goal for scientific intent
+    2. Identifying the scientific domain
+    3. Initializing the hypothesis generation pipeline
+
+    The system will generate hypotheses, review them through multiple
+    evaluation processes, rank them using tournament-based comparison,
+    and evolve top candidates.
+
+    Args:
+        goal: Research objective in natural language
+              Examples:
+              - "Find novel therapeutic targets for liver fibrosis"
+              - "Identify drug repurposing candidates for AML"
+              - "Investigate mechanisms of antimicrobial resistance"
+        domain: Optional scientific domain (biology, chemistry, physics, etc.)
+               If not provided, system will infer from goal
+        hypothesis_count: Number of hypotheses to generate (default: 20, max: 100)
+        context: MCP context with authentication and session info
+
+    Returns:
+        dict: Research project details
+              {
+                  "research_id": str,  # Use this ID for status queries
+                  "goal": str,
+                  "domain": str,
+                  "status": "initializing",
+                  "estimated_time_hours": float
+              }
+
+    Raises:
+        PermissionError: If user lacks research:write scope
+        ValueError: If goal is too short, unsafe, or invalid
+        RuntimeError: If system resources unavailable
+
+    Example:
+        result = await start_research(
+            goal="Find treatments for liver fibrosis",
+            domain="biology",
+            hypothesis_count=30
+        )
+        # Use result["research_id"] to check status later
+    """
+```
+
+**Behavior**:
+1. Validates `context.is_authenticated` - raises `PermissionError` if false
+2. Checks `context.has_scope("research:write")` - raises `PermissionError` if false
+3. Logs action: `await context.log_action("start_research", {goal, domain})`
+4. Validates goal using Safety Framework (spec 020) - raises `ValueError` if unsafe
+5. Creates research ID and stores in Context Memory
+6. Submits initial generation tasks to Supervisor Agent
+7. Returns immediately (non-blocking)
+
+**Example Tool Call** (from Claude):
+```
+User: "Help me find new treatments for liver fibrosis using AI Co-Scientist"
+
+Claude uses start_research tool:
+{
+  "goal": "Find novel therapeutic targets for liver fibrosis",
+  "domain": "biology",
+  "hypothesis_count": 30
+}
+
+Response:
+{
+  "research_id": "res_abc123",
+  "goal": "Find novel therapeutic targets for liver fibrosis",
+  "domain": "biology",
+  "status": "initializing",
+  "estimated_time_hours": 2.5
+}
+
+Claude responds: "I've started a research project to find novel therapeutic
+targets for liver fibrosis. The research ID is res_abc123. The system is
+currently initializing and will generate 30 hypotheses over approximately
+2.5 hours. I'll check the status in a moment."
+```
+
+#### get_research_status
+
+Get current status of a research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:read"])
+async def get_research_status(
+    research_id: str,
+    context: Context = None
+) -> dict:
+    """Get current status of a research project.
+
+    Provides real-time status of an active or completed research project,
+    including progress metrics, hypothesis counts, and top candidates.
+
+    Args:
+        research_id: Research project identifier (from start_research)
+        context: MCP context
+
+    Returns:
+        dict: Current project status
+              {
+                  "research_id": str,
+                  "goal": str,
+                  "status": str,  # "initializing", "active", "paused", "completed"
+                  "progress": float,  # 0.0 to 1.0
+                  "hypotheses_generated": int,
+                  "hypotheses_reviewed": int,
+                  "hypotheses_in_tournament": int,
+                  "top_hypothesis": {
+                      "id": str,
+                      "summary": str,
+                      "elo_score": float,
+                      "status": str
+                  } | None,
+                  "last_update": str,  # ISO 8601 timestamp
+                  "estimated_completion_minutes": int | None
+              }
+
+    Raises:
+        PermissionError: If user lacks research:read scope
+        ValueError: If research_id not found
+
+    Example:
+        status = await get_research_status(research_id="res_abc123")
+        print(f"Progress: {status['progress'] * 100:.0f}%")
+        print(f"Top hypothesis: {status['top_hypothesis']['summary']}")
+    """
+```
+
+**Behavior**:
+1. Verifies `context.has_scope("research:read")`
+2. Fetches research metadata from Context Memory
+3. Retrieves hypothesis and review counts
+4. Calculates progress metrics
+5. Returns current state
+
+#### list_research_projects
+
+List all research projects for authenticated user.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:read"])
+async def list_research_projects(
+    status: str | None = None,
+    limit: int = 20,
+    context: Context = None
+) -> list[dict]:
+    """List research projects for the authenticated user.
+
+    Args:
+        status: Optional filter by status (active, completed, paused)
+        limit: Maximum number of projects to return (default 20, max 100)
+        context: MCP context
+
+    Returns:
+        list[dict]: List of research project summaries
+                    Each project includes: id, goal, domain, status,
+                    hypothesis_count, created_at, last_updated
+
+    Example:
+        projects = await list_research_projects(status="active")
+        for project in projects:
+            print(f"{project['id']}: {project['goal']}")
+    """
+```
+
+### Hypothesis Operations
+
+#### generate_hypotheses
+
+Generate new hypotheses for a research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:generate"])
+async def generate_hypotheses(
+    research_id: str,
+    count: int = 10,
+    method: str = "literature_based",
+    context: Context = None
+) -> list[dict]:
+    """Generate new hypotheses for a research project.
+
+    This tool creates novel scientific hypotheses using various generation
+    strategies. Each hypothesis includes a summary, rationale, experimental
+    protocol, and literature grounding.
+
+    Args:
+        research_id: Research project identifier
+        count: Number of hypotheses to generate (default 10, max 50)
+        method: Generation method
+                - "literature_based": Extract from scientific literature
+                - "debate": Generate through simulated expert debate
+                - "assumptions": Challenge existing assumptions
+                - "expansion": Expand on existing high-scoring hypotheses
+        context: MCP context
+
+    Returns:
+        list[dict]: Generated hypotheses
+                    Each hypothesis includes:
+                    - id: Unique identifier
+                    - summary: Concise description (50-100 words)
+                    - rationale: Scientific justification
+                    - experimental_protocol: Validation approach
+                    - elo_score: Initial rating (1000)
+                    - status: "pending"
+
+    Raises:
+        PermissionError: If user lacks hypotheses:generate scope
+        ValueError: If count > 50 or invalid method
+        RuntimeError: If research_id not found
+
+    Example:
+        hypotheses = await generate_hypotheses(
+            research_id="res_abc123",
+            count=20,
+            method="debate"
+        )
+        print(f"Generated {len(hypotheses)} hypotheses")
+        for hyp in hypotheses[:3]:
+            print(f"- {hyp['summary']}")
+    """
+```
+
+**Behavior**:
+1. Validates parameters (count ≤ 50, method in allowed list)
+2. Retrieves research goal from Context Memory
+3. Submits generation task to Supervisor Agent
+4. Waits for completion (blocking operation)
+5. Stores hypotheses in Context Memory
+6. Returns hypothesis list
+
+#### evolve_hypothesis
+
+Evolve an existing hypothesis using specified strategy.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:evolve"])
+async def evolve_hypothesis(
+    hypothesis_id: str,
+    strategy: str = "refine",
+    context: Context = None
+) -> dict:
+    """Evolve an existing hypothesis using specified strategy.
+
+    Evolution strategies improve hypotheses through different approaches,
+    creating new variations while preserving the core insight.
+
+    Args:
+        hypothesis_id: Hypothesis identifier to evolve
+        strategy: Evolution strategy
+                  - "refine": Improve specificity and testability
+                  - "combine": Merge with complementary hypothesis
+                  - "simplify": Reduce complexity while preserving insight
+                  - "paradigm_shift": Challenge fundamental assumptions
+        context: MCP context
+
+    Returns:
+        dict: Evolved hypothesis with new ID
+              Original hypothesis remains in system for comparison
+
+    Example:
+        evolved = await evolve_hypothesis(
+            hypothesis_id="hyp_abc123",
+            strategy="refine"
+        )
+        print(f"Original: {hypothesis_id}")
+        print(f"Evolved: {evolved['id']}")
+        print(f"Improvement: {evolved['summary']}")
+    """
+```
+
+**Behavior**:
+1. Retrieves original hypothesis from Context Memory
+2. Submits evolution task to Evolution Agent (spec 010)
+3. Waits for completion (blocking)
+4. Stores evolved hypothesis with new ID
+5. Returns evolved hypothesis (original preserved)
+
+#### list_hypotheses
+
+List hypotheses for a research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:generate", "research:read"])
+async def list_hypotheses(
+    research_id: str,
+    status: str | None = None,
+    min_elo: float | None = None,
+    limit: int = 50,
+    context: Context = None
+) -> list[dict]:
+    """List hypotheses for a research project.
+
+    Args:
+        research_id: Research project identifier
+        status: Optional filter by status (pending, reviewed, evolved)
+        min_elo: Optional minimum ELO score
+        limit: Maximum results (default 50, max 200)
+        context: MCP context
+
+    Returns:
+        list[dict]: Hypotheses sorted by ELO score (descending)
+
+    Example:
+        # Get top 10 hypotheses with ELO > 1400
+        top_hypotheses = await list_hypotheses(
+            research_id="res_abc123",
+            min_elo=1400,
+            limit=10
+        )
+        for hyp in top_hypotheses:
+            print(f"{hyp['elo_score']:.0f}: {hyp['summary']}")
+    """
+```
+
+### Review and Ranking Tools
+
+#### review_hypothesis
+
+Create a review for a hypothesis.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["reviews:write"])
+async def review_hypothesis(
+    hypothesis_id: str,
+    review_type: str = "initial",
+    context: Context = None
+) -> dict:
+    """Review and evaluate a hypothesis.
+
+    The system conducts a thorough scientific review using multiple
+    criteria including plausibility, novelty, testability, and safety.
+
+    Args:
+        hypothesis_id: Hypothesis to review
+        review_type: Type of review
+                     - "initial": Quick initial assessment
+                     - "deep_verification": Thorough literature-based review
+                     - "simulation": Simulated experimental outcomes
+        context: MCP context
+
+    Returns:
+        dict: Review results
+              {
+                  "review_id": str,
+                  "hypothesis_id": str,
+                  "review_type": str,
+                  "scores": {
+                      "plausibility": float,  # 0.0-1.0
+                      "novelty": float,
+                      "testability": float,
+                      "safety": float,
+                      "overall": float
+                  },
+                  "strengths": list[str],
+                  "weaknesses": list[str],
+                  "recommendations": list[str],
+                  "citations": list[str],
+                  "created_at": str
+              }
+
+    Example:
+        review = await review_hypothesis(
+            hypothesis_id="hyp_abc123",
+            review_type="deep_verification"
+        )
+        print(f"Overall score: {review['scores']['overall']:.2f}")
+        print(f"Strengths: {', '.join(review['strengths'])}")
+    """
+```
+
+**Behavior**:
+1. Submits review task to Reflection Agent (spec 008)
+2. Waits for completion (blocking)
+3. Stores review in Context Memory
+4. Updates hypothesis metadata
+5. Returns review details
+
+#### rank_hypotheses
+
+Rank hypotheses for a research project using tournament.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:generate", "reviews:read"])
+async def rank_hypotheses(
+    research_id: str,
+    method: str = "tournament",
+    context: Context = None
+) -> list[dict]:
+    """Rank hypotheses for a research project.
+
+    Uses tournament-based comparison to establish relative rankings
+    with ELO scores. More reliable than absolute scoring.
+
+    Args:
+        research_id: Research project identifier
+        method: Ranking method
+                - "tournament": Tournament-based pairwise comparison (recommended)
+                - "direct_comparison": Direct quality assessment
+        context: MCP context
+
+    Returns:
+        list[dict]: Ranked hypotheses with updated ELO scores
+                    Sorted by ELO score descending
+
+    Example:
+        ranked = await rank_hypotheses(research_id="res_abc123")
+        print("Top 5 hypotheses:")
+        for i, hyp in enumerate(ranked[:5], 1):
+            print(f"{i}. {hyp['summary']} (ELO: {hyp['elo_score']:.0f})")
+    """
+```
+
+**Behavior**:
+1. Retrieves all hypotheses for research project
+2. Submits ranking task to Ranking Agent (spec 009)
+3. Waits for completion (may take several minutes for large sets)
+4. Updates ELO scores in Context Memory
+5. Returns ranked list
+
+### Results Tools
+
+#### get_results
+
+Get research results summary.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:read", "hypotheses:generate"])
+async def get_results(
+    research_id: str,
+    format: str = "summary",
+    top_n: int = 10,
+    context: Context = None
+) -> dict:
+    """Get research results for a project.
+
+    Args:
+        research_id: Research project identifier
+        format: Result format
+                - "summary": Executive summary with top hypotheses
+                - "detailed": Full hypotheses with protocols
+                - "nih_aims": NIH Specific Aims page format
+        top_n: Number of top hypotheses to include (default 10)
+        context: MCP context
+
+    Returns:
+        dict: Research results formatted per spec 019 (Output Formats)
+
+    Example:
+        results = await get_results(
+            research_id="res_abc123",
+            format="summary",
+            top_n=5
+        )
+        print(results["executive_summary"])
+        for hyp in results["top_hypotheses"]:
+            print(f"- {hyp['summary']} (ELO: {hyp['elo_score']})")
+    """
+```
+
+## Resource Definitions
+
+Resources expose data that AI assistants can read directly without tool calls.
+
+### research://projects/{project_id}
+
+Expose research project as readable resource.
+
+**URI Pattern**: `research://projects/{project_id}`
+
+**Signature**:
+```python
+@mcp.resource("research://projects/{project_id}")
+async def get_research_resource(project_id: str, context: Context) -> str:
+    """Expose research project as readable resource.
+
+    Returns markdown-formatted research project details that AI assistants
+    can read to understand project status and results.
+
+    Args:
+        project_id: Research project ID
+        context: MCP context
+
+    Returns:
+        str: Markdown-formatted research project details
+
+    Permissions:
+        Requires: research:read scope
+
+    Format:
+        # Research Project: {project_id}
+
+        ## Goal
+        {goal}
+
+        ## Status
+        {status}
+
+        ## Statistics
+        - Hypotheses Generated: {count}
+        - Average ELO Score: {average}
+
+        ## Top Hypotheses
+        1. **{summary}** (ELO: {elo_score})
+           {rationale}...
+        2. ...
+    """
+```
+
+**Example Usage** (Claude Desktop):
+```
+Claude reads resource: research://projects/res_abc123
+
+Content:
+# Research Project: res_abc123
+
+## Goal
+Find novel therapeutic targets for liver fibrosis
+
+## Status
+active (78% complete)
+
+## Statistics
+- Hypotheses Generated: 47
+- Average ELO Score: 1315
+
+## Top Hypotheses
+1. **Target KDM4A demethylase to reverse stellate cell activation** (ELO: 1432)
+   Based on literature showing KDM4A upregulation in fibrotic tissue...
+
+2. **Inhibit DNMT3B to prevent hepatocyte-to-myofibroblast transition** (ELO: 1398)
+   Novel connection between DNA methylation and cellular phenotype...
+
+Claude: "I can see your research is 78% complete with 47 hypotheses generated.
+The top candidate is targeting KDM4A demethylase with an ELO score of 1432.
+Would you like me to review this hypothesis in more detail?"
+```
+
+### hypothesis://{hypothesis_id}
+
+Expose hypothesis as readable resource.
+
+**URI Pattern**: `hypothesis://{hypothesis_id}`
+
+**Signature**:
+```python
+@mcp.resource("hypothesis://{hypothesis_id}")
+async def get_hypothesis_resource(hypothesis_id: str, context: Context) -> str:
+    """Expose hypothesis as readable resource.
+
+    Returns markdown-formatted hypothesis with full details including
+    rationale, experimental protocol, and literature citations.
+
+    Args:
+        hypothesis_id: Hypothesis ID
+        context: MCP context
+
+    Returns:
+        str: Markdown-formatted hypothesis
+
+    Permissions:
+        Requires: hypotheses:generate scope
+
+    Format:
+        # Hypothesis: {summary}
+
+        **ID**: {id}
+        **ELO Score**: {elo_score}
+        **Status**: {status}
+
+        ## Rationale
+        {rationale}
+
+        ## Experimental Protocol
+        {protocol}
+
+        ## Predictions
+        1. {prediction_1}
+        2. {prediction_2}
+
+        ## Literature Grounding
+        - {citation_1}
+        - {citation_2}
+    """
+```
+
+## Prompt Templates
+
+Prompt templates guide AI assistants through common workflows.
+
+### research-workflow
+
+Complete research workflow template.
+
+**Signature**:
+```python
+@mcp.prompt("research-workflow")
+async def research_workflow_prompt(context: Context) -> str:
+    """Template for complete research workflow.
+
+    Guides AI assistant through:
+    1. Starting research
+    2. Generating hypotheses
+    3. Reviewing and ranking
+    4. Evolving top candidates
+    5. Exporting results
+    """
+```
+
+**Content**:
+```markdown
+# AI Co-Scientist Research Workflow
+
+Follow these steps to conduct scientific research:
+
+## 1. Start Research Project
+Use `start_research` tool with:
+- Clear research goal (e.g., "Find novel treatments for Alzheimer's disease")
+- Optional domain specification (biology, chemistry, physics, etc.)
+- Hypothesis count: 20-30 for initial batch
+
+## 2. Generate Initial Hypotheses
+Use `generate_hypotheses` tool with:
+- research_id from step 1
+- count: 20-30 for first round
+- method: "literature_based" is recommended initially
+
+## 3. Monitor Progress
+Use `get_research_status` tool periodically to check:
+- How many hypotheses have been generated
+- How many have been reviewed
+- Current top hypothesis
+
+## 4. Review Hypotheses
+For promising hypotheses, use `review_hypothesis` tool:
+- Start with "initial" review type
+- Use "deep_verification" for top candidates
+
+## 5. Rank Hypotheses
+Use `rank_hypotheses` tool with method="tournament":
+- Establishes relative rankings through pairwise comparison
+- Updates ELO scores for all hypotheses
+
+## 6. Evolve Top Hypotheses
+For top 5 hypotheses, use `evolve_hypothesis`:
+- strategy: "refine" to improve specificity
+- strategy: "combine" to merge complementary ideas
+
+## 7. Iterate
+Repeat steps 2-6 until:
+- ELO scores converge (changes < 10 points)
+- Time/resource budget exhausted
+- User satisfied with results
+
+## 8. Export Results
+Use `get_results` to retrieve final results:
+- format: "summary" for overview
+- format: "nih_aims" for grant proposals
+- Specify top_n for number of hypotheses to include
+
+## Tips
+- Generate in batches (20-30 hypotheses per batch)
+- Review before ranking (improves tournament accuracy)
+- Evolve only top candidates (saves resources)
+- Monitor ELO scores for convergence
+- Use resources (research://, hypothesis://) to inspect details
+```
+
+### hypothesis-analysis
+
+Deep hypothesis analysis template.
+
+**Signature**:
+```python
+@mcp.prompt("hypothesis-analysis")
+async def hypothesis_analysis_prompt(hypothesis_id: str, context: Context) -> str:
+    """Template for deep hypothesis analysis.
+
+    Args:
+        hypothesis_id: Hypothesis to analyze
+    """
+```
+
+**Content** (parameterized):
+```markdown
+# Deep Hypothesis Analysis: {hypothesis_id}
+
+{hypothesis_resource_content}
+
+## Analysis Tasks
+
+1. **Testability Assessment**
+   - Are predictions specific enough?
+   - What experiments would validate/falsify?
+   - What resources are required?
+   - Timeline estimate?
+
+2. **Literature Review**
+   - What existing research supports this?
+   - What contradicts it?
+   - What are the gaps?
+   - Key papers to read?
+
+3. **Mechanism Analysis**
+   - Is the proposed mechanism plausible?
+   - What are the key assumptions?
+   - What could go wrong?
+   - Alternative explanations?
+
+4. **Impact Assessment**
+   - If true, what are the implications?
+   - What fields would be affected?
+   - What are the ethical considerations?
+   - Translational potential?
+
+## Recommended Actions
+
+Use `review_hypothesis` tool with review_type="deep_verification" to get
+AI-powered analysis of these questions.
+
+If hypothesis looks promising, use `evolve_hypothesis` to:
+- Refine experimental protocol
+- Add missing details
+- Address potential weaknesses
+```
+
+## OAuth 2.1 Authentication
+
+### Authorization Flow
+
+The MCP server uses OAuth 2.1 with PKCE for secure authentication without client secrets.
+
+**Flow Diagram**:
+```
+┌───────────┐                                  ┌────────────┐
+│  Claude   │                                  │   Auth     │
+│ Desktop   │                                  │  Server    │
+└─────┬─────┘                                  └──────┬─────┘
+      │                                               │
+      │ 1. Generate code_verifier (random)           │
+      │    code_challenge = SHA256(code_verifier)    │
+      │                                               │
+      │ 2. Authorization Request                     │
+      │    + client_id                               │
+      │    + code_challenge                          │
+      │    + code_challenge_method=S256              │
+      │    + scope=research:read research:write      │
+      ├──────────────────────────────────────────────>│
+      │                                               │
+      │ 3. User authorizes in browser                │
+      │                                               │
+      │ 4. Authorization Code                        │
+      │<──────────────────────────────────────────────┤
+      │                                               │
+      │ 5. Token Request                             │
+      │    + code                                    │
+      │    + code_verifier                           │
+      ├──────────────────────────────────────────────>│
+      │                                               │
+      │    Server verifies:                          │
+      │    SHA256(code_verifier) == code_challenge   │
+      │                                               │
+      │ 6. Access Token + Refresh Token              │
+      │<──────────────────────────────────────────────┤
+      │                                               │
+```
+
+**Implementation**:
+```python
+from fastmcp.auth import OAuth21Flow
+import secrets, hashlib, base64
+
+class CoScientistOAuth(OAuth21Flow):
+    """OAuth 2.1 flow with PKCE."""
+
+    async def start_authorization(self, client_id: str, redirect_uri: str) -> dict:
+        """Start authorization flow.
+
+        Returns authorization URL and PKCE parameters.
+        """
+        # Generate PKCE parameters
+        code_verifier = base64.urlsafe_b64encode(
+            secrets.token_bytes(32)
+        ).decode('utf-8').rstrip('=')
+
+        code_challenge = base64.urlsafe_b64encode(
+            hashlib.sha256(code_verifier.encode()).digest()
+        ).decode('utf-8').rstrip('=')
+
+        # Generate state (CSRF protection)
+        state = secrets.token_urlsafe(32)
+
+        # Build authorization URL
+        params = {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "response_type": "code",
+            "scope": "research:read research:write hypotheses:generate",
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+            "state": state
+        }
+
+        auth_url = f"{self.auth_url}?{urlencode(params)}"
+
+        return {
+            "authorization_url": auth_url,
+            "state": state,
+            "code_verifier": code_verifier  # Store for token exchange
+        }
+
+    async def exchange_code(
+        self,
+        code: str,
+        code_verifier: str,
+        redirect_uri: str,
+        client_id: str
+    ) -> dict:
+        """Exchange authorization code for tokens.
+
+        Uses PKCE for verification (no client secret needed).
+        """
+        async with httpx.AsyncClient() as client:
+            response = await client.post(self.token_url, data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": redirect_uri,
+                "client_id": client_id,
+                "code_verifier": code_verifier  # PKCE verification
+            })
+
+            response.raise_for_status()
+            return response.json()  # {access_token, refresh_token, ...}
+```
+
+### Token Validation
+
+The MCP server validates JWT access tokens:
+
+```python
+import jwt
+from jwt import PyJWKClient
+
+class TokenValidator:
+    """Validate JWT access tokens."""
+
+    def __init__(self, jwks_url: str, audience: str, issuer: str):
+        self.jwks_client = PyJWKClient(jwks_url)
+        self.audience = audience
+        self.issuer = issuer
+
+    def validate(self, access_token: str) -> dict:
+        """Validate JWT and return payload."""
+        # Get signing key from JWKS endpoint
+        signing_key = self.jwks_client.get_signing_key_from_jwt(access_token)
+
+        # Decode and validate
+        payload = jwt.decode(
+            access_token,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=self.audience,
+            issuer=self.issuer,
+            options={
+                "verify_signature": True,
+                "verify_exp": True,  # Check expiration
+                "verify_aud": True,  # Check audience
+                "verify_iss": True   # Check issuer
+            }
+        )
+
+        return {
+            "user_id": payload["sub"],
+            "scopes": payload["scope"].split(),
+            "email": payload.get("email"),
+            "expires_at": payload["exp"]
+        }
+```
+
+## Scope Design
+
+### Hierarchical Scopes
+
+Scopes provide fine-grained access control with hierarchical permissions:
+
+```python
+SCOPES = {
+    # Read-only scopes
+    "research:read": {
+        "description": "Read research projects and status",
+        "implies": []
     },
-    max_results: 20
-  }
+    "hypotheses:read": {
+        "description": "Read hypotheses and their details",
+        "implies": []
+    },
+    "reviews:read": {
+        "description": "Read hypothesis reviews and scores",
+        "implies": []
+    },
 
-Output:
-  status: SUCCESS
-  results: {
-    matches: [
-      {"name": "Canagliflozin", "class": "SGLT2 inhibitor", ...},
-      {"name": "Dulaglutide", "class": "GLP-1 agonist", ...}
-    ],
-    total_count: 15,
-    query_constraints_met: true
-  }
+    # Write scopes
+    "research:write": {
+        "description": "Create and modify research projects",
+        "implies": ["research:read"]  # Write implies read
+    },
+    "hypotheses:generate": {
+        "description": "Generate new hypotheses",
+        "implies": ["research:read", "hypotheses:read"]
+    },
+    "hypotheses:evolve": {
+        "description": "Evolve existing hypotheses",
+        "implies": ["hypotheses:read"]
+    },
+    "reviews:write": {
+        "description": "Create and modify reviews",
+        "implies": ["reviews:read", "hypotheses:read"]
+    },
+
+    # Administrative scopes
+    "admin": {
+        "description": "Full system access",
+        "implies": [
+            "research:read", "research:write",
+            "hypotheses:read", "hypotheses:generate", "hypotheses:evolve",
+            "reviews:read", "reviews:write"
+        ]
+    }
+}
+
+def has_scope(user_scopes: list[str], required_scope: str) -> bool:
+    """Check if user has required scope (including implied scopes)."""
+    # Direct match
+    if required_scope in user_scopes:
+        return True
+
+    # Check implied scopes
+    for user_scope in user_scopes:
+        if user_scope in SCOPES:
+            implied = SCOPES[user_scope].get("implies", [])
+            if required_scope in implied:
+                return True
+
+    return False
 ```
 
-### Example 3: Private Repository Search
+## Error Handling
+
+### Error Types
+
+```python
+from fastmcp import MCPError
+
+class CoScientistError(MCPError):
+    """Base error for MCP server."""
+
+    def __init__(self, code: str, message: str, details: dict = None):
+        super().__init__(message)
+        self.code = code
+        self.details = details or {}
+
+    def to_json(self) -> dict:
+        return {
+            "error": {
+                "code": self.code,
+                "message": str(self),
+                "details": self.details
+            }
+        }
+
+class ResourceNotFoundError(CoScientistError):
+    """Resource does not exist."""
+    def __init__(self, resource_type: str, resource_id: str):
+        super().__init__(
+            code="resource_not_found",
+            message=f"{resource_type} not found: {resource_id}",
+            details={"resource_type": resource_type, "resource_id": resource_id}
+        )
+
+class InsufficientPermissionsError(CoScientistError):
+    """User lacks required permissions."""
+    def __init__(self, required_scopes: list[str], user_scopes: list[str]):
+        super().__init__(
+            code="insufficient_permissions",
+            message=f"Missing scopes: {set(required_scopes) - set(user_scopes)}",
+            details={"required": required_scopes, "user_has": user_scopes}
+        )
+
+class RateLimitExceededError(CoScientistError):
+    """Rate limit exceeded."""
+    def __init__(self, retry_after: int):
+        super().__init__(
+            code="rate_limit_exceeded",
+            message=f"Rate limit exceeded. Retry after {retry_after} seconds.",
+            details={"retry_after": retry_after}
+        )
 ```
-Input:
-  tool_type: PRIVATE_REPOSITORY
-  tool_name: "Lab_Publications"
-  query: {
-    search_terms: ["CRISPR", "base editing", "liver"],
-    filters: {"publication_date": {"after": "2020-01-01"}}
+
+### Error Handler
+
+```python
+@mcp.error_handler
+async def handle_errors(error: Exception, context: Context) -> dict:
+    """Global error handler for MCP server."""
+
+    # Log error
+    logger.error(f"MCP error: {error}", exc_info=True)
+
+    # Handle specific error types
+    if isinstance(error, CoScientistError):
+        return error.to_json()
+    elif isinstance(error, PermissionError):
+        return CoScientistError("permission_denied", str(error)).to_json()
+    elif isinstance(error, ValueError):
+        return CoScientistError("invalid_input", str(error)).to_json()
+    else:
+        return CoScientistError("internal_error", "An unexpected error occurred").to_json()
+```
+
+## Rate Limiting
+
+### Token Bucket Algorithm
+
+```python
+from collections import defaultdict
+from datetime import datetime
+import asyncio
+
+class RateLimiter:
+    """Token bucket rate limiter."""
+
+    def __init__(self, requests_per_minute: int = 60, burst_size: int = 10):
+        self.rate = requests_per_minute / 60.0  # requests per second
+        self.burst_size = burst_size
+        self.buckets: dict[str, tuple[float, datetime]] = defaultdict(
+            lambda: (burst_size, datetime.utcnow())
+        )
+        self.lock = asyncio.Lock()
+
+    async def check_limit(self, user_id: str) -> tuple[bool, int]:
+        """Check if request is allowed.
+
+        Returns:
+            tuple: (allowed, retry_after_seconds)
+        """
+        async with self.lock:
+            now = datetime.utcnow()
+            tokens, last_update = self.buckets[user_id]
+
+            # Refill tokens based on time elapsed
+            elapsed = (now - last_update).total_seconds()
+            tokens = min(self.burst_size, tokens + elapsed * self.rate)
+
+            if tokens >= 1.0:
+                # Allow request
+                tokens -= 1.0
+                self.buckets[user_id] = (tokens, now)
+                return True, 0
+            else:
+                # Rate limited
+                retry_after = int((1.0 - tokens) / self.rate)
+                return False, retry_after
+
+# Usage
+rate_limiter = RateLimiter(requests_per_minute=60, burst_size=10)
+
+@mcp.before_tool
+async def check_rate_limit(context: Context):
+    """Check rate limit before executing tool."""
+    allowed, retry_after = await rate_limiter.check_limit(context.user.id)
+
+    if not allowed:
+        raise RateLimitExceededError(retry_after)
+```
+
+## Audit Logging
+
+### Audit Logger
+
+```python
+from dataclasses import dataclass
+import json
+
+@dataclass
+class AuditLogEntry:
+    """Audit log entry."""
+    timestamp: datetime
+    user_id: str
+    action: str
+    resource: str
+    parameters: dict
+    result: str  # success, failure, error
+    ip_address: str
+    user_agent: str
+
+class AuditLogger:
+    """Audit logger for security events."""
+
+    def __init__(self, log_file: Path):
+        self.log_file = log_file
+
+    async def log_action(
+        self,
+        user_id: str,
+        action: str,
+        resource: str,
+        parameters: dict,
+        result: str,
+        ip_address: str = None,
+        user_agent: str = None
+    ):
+        """Log a user action."""
+        entry = AuditLogEntry(
+            timestamp=datetime.utcnow(),
+            user_id=user_id,
+            action=action,
+            resource=resource,
+            parameters=parameters,
+            result=result,
+            ip_address=ip_address or "unknown",
+            user_agent=user_agent or "unknown"
+        )
+
+        with open(self.log_file, 'a') as f:
+            f.write(json.dumps(entry.__dict__, default=str) + '\n')
+
+# Usage
+audit_logger = AuditLogger(Path("/var/log/co-scientist/audit.log"))
+
+@mcp.before_tool
+async def log_tool_call(context: Context, tool_name: str, parameters: dict):
+    """Log all tool calls."""
+    await audit_logger.log_action(
+        user_id=context.user.id,
+        action=f"tool:{tool_name}",
+        resource=f"mcp://tools/{tool_name}",
+        parameters=parameters,
+        result="started",
+        ip_address=context.request.client_ip,
+        user_agent=context.request.user_agent
+    )
+```
+
+## Claude Desktop Configuration
+
+### Configuration File
+
+To use with Claude Desktop, add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "co-scientist": {
+      "url": "https://mcp.co-scientist.ai",
+      "auth": {
+        "type": "oauth2",
+        "clientId": "claude-desktop-abc123",
+        "scopes": [
+          "research:read",
+          "research:write",
+          "hypotheses:generate",
+          "hypotheses:evolve",
+          "reviews:read",
+          "reviews:write"
+        ]
+      },
+      "description": "AI-powered scientific hypothesis generation and evaluation",
+      "icon": "https://co-scientist.ai/icon.png"
+    }
   }
-
-Output:
-  status: SUCCESS
-  results: {
-    documents: [
-      {"title": "Optimized base editing in hepatocytes", "relevance": 0.95},
-      {"title": "CRISPR screens in liver organoids", "relevance": 0.82}
-    ],
-    relevance_scores: [0.95, 0.82]
-  }
+}
 ```
 
-### Example 4: Tool Unavailability
+## Integration with System Components
+
+### Supervisor Agent Integration
+```python
+# MCP server calls Supervisor Agent methods
+from src.agents.supervisor import SupervisorAgent
+
+supervisor = SupervisorAgent(
+    task_queue=task_queue,
+    context_memory=context_memory,
+    llm_provider=llm_provider
+)
+
+@mcp.tool(scopes=["research:write"])
+async def start_research(goal: str, domain: str = None, context: Context = None):
+    """MCP tool implementation."""
+    # Create research ID
+    research_id = generate_research_id()
+
+    # Store in Context Memory
+    await context_memory.set(f"research:{research_id}:goal", goal)
+
+    # Submit tasks via Supervisor
+    await supervisor.create_task(
+        agent_type="generation",
+        priority=3,
+        parameters={"research_id": research_id, "goal": goal}
+    )
+
+    # Log for audit
+    await context.log_action("start_research", {"goal": goal, "domain": domain})
+
+    return {"research_id": research_id, ...}
 ```
-Input:
-  tool_type: SPECIALIZED_MODEL
-  tool_name: "AlphaFold"
-  query: {sequence: "MKTAYIAK..."}
 
-Output:
-  status: FAILURE
-  results: null
-  metadata: {
-    error_type: "SERVICE_UNAVAILABLE",
-    message: "AlphaFold API is currently down",
-    retry_after: 3600
-  }
+### Context Memory Integration
+- MCP server reads/writes directly to Context Memory
+- Consistent state across MCP and CLI interfaces
+- Supports local file-based or remote database storage
+
+### Safety Framework Integration
+- All research goals validated by Safety Framework (spec 020)
+- Unsafe operations blocked with clear explanation
+- Audit logging for security review
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- AI assistants facilitate human-AI collaboration
+- All critical decisions require human approval
+- Transparent reasoning available for inspection
+
+### Safety Framework (spec 020)
+- Research goals validated before processing
+- Unsafe hypotheses blocked from generation
+- Multi-layer safety checks enforced
+
+### Scientific Success Criteria (spec 002)
+- Outputs include quality metrics (ELO, novelty)
+- Evidence and citations preserved
+- Experimental protocols generated
+
+### Transparency and Explainability (spec 002)
+- All operations logged
+- Decision reasoning available
+- State queryable via resources
+
+## Testing Strategy
+
+### Unit Tests
+```python
+import pytest
+from fastmcp.testing import MCPTestClient
+
+@pytest.fixture
+async def mcp_client():
+    """Test client with mock authentication."""
+    client = MCPTestClient(mcp)
+    client.set_auth_context({
+        "user_id": "test_user",
+        "scopes": ["research:read", "research:write", "hypotheses:generate"],
+        "email": "test@example.com"
+    })
+    return client
+
+@pytest.mark.asyncio
+async def test_start_research(mcp_client):
+    """Test starting research via MCP."""
+    result = await mcp_client.call_tool(
+        "start_research",
+        goal="Find treatments for liver fibrosis",
+        domain="biology"
+    )
+
+    assert "research_id" in result
+    assert result["goal"] == "Find treatments for liver fibrosis"
+    assert result["status"] == "initializing"
+
+@pytest.mark.asyncio
+async def test_insufficient_permissions(mcp_client):
+    """Test permission enforcement."""
+    mcp_client.set_auth_context({
+        "user_id": "test_user",
+        "scopes": ["research:read"],  # Missing research:write
+        "email": "test@example.com"
+    })
+
+    with pytest.raises(PermissionError, match="research:write scope required"):
+        await mcp_client.call_tool("start_research", goal="Test goal")
 ```
 
-## Tool Integration Considerations
+## Performance Characteristics
 
-### Extensibility
-- New tools can be added without modifying agent behavior
-- Tool catalog is discoverable and self-documenting
-- Agents adapt to available tool capabilities
+### Response Times
 
-### Performance
-- Asynchronous execution for long-running computations
-- Result caching with appropriate TTL
-- Parallel tool queries when beneficial
+Target response times for MCP operations:
 
-### Monitoring
-- Track tool usage patterns
-- Monitor success rates and latencies
-- Identify bottlenecks and optimization opportunities
+- **Tool calls (non-blocking)**: <2 seconds
+- **Tool calls (blocking)**: Variable (depends on LLM)
+- **Resource reads**: <1 second
+- **Prompt templates**: <500ms
 
-## Natural Language Understanding
+### Optimization Strategies
 
-Agents translate research needs into appropriate tool queries:
-- "Check if this protein structure is known" → AlphaFold query
-- "Find FDA-approved kinase inhibitors" → FDA database search
-- "Search our lab's recent CRISPR papers" → Private repository query
+- **Async operations**: Non-blocking where possible
+- **Caching**: Cache Context Memory queries
+- **Connection pooling**: Reuse database connections
+- **Rate limiting**: Prevent abuse
 
-The interface handles the complexity of tool selection and query formulation, allowing agents to focus on scientific reasoning.
+## Deployment
+
+### Docker Container
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application
+COPY src/ ./src/
+COPY baml_src/ ./baml_src/
+COPY config/ ./config/
+
+# Expose MCP port
+EXPOSE 8080
+
+# Run server
+CMD ["python", "-m", "fastmcp", "run", "src/mcp_server.py", "--config", "config/prod.yaml"]
+```
+
+### Kubernetes Deployment
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: co-scientist-mcp
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: co-scientist-mcp
+  template:
+    metadata:
+      labels:
+        app: co-scientist-mcp
+    spec:
+      containers:
+      - name: mcp-server
+        image: co-scientist/mcp:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: connection-string
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: co-scientist-mcp
+spec:
+  selector:
+    app: co-scientist-mcp
+  ports:
+  - protocol: TCP
+    port: 443
+    targetPort: 8080
+  type: LoadBalancer
+```
+
+This MCP server specification provides a comprehensive, modern interface for AI assistants to interact with the AI Co-Scientist system, enabling guided workflows, embedded expertise, and secure access control while maintaining full alignment with the system's core principles and existing components.
+
 ---
 
 ## Implementation Guidelines
@@ -3924,6 +5231,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Thu Oct 16 23:46:31 CDT 2025
-Task: Phase 16: Phase 16b: CLI Interface (Typer) - 36 tasks (Implement hypotheses submit command (custom hypothesis), ...)
+Generated at: Fri Oct 17 00:11:20 CDT 2025
+Task: Phase 16: Phase 16b: CLI Interface (Typer) - 34 tasks (Create src/cli/commands/review.py, ...)
 Selected specifications:        8 of       32 total

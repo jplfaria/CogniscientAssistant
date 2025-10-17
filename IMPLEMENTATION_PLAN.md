@@ -716,22 +716,22 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Implement hypotheses list command
 - [x] Implement hypotheses show command
 - [x] Implement hypotheses evolve command
-- [ ] Implement hypotheses submit command (custom hypothesis)
-- [ ] Write tests/unit/test_cli_hypothesis_commands.py
+- [x] Implement hypotheses submit command (custom hypothesis)
+- [x] Write tests/unit/test_cli_hypothesis_commands.py
 
 #### Review Commands
-- [ ] Create src/cli/commands/review.py
-- [ ] Implement review submit command
-- [ ] Implement review list command
-- [ ] Implement review stats command
-- [ ] Write tests/unit/test_cli_review_commands.py
+- [x] Create src/cli/commands/review.py
+- [x] Implement review submit command
+- [x] Implement review list command
+- [x] Implement review stats command
+- [x] Write tests/unit/test_cli_review_commands.py
 
 #### Results Commands
-- [ ] Create src/cli/commands/results.py
-- [ ] Implement results top command
-- [ ] Implement results export command
-- [ ] Implement results summary command
-- [ ] Write tests/unit/test_cli_results_commands.py
+- [x] Create src/cli/commands/results.py
+- [x] Implement results top command
+- [x] Implement results export command
+- [x] Implement results summary command
+- [x] Write tests/unit/test_cli_results_commands.py
 
 #### Output Formatters
 - [ ] Create src/cli/formatters/text.py with rich tables/panels
