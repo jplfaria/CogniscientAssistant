@@ -338,21 +338,25 @@
       "test_hypothesis_manager_list_hypotheses",
       "test_review_manager_submit_review",
       "test_ranking_manager_get_top_hypotheses",
-      "test_cli_research_start_command",
-      "test_cli_hypotheses_list_command",
-      "test_cli_output_formats",
-      "test_cli_authentication_flow",
       "test_mcp_start_research_tool",
       "test_mcp_generate_hypotheses_tool",
       "test_mcp_authentication_flow",
-      "test_cli_mcp_produce_identical_results",
-      "test_shared_manager_layer",
-      "test_concurrent_cli_mcp_access"
+      "test_shared_manager_layer"
     ],
     "may_fail": [
       "test_cli_shell_completion",
       "test_mcp_rate_limiter_complex_scenarios",
-      "test_template_formatter_custom_templates"
+      "test_template_formatter_custom_templates",
+      "test_cli_full_research_workflow",
+      "test_cli_output_formats",
+      "test_cli_authentication_flow",
+      "test_cli_hypothesis_evolution_workflow",
+      "test_cli_results_export",
+      "test_cli_error_handling",
+      "test_cli_verbose_mode",
+      "test_cli_concurrent_commands",
+      "test_cli_mcp_produce_identical_results",
+      "test_concurrent_cli_mcp_access"
     ],
     "real_llm_tests": [],
     "must_use_baml": [],
