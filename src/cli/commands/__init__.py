@@ -4,4 +4,7 @@ CLI Commands
 Subcommand implementations for the AI Co-Scientist CLI.
 """
 
-__all__ = []
+# Import commands to register them with the main app
+from src.cli.commands import research, hypotheses
+
+__all__ = ["research", "hypotheses"]

@@ -8,4 +8,7 @@ through terminal commands.
 
 from src.cli.main import app, main
 
-__all__ = ["app", "main"]
+# Import commands to register them
+from src.cli.commands import research, hypotheses
+
+__all__ = ["app", "main", "research", "hypotheses"]

@@ -698,22 +698,22 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 #### CLI Entry Point
 - [x] Create src/cli/main.py with Typer app
 - [x] Add global options (--config, --format, --verbose)
-- [ ] Register subcommands (research, hypotheses, review, results)
+- [x] Register subcommands (research, hypotheses, review, results)
 - [x] Add CLI entry point to pyproject.toml scripts
 - [x] Write tests/unit/test_cli_main.py
 
 #### Research Commands
-- [ ] Create src/cli/commands/research.py
-- [ ] Implement research start command
-- [ ] Implement research status command
-- [ ] Implement research list command
-- [ ] Implement research stop command
-- [ ] Write tests/unit/test_cli_research_commands.py
+- [x] Create src/cli/commands/research.py
+- [x] Implement research start command
+- [x] Implement research status command
+- [x] Implement research list command
+- [x] Implement research stop command
+- [x] Write tests/unit/test_cli_research_commands.py
 
 #### Hypothesis Commands
-- [ ] Create src/cli/commands/hypotheses.py
-- [ ] Implement hypotheses generate command
-- [ ] Implement hypotheses list command
+- [x] Create src/cli/commands/hypotheses.py
+- [x] Implement hypotheses generate command
+- [x] Implement hypotheses list command
 - [ ] Implement hypotheses show command
 - [ ] Implement hypotheses evolve command
 - [ ] Implement hypotheses submit command (custom hypothesis)

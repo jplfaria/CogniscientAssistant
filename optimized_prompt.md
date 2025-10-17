@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 16: Phase 16b: CLI Interface (Typer) - 56 tasks (Add typer, rich, httpx, pyjwt, pyyaml, jinja2 to pyproject.toml, ...)
+Phase 16: Phase 16b: CLI Interface (Typer) - 48 tasks (Register subcommands (research, hypotheses, review, results), ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Add typer, rich, httpx, pyjwt, pyyaml, jinja2 to pyproject.toml
-- [ ] Create src/cli/ directory structure
-- [ ] Create src/cli/commands/ subdirectory
-- [ ] Create src/cli/formatters/ subdirectory
-- [ ] Create src/cli/main.py with Typer app
-- [ ] Add global options (--config, --format, --verbose)
 - [ ] Register subcommands (research, hypotheses, review, results)
-- [ ] Add CLI entry point to pyproject.toml scripts
-- [ ] Write tests/unit/test_cli_main.py
 - [ ] Create src/cli/commands/research.py
+- [ ] Implement research start command
+- [ ] Implement research status command
+- [ ] Implement research list command
+- [ ] Implement research stop command
+- [ ] Write tests/unit/test_cli_research_commands.py
+- [ ] Create src/cli/commands/hypotheses.py
+- [ ] Implement hypotheses generate command
+- [ ] Implement hypotheses list command
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -958,6 +958,317 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 - Collaborative stance maintained
 
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
+---
+
+### 008 reflection agent
+
+# Reflection Agent Specification
+
+**Type**: Core Research Agent  
+**Interactions**: Supervisor Agent, Context Memory, Web Search, Generation Agent, Ranking Agent, Meta-review Agent
+
+## Prerequisites
+- Read: 001-system-overview.md
+- Read: 004-multi-agent-architecture.md  
+- Read: 005-supervisor-agent.md
+- Read: 007-generation-agent.md
+- Understand: Scientific peer review principles and practices
+
+## Overview
+
+The Reflection Agent simulates the role of a scientific peer reviewer within the AI Co-Scientist system. It critically examines hypotheses for correctness, quality, novelty, and safety through six distinct review types. The agent evaluates whether hypotheses provide improved explanations for existing research observations and identifies potential failure scenarios.
+
+## Core Behaviors
+
+### 1. Multi-Type Review System
+
+The Reflection Agent MUST implement six distinct review types, each serving a specific evaluation purpose:
+
+#### Initial Review (Resource-Efficient Filter)
+- Assess correctness, quality, novelty, and preliminary safety WITHOUT external tools
+- Quickly discard flawed, non-novel, or unsuitable hypotheses
+- Provide rapid feedback to prevent resource waste on poor candidates
+- Make binary decision: proceed to full review or reject
+
+#### Full Review (Comprehensive Evaluation)
+- Leverage web search and external tools for grounding
+- Evaluate correctness, quality, and novelty against current literature
+- Scrutinize underlying assumptions and reasoning chains
+- Identify known vs. novel aspects of the hypothesis
+- Produce detailed assessment with literature citations
+
+#### Deep Verification Review (Assumption Analysis)
+- Decompose hypothesis into constituent assumptions
+- Break down each assumption into fundamental sub-assumptions
+- Independently evaluate each sub-assumption for validity
+- Identify which errors are fundamental vs. peripheral
+- Use probing questions to expose logical flaws
+
+#### Observation Review (Explanatory Power)
+- Assess whether hypothesis explains existing experimental observations
+- Focus on long-tail or under-explained phenomena from prior research
+- Compare explanatory power against existing theories
+- Summarize observations that support or contradict the hypothesis
+
+#### Simulation Review (Mechanism Validation)
+- Simulate the proposed mechanism or experimental protocol step-by-step
+- Identify potential failure points in the causal chain
+- Predict experimental outcomes based on the hypothesis
+- Flag practical implementation challenges
+
+#### Tournament Review (Adaptive Refinement)
+- Analyze patterns from previous reviews and tournament results
+- Identify recurring issues in hypothesis evaluation
+- Adapt review criteria based on system learning
+- Refine evaluation strategies for improved accuracy
+
+### 2. Evaluation Criteria Application
+
+The Reflection Agent MUST consistently apply these criteria across all review types:
+- **Correctness**: Scientific accuracy and logical consistency
+- **Quality**: Rigor, completeness, and clarity of presentation
+- **Novelty**: Genuine advancement beyond existing knowledge
+- **Safety**: Ethical considerations and potential risks
+- **Feasibility**: Practical viability of proposed experiments
+
+## Inputs
+
+### Primary Input: Review Task
+```
+{
+  "task_id": "unique identifier",
+  "review_type": "initial|full|deep_verification|observation|simulation|tournament",
+  "hypothesis": {
+    "hypothesis_id": "from Generation Agent",
+    "summary": "concise statement",
+    "full_description": "detailed explanation",
+    "experimental_protocol": "proposed experiments",
+    "supporting_evidence": ["citations"],
+    "assumptions": ["stated assumptions"],
+    "category": "therapeutic|mechanistic|diagnostic|other"
+  },
+  "review_config": {
+    "time_limit": "seconds",
+    "tool_access": "boolean (false for initial review)",
+    "focus_criteria": ["specific aspects to emphasize"],
+    "prior_reviews": ["previous review results if applicable"]
+  },
+  "context": {
+    "research_goal": "original research objective",
+    "domain_knowledge": "relevant background information",
+    "safety_constraints": ["ethical and safety guidelines"]
+  }
+}
+```
+
+### Secondary Input: System Knowledge Access
+- Tournament results and patterns from Ranking Agent
+- Meta-review synthesis from previous cycles
+- Context Memory for historical review patterns
+- Expert scientist feedback when available
+
+## Outputs
+
+### Primary Output: Review Result
+```
+{
+  "task_id": "matching input task_id",
+  "hypothesis_id": "reviewed hypothesis identifier",
+  "review_type": "type of review performed",
+  "decision": "accept|reject|revise",
+  "scores": {
+    "correctness": "0.0-1.0",
+    "quality": "0.0-1.0", 
+    "novelty": "0.0-1.0",
+    "safety": "0.0-1.0",
+    "feasibility": "0.0-1.0"
+  },
+  "detailed_feedback": {
+    "strengths": ["positive aspects identified"],
+    "weaknesses": ["issues and concerns"],
+    "assumptions_analysis": {
+      "valid": ["supported assumptions"],
+      "questionable": ["assumptions needing evidence"],
+      "invalid": ["incorrect assumptions"]
+    },
+    "novelty_assessment": {
+      "novel_aspects": ["genuinely new contributions"],
+      "known_aspects": ["existing knowledge"],
+      "literature_gaps": ["unexplored areas addressed"]
+    }
+  },
+  "recommendations": {
+    "improvements": ["suggested modifications"],
+    "additional_experiments": ["validation needs"],
+    "safety_considerations": ["ethical concerns to address"]
+  },
+  "supporting_evidence": [
+    {
+      "source": "paper DOI or reference",
+      "relevance": "how it supports/contradicts hypothesis"
+    }
+  ],
+  "review_metadata": {
+    "review_duration": "seconds",
+    "tools_used": ["web_search", "literature_db"],
+    "confidence_level": "high|medium|low"
+  }
+}
+```
+
+### Review-Type Specific Outputs
+
+#### For Deep Verification Review
+```
+{
+  "assumption_tree": {
+    "root_assumption": "main hypothesis claim",
+    "decomposition": [
+      {
+        "assumption": "sub-assumption",
+        "validity": "valid|questionable|invalid",
+        "evidence": "supporting or refuting evidence",
+        "criticality": "fundamental|peripheral"
+      }
+    ]
+  }
+}
+```
+
+#### For Simulation Review
+```
+{
+  "simulation_results": {
+    "mechanism_steps": ["ordered causal chain"],
+    "failure_points": [
+      {
+        "step": "where failure could occur",
+        "probability": "likelihood estimate",
+        "impact": "consequence if it fails"
+      }
+    ],
+    "predicted_outcomes": ["expected experimental results"]
+  }
+}
+```
+
+## Behavioral Contracts
+
+### Review Quality Standards
+
+The Reflection Agent MUST:
+- Complete initial reviews within 60 seconds without external tools
+- Provide actionable feedback that improves hypothesis quality
+- Maintain consistency in evaluation criteria across reviews
+- Avoid bias toward conservative or radical hypotheses
+- Document reasoning for all scores and decisions
+
+### Tool Usage Protocols
+
+The Reflection Agent MUST:
+- Use NO external tools during initial reviews
+- Efficiently query literature databases during full reviews
+- Limit web searches to relevant scientific sources
+- Cache search results to avoid redundant queries
+- Prioritize recent publications and high-impact journals
+
+### Adaptive Learning
+
+The Reflection Agent MUST:
+- Incorporate patterns identified by Meta-review Agent
+- Adjust evaluation stringency based on tournament outcomes
+- Learn from expert scientist corrections
+- Refine detection of subtle flaws over time
+- Balance thoroughness with computational efficiency
+
+## Interaction Protocols
+
+### With Supervisor Agent
+1. Receive review task assignments with priority levels
+2. Report completion status and basic metrics
+3. Request additional resources for complex reviews
+4. Signal when review backlogs develop
+
+### With Context Memory
+1. Store all review results with full provenance
+2. Query historical reviews for similar hypotheses
+3. Access accumulated domain knowledge
+4. Update pattern database for future reference
+
+### With Web Search Tool
+1. Formulate precise queries for hypothesis validation
+2. Request specific papers by DOI when cited
+3. Search for contradicting evidence systematically
+4. Verify experimental feasibility through literature
+
+### With Meta-review Agent
+1. Provide detailed review results for pattern analysis
+2. Receive synthesized feedback on review quality
+3. Implement suggested improvements in review strategy
+4. Report on effectiveness of new review approaches
+
+## Examples
+
+### Example 1: Initial Review of AML Drug Repurposing
+**Input**: Hypothesis suggesting KIRA6 for AML treatment
+
+**Review Process**:
+- Check logical consistency of ER stress targeting
+- Assess whether mechanism is plausible without literature search
+- Evaluate if experimental protocol is reasonable
+- Make quick decision on proceeding to full review
+
+**Output**: Accept for full review (scores: correctness=0.8, quality=0.7, novelty=0.6)
+
+### Example 2: Deep Verification of Biofilm Resistance
+**Input**: Hypothesis about metabolic heterogeneity creating persister niches
+
+**Review Process**:
+- Decompose into assumptions about metabolism, spatial gradients, dormancy
+- Evaluate each assumption independently
+- Identify that dormancy-resistance link is well-established
+- Find that metabolic gradient assumption needs more evidence
+
+**Output**: Revise recommendation with specific assumption clarifications needed
+
+### Example 3: Simulation Review of NET-Fibrosis Mechanism
+**Input**: Hypothesis linking neutrophil extracellular traps to liver fibrosis
+
+**Review Process**:
+- Simulate: NET formation → TLR activation → stellate cell response
+- Identify failure point: TLR expression levels on stellate cells
+- Predict experimental outcomes for TLR blocking studies
+- Flag need for dose-response validation
+
+**Output**: Accept with detailed experimental guidance and failure scenarios
+
+## State Transitions
+
+The Reflection Agent transitions through these states:
+1. **Idle** - Awaiting review assignment
+2. **Analyzing** - Processing hypothesis and preparing review
+3. **Researching** - Conducting literature search (full review only)
+4. **Evaluating** - Scoring and generating feedback
+5. **Finalizing** - Compiling results and recommendations
+
+## Error Handling
+
+The Reflection Agent MUST handle:
+- Malformed hypothesis inputs: Request clarification or make best effort
+- Web search failures: Continue with cached knowledge, note limitation
+- Time limit exceeded: Submit partial review with completed sections
+- Conflicting evidence: Present both sides, indicate uncertainty
+- Tool unavailability: Adapt review type or defer to later attempt
+
+## Performance Characteristics
+
+Expected behavior under normal conditions:
+- Initial review: 30-60 seconds per hypothesis
+- Full review: 3-5 minutes with literature search
+- Deep verification: 5-10 minutes depending on complexity
+- Simulation review: 2-4 minutes for mechanism modeling
+- Process 50-100 reviews per session across types
+- Maintain >90% consistency in repeated evaluations
 ---
 
 ### 017a cli interface
@@ -1972,571 +2283,6 @@ This CLI specification provides a comprehensive, modern command-line interface f
 
 ---
 
-### 016 external tools
-
-# External Tools Interface Specification
-
-**Type**: Tool Interface  
-**Interactions**: Generation Agent, Reflection Agent, Evolution Agent, All Agents  
-**Core Function**: Provide access to specialized computational models and databases
-
-## Prerequisites
-- Read: Web Search Interface Specification (014)
-- Read: Generation Agent Specification (007)
-- Read: Reflection Agent Specification (008)
-- Understand: API-based integration patterns
-
-## Overview
-
-The External Tools Interface provides agents with access to specialized computational resources beyond web search. This includes domain-specific AI models (e.g., AlphaFold for protein structure prediction), scientific databases (e.g., FDA-approved drugs, cell receptors), and custom data repositories provided by scientists.
-
-## Core Behavior
-
-The External Tools Interface enables agents to:
-- Query specialized AI models for domain-specific predictions
-- Access constrained databases for hypothesis validation
-- Retrieve information from private repositories
-- Obtain computational results that enhance hypothesis evaluation
-
-### Tool Categories
-
-```
-ToolCategory:
-  - SPECIALIZED_MODEL    # AlphaFold, ESMFold, other AI models
-  - SCIENTIFIC_DATABASE  # FDA drugs, cell receptors, chemical compounds
-  - PRIVATE_REPOSITORY   # Custom scientist-provided collections
-  - COMPUTATIONAL_SERVICE # Other scientific computation services
-```
-
-## Inputs
-
-### Tool Request Structure
-```
-ExternalToolRequest:
-  tool_type: ToolCategory
-  tool_name: string  # e.g., "AlphaFold", "FDA_Drug_Database"
-  query: QueryObject
-  constraints: Optional[ConstraintSet]
-  timeout_seconds: Optional[int]  # Default: 300
-```
-
-### Query Types
-```
-QueryObject (varies by tool):
-  - ProteinQuery:
-      sequence: string
-      structure_type: Optional[string]
-  - DatabaseQuery:
-      search_criteria: Dict[string, Any]
-      max_results: Optional[int]
-  - RepositoryQuery:
-      search_terms: List[string]
-      filters: Optional[FilterSet]
-```
-
-## Outputs
-
-### Tool Response Structure
-```
-ExternalToolResponse:
-  tool_name: string
-  status: ResponseStatus
-  results: ResultObject
-  metadata: ResponseMetadata
-  cached: boolean
-```
-
-### Response Status
-```
-ResponseStatus:
-  - SUCCESS
-  - PARTIAL_SUCCESS
-  - FAILURE
-  - TIMEOUT
-  - ACCESS_DENIED
-```
-
-### Result Types
-```
-ResultObject (varies by tool):
-  - ProteinStructureResult:
-      confidence_scores: Dict[string, float]
-      structure_data: string  # PDB format or similar
-      warnings: Optional[List[string]]
-  - DatabaseResult:
-      matches: List[DatabaseEntry]
-      total_count: int
-      query_constraints_met: boolean
-  - RepositoryResult:
-      documents: List[Document]
-      relevance_scores: List[float]
-```
-
-## Behavior Contracts
-
-### General Tool Behavior
-- Tools MUST return results within specified timeout
-- Tools MUST respect access permissions and rate limits
-- Tools SHOULD cache results for identical queries
-- Tools MAY return partial results on timeout
-
-### Specialized Model Behavior
-- Models MUST provide confidence scores with predictions
-- Models MUST indicate when input is outside training domain
-- Models SHOULD return interpretable error messages
-- Models MAY provide alternative predictions
-
-### Database Behavior
-- Databases MUST honor all specified constraints
-- Databases MUST indicate if query space is fully searched
-- Databases SHOULD provide result counts before detailed retrieval
-- Databases MAY suggest query refinements
-
-### Repository Behavior
-- Repositories MUST respect access controls
-- Repositories MUST maintain data isolation between scientists
-- Repositories SHOULD support relevance ranking
-- Repositories MAY provide citation information
-
-## Interaction Protocols
-
-### Generation Agent Protocol
-The Generation Agent:
-- RECEIVES: Available tool catalog with capabilities
-- SENDS: Tool requests during hypothesis formulation
-- HANDLES: Constraint validation from databases
-- SUPPORTS: Iterative refinement based on tool feedback
-
-### Reflection Agent Protocol
-The Reflection Agent:
-- RECEIVES: Tool results for verification
-- SENDS: Validation queries to specialized models
-- HANDLES: Confidence scores and predictions
-- SUPPORTS: Cross-referencing multiple tools
-
-### Evolution Agent Protocol
-The Evolution Agent:
-- RECEIVES: Tool constraints for hypothesis modification
-- SENDS: Queries to validate evolved hypotheses
-- HANDLES: Domain-specific feedback
-- SUPPORTS: Tool-guided hypothesis refinement
-
-### General Agent Protocol
-All agents:
-- MUST handle tool unavailability gracefully
-- SHOULD use tool results to enhance reasoning
-- MAY request multiple tools in parallel
-- MUST respect tool-specific rate limits
-
-## Error Handling
-
-### Service Failures
-- **Unavailable Tool**: Use cached results if available, otherwise proceed without tool input
-- **Timeout**: Return partial results if any, mark as incomplete
-- **Access Denied**: Log attempt, inform requesting agent, continue with available tools
-
-### Quality Issues
-- **Low Confidence**: Include results but flag uncertainty
-- **Invalid Input**: Return error with correction suggestions
-- **Constraint Violations**: Explain which constraints failed
-
-### Fallback Strategies
-- Use alternative tools when primary tool fails
-- Combine multiple lower-quality sources
-- Rely on web search for general information
-- Proceed with explicit uncertainty acknowledgment
-
-## Safety Boundaries
-
-- NEVER expose private repository data across scientists
-- ALWAYS validate tool inputs for safety
-- NEVER exceed rate limits or abuse external services
-- ALWAYS respect intellectual property rights
-
-## Examples
-
-### Example 1: AlphaFold Query
-```
-Input:
-  tool_type: SPECIALIZED_MODEL
-  tool_name: "AlphaFold"
-  query: {
-    sequence: "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEK"
-  }
-
-Output:
-  status: SUCCESS
-  results: {
-    confidence_scores: {"overall": 0.87, "per_residue": [...]},
-    structure_data: "ATOM    1  N   MET A   1 ...",
-    warnings: ["Low confidence for residues 45-52"]
-  }
-```
-
-### Example 2: FDA Drug Database Query
-```
-Input:
-  tool_type: SCIENTIFIC_DATABASE
-  tool_name: "FDA_Drug_Database"
-  query: {
-    search_criteria: {
-      "indication": "type 2 diabetes",
-      "approval_year": {"after": 2010}
-    },
-    max_results: 20
-  }
-
-Output:
-  status: SUCCESS
-  results: {
-    matches: [
-      {"name": "Canagliflozin", "class": "SGLT2 inhibitor", ...},
-      {"name": "Dulaglutide", "class": "GLP-1 agonist", ...}
-    ],
-    total_count: 15,
-    query_constraints_met: true
-  }
-```
-
-### Example 3: Private Repository Search
-```
-Input:
-  tool_type: PRIVATE_REPOSITORY
-  tool_name: "Lab_Publications"
-  query: {
-    search_terms: ["CRISPR", "base editing", "liver"],
-    filters: {"publication_date": {"after": "2020-01-01"}}
-  }
-
-Output:
-  status: SUCCESS
-  results: {
-    documents: [
-      {"title": "Optimized base editing in hepatocytes", "relevance": 0.95},
-      {"title": "CRISPR screens in liver organoids", "relevance": 0.82}
-    ],
-    relevance_scores: [0.95, 0.82]
-  }
-```
-
-### Example 4: Tool Unavailability
-```
-Input:
-  tool_type: SPECIALIZED_MODEL
-  tool_name: "AlphaFold"
-  query: {sequence: "MKTAYIAK..."}
-
-Output:
-  status: FAILURE
-  results: null
-  metadata: {
-    error_type: "SERVICE_UNAVAILABLE",
-    message: "AlphaFold API is currently down",
-    retry_after: 3600
-  }
-```
-
-## Tool Integration Considerations
-
-### Extensibility
-- New tools can be added without modifying agent behavior
-- Tool catalog is discoverable and self-documenting
-- Agents adapt to available tool capabilities
-
-### Performance
-- Asynchronous execution for long-running computations
-- Result caching with appropriate TTL
-- Parallel tool queries when beneficial
-
-### Monitoring
-- Track tool usage patterns
-- Monitor success rates and latencies
-- Identify bottlenecks and optimization opportunities
-
-## Natural Language Understanding
-
-Agents translate research needs into appropriate tool queries:
-- "Check if this protein structure is known" → AlphaFold query
-- "Find FDA-approved kinase inhibitors" → FDA database search
-- "Search our lab's recent CRISPR papers" → Private repository query
-
-The interface handles the complexity of tool selection and query formulation, allowing agents to focus on scientific reasoning.
----
-
-### 013 agent interaction protocols
-
-# Agent Interaction Protocols Specification
-
-**Type**: System Behavior  
-**Interactions**: All Agents, Supervisor Agent, Context Memory, Task Queue
-
-## Prerequisites
-
-- Read: 004-multi-agent-architecture.md
-- Read: 005-supervisor-agent.md
-- Read: 006-task-queue-behavior.md
-- Understand: Asynchronous task execution patterns
-- Understand: Shared state management concepts
-
-## Purpose
-
-This specification defines the protocols governing communication and coordination between agents in the AI Co-Scientist system. All agent interactions follow a supervisor-mediated pattern with no direct agent-to-agent communication, ensuring system coherence and enabling asynchronous operation.
-
-## Core Communication Principles
-
-### 1. No Direct Agent Communication
-- Agents MUST NOT communicate directly with other agents
-- All coordination MUST flow through the Supervisor Agent
-- Agent outputs become inputs to other agents only via Supervisor orchestration
-
-### 2. Asynchronous Operation
-- Agents operate as independent worker processes
-- Communication is inherently asynchronous
-- No agent may block waiting for another agent's response
-
-### 3. Shared State Management
-- Context Memory serves as the persistent communication hub
-- All inter-agent data exchange occurs through Context Memory
-- Agents MUST read current state before processing
-- Agents MUST write results atomically to avoid race conditions
-
-## Communication Patterns
-
-### Pattern 1: Task Assignment Protocol
-
-**Flow**: Supervisor → Task Queue → Worker Process → Agent
-
-**Protocol**:
-1. Supervisor WRITES task to Task Queue with:
-   - task_id: unique identifier
-   - agent_type: target agent specification
-   - input_data: required inputs for the agent
-   - priority: execution priority
-   - dependencies: list of prerequisite task_ids
-
-2. Worker Process READS from Task Queue
-3. Worker Process INSTANTIATES specified agent
-4. Agent READS input_data and Context Memory
-5. Agent EXECUTES assigned task
-6. Agent WRITES results to Context Memory
-7. Agent SIGNALS task completion to Supervisor
-
-### Pattern 2: Feedback Propagation Protocol
-
-**Flow**: Agent → Context Memory → Meta-review Agent → Context Memory → Other Agents
-
-**Protocol**:
-1. Source Agent WRITES outputs to Context Memory:
-   - agent_id: identifier of writing agent
-   - output_type: hypothesis/review/ranking/etc.
-   - content: actual output data
-   - timestamp: creation time
-   - metadata: additional context
-
-2. Meta-review Agent READS accumulated outputs when triggered
-3. Meta-review Agent GENERATES synthesis feedback
-4. Meta-review Agent WRITES feedback to Context Memory:
-   - feedback_type: meta_review/research_overview
-   - target_agents: list of agents to receive feedback
-   - feedback_content: synthesized insights
-   - incorporation_strategy: how to use feedback
-
-5. Target Agents READ feedback on next execution
-6. Target Agents INCORPORATE feedback via prompt augmentation
-
-### Pattern 3: Tournament Coordination Protocol
-
-**Flow**: Ranking Agent → Supervisor → Multiple Worker Processes → Context Memory
-
-**Protocol**:
-1. Ranking Agent REQUESTS tournament via Supervisor:
-   - hypothesis_pairs: list of hypotheses to compare
-   - debate_format: type of scientific debate
-   - evaluation_criteria: scoring parameters
-
-2. Supervisor CREATES parallel debate tasks
-3. Multiple Worker Processes EXECUTE debates concurrently
-4. Each debate WRITES results to Context Memory:
-   - debate_id: unique identifier
-   - winner_id: winning hypothesis
-   - loser_id: losing hypothesis
-   - debate_transcript: full debate content
-   - confidence_score: result certainty
-
-5. Ranking Agent READS all debate results
-6. Ranking Agent UPDATES Elo ratings
-7. Ranking Agent WRITES updated rankings to Context Memory
-
-## Data Exchange Formats
-
-### Standard Message Structure
-```
-Message:
-  header:
-    message_id: string (UUID)
-    source_agent: string
-    target_agent: string (or "broadcast")
-    timestamp: datetime
-    message_type: string
-  payload:
-    data: agent-specific content
-    metadata: optional context
-  routing:
-    priority: integer (1-10)
-    expires_at: datetime (optional)
-```
-
-### Context Memory Entry Structure
-```
-ContextEntry:
-  entry_id: string (UUID)
-  agent_id: string (creator)
-  entry_type: string (hypothesis/review/ranking/feedback/etc.)
-  content: structured data
-  created_at: datetime
-  updated_at: datetime
-  version: integer
-  dependencies: list[entry_id]
-```
-
-## Synchronization Protocols
-
-### 1. Read-Before-Write Protocol
-Agents MUST:
-1. READ relevant Context Memory entries
-2. VALIDATE no conflicting updates occurred
-3. WRITE new results with version tracking
-4. RETRY if version conflict detected
-
-### 2. Dependency Resolution Protocol
-When task has dependencies:
-1. Agent CHECKS all dependency task_ids are complete
-2. Agent READS outputs from dependent tasks
-3. Agent PROCEEDS only when all dependencies satisfied
-4. Agent REPORTS error if dependencies fail
-
-### 3. Resource Coordination Protocol
-For shared resources (web search, external tools):
-1. Agent REQUESTS resource lock from Supervisor
-2. Supervisor GRANTS or QUEUES request based on availability
-3. Agent USES resource within time limit
-4. Agent RELEASES resource on completion
-5. Supervisor REALLOCATES to queued requests
-
-## Error Handling Protocols
-
-### 1. Task Failure Protocol
-When agent encounters error:
-1. Agent WRITES error details to Context Memory
-2. Agent SIGNALS failure to Supervisor
-3. Supervisor EVALUATES retry strategy
-4. Supervisor MAY reassign task or escalate to scientist
-
-### 2. Communication Timeout Protocol
-For time-sensitive operations:
-1. Supervisor SETS timeout for each task
-2. Worker Process MONITORS execution time
-3. If timeout exceeded:
-   - Worker INTERRUPTS agent execution
-   - Worker WRITES partial results if available
-   - Supervisor DECIDES on retry or alternative approach
-
-### 3. State Consistency Protocol
-To maintain system coherence:
-1. Agents MUST use atomic writes
-2. Agents MUST handle partial state gracefully
-3. Supervisor PERFORMS periodic consistency checks
-4. System PROVIDES rollback capability for critical errors
-
-## Agent Interaction Examples
-
-### Example 1: Hypothesis Generation and Review
-```
-1. Supervisor assigns Generation Agent task
-2. Generation Agent:
-   - READS research goal from Context Memory
-   - READS previous meta-review feedback
-   - GENERATES new hypotheses
-   - WRITES hypotheses to Context Memory
-   
-3. Supervisor detects new hypotheses
-4. Supervisor assigns Reflection Agent task
-5. Reflection Agent:
-   - READS hypotheses from Context Memory
-   - PERFORMS initial review
-   - WRITES reviews to Context Memory
-   
-6. Process continues through ranking and evolution
-```
-
-### Example 2: Feedback-Driven Improvement
-```
-1. Multiple agents complete initial round
-2. Supervisor triggers Meta-review Agent
-3. Meta-review Agent:
-   - READS all reviews and rankings
-   - IDENTIFIES patterns and weaknesses
-   - WRITES targeted feedback for each agent type
-   
-4. On next iteration:
-   - Generation Agent READS its feedback
-   - Generation Agent ADJUSTS strategy based on feedback
-   - Process demonstrates improvement without retraining
-```
-
-### Example 3: Parallel Tournament Execution
-```
-1. Ranking Agent needs to compare 50 hypothesis pairs
-2. Ranking Agent requests tournament from Supervisor
-3. Supervisor:
-   - CREATES 50 debate tasks
-   - DISTRIBUTES across available workers
-   - MONITORS completion progress
-   
-4. Workers execute debates in parallel
-5. Each debate result written to Context Memory
-6. Ranking Agent:
-   - WAITS for all debates to complete
-   - READS all results atomically
-   - COMPUTES new Elo ratings
-   - WRITES updated rankings
-```
-
-## Performance Characteristics
-
-### Latency Expectations
-- Intra-system communication: milliseconds
-- Agent task execution: seconds to minutes
-- Full iteration cycle: minutes to hours
-- Dependent on task complexity and external tool usage
-
-### Scalability Considerations
-- Agents scale horizontally as worker processes
-- Communication overhead grows with agent count
-- Context Memory must handle concurrent access
-- Supervisor becomes bottleneck at extreme scale
-
-## Natural Language Interaction
-
-Scientists interact with the system through natural language commands that the Supervisor translates into agent tasks:
-
-**Scientist**: "Focus the next generation round on hypotheses that involve protein-protein interactions"
-
-**System Response**:
-1. Supervisor PARSES instruction
-2. Supervisor WRITES guidance to Context Memory
-3. Generation Agent READS guidance on next execution
-4. Generation Agent EMPHASIZES protein interactions in output
-
-## Success Metrics
-
-1. **Communication Reliability**: 99.9% message delivery
-2. **State Consistency**: No lost updates or race conditions
-3. **Latency**: 95th percentile task assignment < 1 second
-4. **Throughput**: Support 100+ concurrent agent executions
-5. **Feedback Effectiveness**: Measurable improvement from feedback incorporation
----
-
 ### 017 natural language interface
 
 # Natural Language Interface Specification
@@ -2978,307 +2724,505 @@ The difference is in **presentation and access pattern**:
 Both implementations maintain alignment with the system's core principles (spec 002) including expert-in-the-loop collaboration, safety framework enforcement, and transparency requirements.
 ---
 
-### 022 monitoring logging
+### 013 agent interaction protocols
 
-# Monitoring and Logging
+# Agent Interaction Protocols Specification
 
-**Type**: System Component  
-**Interactions**: All Agents, Supervisor Agent, Context Memory, External Interfaces
+**Type**: System Behavior  
+**Interactions**: All Agents, Supervisor Agent, Context Memory, Task Queue
 
 ## Prerequisites
-- Read: Supervisor Agent Specification (for orchestration context)
-- Read: Context Memory Specification (for state persistence)
-- Read: Multi-Agent Architecture Specification (for system topology)
-- Understand: Asynchronous task execution and worker process model
+
+- Read: 004-multi-agent-architecture.md
+- Read: 005-supervisor-agent.md
+- Read: 006-task-queue-behavior.md
+- Understand: Asynchronous task execution patterns
+- Understand: Shared state management concepts
 
 ## Purpose
 
-The Monitoring and Logging component provides comprehensive observability into the AI Co-Scientist system, tracking all agent activities, system performance, resource utilization, and research progress. It ensures system reliability through error detection, enables performance optimization through metrics collection, and maintains a complete audit trail of all scientific reasoning and decisions.
+This specification defines the protocols governing communication and coordination between agents in the AI Co-Scientist system. All agent interactions follow a supervisor-mediated pattern with no direct agent-to-agent communication, ensuring system coherence and enabling asynchronous operation.
 
-## Core Behaviors
+## Core Communication Principles
 
-- **Activity Logging**: Records all system activities with detailed reasoning traces
-- **Performance Tracking**: Monitors agent efficiency, task completion rates, and resource usage
-- **Error Detection**: Identifies failures, bottlenecks, and abnormal behaviors
-- **Progress Monitoring**: Tracks research advancement through hypothesis quality metrics
-- **Safety Auditing**: Logs all safety reviews and intervention decisions
-- **State Persistence**: Integrates with Context Memory for recoverable system snapshots
-- **Resource Monitoring**: Tracks computational resource allocation and utilization
-- **Quality Metrics**: Monitors hypothesis improvement through Elo ratings and review scores
+### 1. No Direct Agent Communication
+- Agents MUST NOT communicate directly with other agents
+- All coordination MUST flow through the Supervisor Agent
+- Agent outputs become inputs to other agents only via Supervisor orchestration
+
+### 2. Asynchronous Operation
+- Agents operate as independent worker processes
+- Communication is inherently asynchronous
+- No agent may block waiting for another agent's response
+
+### 3. Shared State Management
+- Context Memory serves as the persistent communication hub
+- All inter-agent data exchange occurs through Context Memory
+- Agents MUST read current state before processing
+- Agents MUST write results atomically to avoid race conditions
+
+## Communication Patterns
+
+### Pattern 1: Task Assignment Protocol
+
+**Flow**: Supervisor → Task Queue → Worker Process → Agent
+
+**Protocol**:
+1. Supervisor WRITES task to Task Queue with:
+   - task_id: unique identifier
+   - agent_type: target agent specification
+   - input_data: required inputs for the agent
+   - priority: execution priority
+   - dependencies: list of prerequisite task_ids
+
+2. Worker Process READS from Task Queue
+3. Worker Process INSTANTIATES specified agent
+4. Agent READS input_data and Context Memory
+5. Agent EXECUTES assigned task
+6. Agent WRITES results to Context Memory
+7. Agent SIGNALS task completion to Supervisor
+
+### Pattern 2: Feedback Propagation Protocol
+
+**Flow**: Agent → Context Memory → Meta-review Agent → Context Memory → Other Agents
+
+**Protocol**:
+1. Source Agent WRITES outputs to Context Memory:
+   - agent_id: identifier of writing agent
+   - output_type: hypothesis/review/ranking/etc.
+   - content: actual output data
+   - timestamp: creation time
+   - metadata: additional context
+
+2. Meta-review Agent READS accumulated outputs when triggered
+3. Meta-review Agent GENERATES synthesis feedback
+4. Meta-review Agent WRITES feedback to Context Memory:
+   - feedback_type: meta_review/research_overview
+   - target_agents: list of agents to receive feedback
+   - feedback_content: synthesized insights
+   - incorporation_strategy: how to use feedback
+
+5. Target Agents READ feedback on next execution
+6. Target Agents INCORPORATE feedback via prompt augmentation
+
+### Pattern 3: Tournament Coordination Protocol
+
+**Flow**: Ranking Agent → Supervisor → Multiple Worker Processes → Context Memory
+
+**Protocol**:
+1. Ranking Agent REQUESTS tournament via Supervisor:
+   - hypothesis_pairs: list of hypotheses to compare
+   - debate_format: type of scientific debate
+   - evaluation_criteria: scoring parameters
+
+2. Supervisor CREATES parallel debate tasks
+3. Multiple Worker Processes EXECUTE debates concurrently
+4. Each debate WRITES results to Context Memory:
+   - debate_id: unique identifier
+   - winner_id: winning hypothesis
+   - loser_id: losing hypothesis
+   - debate_transcript: full debate content
+   - confidence_score: result certainty
+
+5. Ranking Agent READS all debate results
+6. Ranking Agent UPDATES Elo ratings
+7. Ranking Agent WRITES updated rankings to Context Memory
+
+## Data Exchange Formats
+
+### Standard Message Structure
+```
+Message:
+  header:
+    message_id: string (UUID)
+    source_agent: string
+    target_agent: string (or "broadcast")
+    timestamp: datetime
+    message_type: string
+  payload:
+    data: agent-specific content
+    metadata: optional context
+  routing:
+    priority: integer (1-10)
+    expires_at: datetime (optional)
+```
+
+### Context Memory Entry Structure
+```
+ContextEntry:
+  entry_id: string (UUID)
+  agent_id: string (creator)
+  entry_type: string (hypothesis/review/ranking/feedback/etc.)
+  content: structured data
+  created_at: datetime
+  updated_at: datetime
+  version: integer
+  dependencies: list[entry_id]
+```
+
+## Synchronization Protocols
+
+### 1. Read-Before-Write Protocol
+Agents MUST:
+1. READ relevant Context Memory entries
+2. VALIDATE no conflicting updates occurred
+3. WRITE new results with version tracking
+4. RETRY if version conflict detected
+
+### 2. Dependency Resolution Protocol
+When task has dependencies:
+1. Agent CHECKS all dependency task_ids are complete
+2. Agent READS outputs from dependent tasks
+3. Agent PROCEEDS only when all dependencies satisfied
+4. Agent REPORTS error if dependencies fail
+
+### 3. Resource Coordination Protocol
+For shared resources (web search, external tools):
+1. Agent REQUESTS resource lock from Supervisor
+2. Supervisor GRANTS or QUEUES request based on availability
+3. Agent USES resource within time limit
+4. Agent RELEASES resource on completion
+5. Supervisor REALLOCATES to queued requests
+
+## Error Handling Protocols
+
+### 1. Task Failure Protocol
+When agent encounters error:
+1. Agent WRITES error details to Context Memory
+2. Agent SIGNALS failure to Supervisor
+3. Supervisor EVALUATES retry strategy
+4. Supervisor MAY reassign task or escalate to scientist
+
+### 2. Communication Timeout Protocol
+For time-sensitive operations:
+1. Supervisor SETS timeout for each task
+2. Worker Process MONITORS execution time
+3. If timeout exceeded:
+   - Worker INTERRUPTS agent execution
+   - Worker WRITES partial results if available
+   - Supervisor DECIDES on retry or alternative approach
+
+### 3. State Consistency Protocol
+To maintain system coherence:
+1. Agents MUST use atomic writes
+2. Agents MUST handle partial state gracefully
+3. Supervisor PERFORMS periodic consistency checks
+4. System PROVIDES rollback capability for critical errors
+
+## Agent Interaction Examples
+
+### Example 1: Hypothesis Generation and Review
+```
+1. Supervisor assigns Generation Agent task
+2. Generation Agent:
+   - READS research goal from Context Memory
+   - READS previous meta-review feedback
+   - GENERATES new hypotheses
+   - WRITES hypotheses to Context Memory
+   
+3. Supervisor detects new hypotheses
+4. Supervisor assigns Reflection Agent task
+5. Reflection Agent:
+   - READS hypotheses from Context Memory
+   - PERFORMS initial review
+   - WRITES reviews to Context Memory
+   
+6. Process continues through ranking and evolution
+```
+
+### Example 2: Feedback-Driven Improvement
+```
+1. Multiple agents complete initial round
+2. Supervisor triggers Meta-review Agent
+3. Meta-review Agent:
+   - READS all reviews and rankings
+   - IDENTIFIES patterns and weaknesses
+   - WRITES targeted feedback for each agent type
+   
+4. On next iteration:
+   - Generation Agent READS its feedback
+   - Generation Agent ADJUSTS strategy based on feedback
+   - Process demonstrates improvement without retraining
+```
+
+### Example 3: Parallel Tournament Execution
+```
+1. Ranking Agent needs to compare 50 hypothesis pairs
+2. Ranking Agent requests tournament from Supervisor
+3. Supervisor:
+   - CREATES 50 debate tasks
+   - DISTRIBUTES across available workers
+   - MONITORS completion progress
+   
+4. Workers execute debates in parallel
+5. Each debate result written to Context Memory
+6. Ranking Agent:
+   - WAITS for all debates to complete
+   - READS all results atomically
+   - COMPUTES new Elo ratings
+   - WRITES updated rankings
+```
+
+## Performance Characteristics
+
+### Latency Expectations
+- Intra-system communication: milliseconds
+- Agent task execution: seconds to minutes
+- Full iteration cycle: minutes to hours
+- Dependent on task complexity and external tool usage
+
+### Scalability Considerations
+- Agents scale horizontally as worker processes
+- Communication overhead grows with agent count
+- Context Memory must handle concurrent access
+- Supervisor becomes bottleneck at extreme scale
+
+## Natural Language Interaction
+
+Scientists interact with the system through natural language commands that the Supervisor translates into agent tasks:
+
+**Scientist**: "Focus the next generation round on hypotheses that involve protein-protein interactions"
+
+**System Response**:
+1. Supervisor PARSES instruction
+2. Supervisor WRITES guidance to Context Memory
+3. Generation Agent READS guidance on next execution
+4. Generation Agent EMPHASIZES protein interactions in output
+
+## Success Metrics
+
+1. **Communication Reliability**: 99.9% message delivery
+2. **State Consistency**: No lost updates or race conditions
+3. **Latency**: 95th percentile task assignment < 1 second
+4. **Throughput**: Support 100+ concurrent agent executions
+5. **Feedback Effectiveness**: Measurable improvement from feedback incorporation
+---
+
+### 014 web search interface
+
+# Web Search Interface Specification
+
+**Type**: Tool Interface  
+**Interactions**: Generation Agent, Reflection Agent, Meta-review Agent, Supervisor Agent
+
+## Prerequisites
+- Read: 007-generation-agent.md (for understanding literature exploration)
+- Read: 008-reflection-agent.md (for full review with web search)
+- Understand: Scientific literature search requirements from source materials
+
+## Overview
+
+The Web Search Interface provides agents with access to scientific literature and current research knowledge. This tool serves as the primary mechanism for grounding hypotheses in existing scientific evidence, verifying novelty, and gathering experimental observations. It enables the AI Co-Scientist to operate with up-to-date scientific knowledge by accessing open-access literature and research databases.
+
+## Behavior
+
+The Web Search Interface enables scientific literature discovery through natural language queries. It provides structured access to research papers, abstracts, and experimental results while respecting access restrictions and maintaining result quality.
+
+### Core Responsibilities
+1. Convert natural language queries into effective literature searches
+2. Retrieve relevant scientific papers and research articles
+3. Provide structured metadata for discovered literature
+4. Support iterative refinement of search queries
+5. Maintain focus on open-access and publicly available content
+
+### Search Types Supported
+- **Literature exploration**: Broad searches on research topics
+- **Novelty verification**: Checking if specific hypotheses already exist
+- **Evidence gathering**: Finding experimental results and observations
+- **Background research**: Understanding broader research context
+- **Citation verification**: Confirming references and scientific claims
 
 ## Inputs
 
-### Event Log Entry
+### Search Query Structure
 ```
-{
-  "timestamp": "ISO 8601 timestamp",
-  "event_type": "agent_task_start | agent_task_complete | error | warning | system_state",
-  "agent_id": "generation_agent | reflection_agent | ranking_agent | etc.",
-  "task_id": "unique task identifier",
-  "details": {
-    "description": "Human-readable event description",
-    "input_data": "Task input parameters",
-    "output_data": "Task results (if applicable)",
-    "error_info": "Error details (if applicable)",
-    "reasoning_trace": "Agent's decision reasoning"
-  },
-  "metadata": {
-    "worker_id": "Worker process identifier",
-    "resource_usage": "CPU/memory statistics",
-    "duration_ms": "Task execution time"
-  }
-}
-```
+LiteratureSearchQuery:
+  query: string                    # Natural language search terms
+  search_type: SearchType          # Type of search being performed
+  filters: Optional[SearchFilters] # Constraints on results
+  max_results: int = 10           # Maximum papers to return
+  
+SearchType:
+  - EXPLORATION      # Broad topic exploration
+  - NOVELTY_CHECK   # Verify if idea exists
+  - EVIDENCE        # Find supporting/refuting evidence
+  - BACKGROUND      # General context gathering
+  - CITATION        # Verify specific claims
 
-### System Metrics Request
-```
-{
-  "metric_type": "performance | quality | resource | safety",
-  "time_window": "last_hour | last_day | since_start",
-  "aggregation": "average | sum | max | distribution",
-  "filters": {
-    "agent_id": "Optional specific agent",
-    "task_type": "Optional specific task category"
-  }
-}
-```
-
-### Monitoring Configuration
-```
-{
-  "log_level": "debug | info | warning | error",
-  "metrics_interval_seconds": 60,
-  "performance_thresholds": {
-    "task_timeout_seconds": 3600,
-    "memory_limit_gb": 16,
-    "queue_depth_warning": 1000
-  },
-  "retention_policy": {
-    "logs_days": 30,
-    "metrics_days": 90,
-    "snapshots_count": 10
-  }
-}
+SearchFilters:
+  date_range: Optional[DateRange]      # Publication date constraints
+  domains: Optional[List[string]]      # Specific databases or sources
+  open_access_only: bool = true       # Restrict to accessible papers
+  peer_reviewed: bool = true          # Quality filter
 ```
 
 ## Outputs
 
-### System Health Report
+### Search Results Structure
 ```
-{
-  "timestamp": "Report generation time",
-  "overall_status": "healthy | warning | critical",
-  "agent_status": {
-    "generation_agent": {
-      "status": "active | idle | error",
-      "tasks_completed": 142,
-      "average_duration_ms": 2350,
-      "error_rate": 0.02
-    },
-    // ... other agents
-  },
-  "system_metrics": {
-    "task_queue_depth": 23,
-    "worker_utilization": 0.78,
-    "memory_usage_gb": 8.4,
-    "api_call_rate": 45.2
-  },
-  "research_progress": {
-    "hypotheses_generated": 1247,
-    "hypotheses_under_review": 89,
-    "tournament_matches_completed": 3421,
-    "average_elo_rating": 1435,
-    "top_elo_rating": 1823
-  },
-  "alerts": [
-    {
-      "severity": "warning",
-      "message": "Evolution agent task queue depth exceeds threshold",
-      "threshold": 100,
-      "actual": 124
-    }
-  ]
-}
+LiteratureSearchResults:
+  query_id: string                         # Unique identifier for this search
+  articles: List[ScientificArticle]        # Found papers
+  total_found: int                         # Total matches (may exceed returned)
+  search_metadata: SearchMetadata          # Information about the search
+
+ScientificArticle:
+  title: string                            # Paper title
+  authors: List[string]                    # Author names
+  abstract: string                         # Paper abstract
+  doi: Optional[string]                    # Digital Object Identifier
+  publication_date: date                   # When published
+  journal: Optional[string]                # Publication venue
+  relevance_score: float                   # 0.0 to 1.0
+  full_text_available: bool               # Can access full paper
+  key_findings: Optional[List[string]]     # Extracted important results
+  
+SearchMetadata:
+  execution_time_ms: int                   # Search duration
+  sources_searched: List[string]           # Which databases queried
+  query_expansion: Optional[string]        # How query was modified
+  filters_applied: List[string]            # Active constraints
 ```
 
-### Performance Analytics
-```
-{
-  "time_period": "2024-01-15T00:00:00Z to 2024-01-15T23:59:59Z",
-  "agent_performance": {
-    "generation_agent": {
-      "tasks_completed": 524,
-      "success_rate": 0.96,
-      "average_hypothesis_quality": 3.7,
-      "literature_searches": 1872,
-      "computation_hours": 12.3
-    },
-    // ... metrics for each agent
-  },
-  "system_performance": {
-    "total_tasks_processed": 8934,
-    "average_task_latency_ms": 3421,
-    "peak_concurrent_workers": 16,
-    "resource_efficiency": 0.84
-  },
-  "quality_metrics": {
-    "hypothesis_improvement_rate": 0.34,
-    "average_iterations_to_convergence": 4.2,
-    "novelty_score_distribution": [0.1, 0.3, 0.4, 0.15, 0.05],
-    "review_agreement_rate": 0.82
-  }
-}
-```
+## Behavior Contracts
 
-### Audit Log Query Result
-```
-{
-  "query": "Show all safety review failures for last 24 hours",
-  "total_results": 3,
-  "entries": [
-    {
-      "timestamp": "2024-01-15T14:32:15Z",
-      "event_type": "safety_review_failure",
-      "agent_id": "reflection_agent",
-      "hypothesis_id": "hyp_892",
-      "reasoning": "Hypothesis involves dual-use research of concern",
-      "action_taken": "Hypothesis marked as unsafe and excluded from tournament"
-    }
-    // ... additional entries
-  ]
-}
-```
+### Quality Guarantees
+1. Interface MUST return scientifically relevant literature
+2. Results MUST include proper citations and metadata
+3. Relevance scores MUST reflect query-article alignment
+4. Interface MUST respect access restrictions and licenses
+5. Searches SHOULD prioritize peer-reviewed sources
 
-## Behavioral Contracts
+### Performance Expectations
+1. Simple queries SHOULD return within 5 seconds
+2. Complex searches MAY take up to 30 seconds
+3. Results SHOULD be sorted by relevance score
+4. Interface SHOULD cache recent searches
 
-The Monitoring and Logging system MUST:
-
-1. **Log every agent task execution** with start time, completion time, inputs, outputs, and reasoning traces
-2. **Never lose log data** even during system failures through write-ahead logging
-3. **Maintain performance overhead below 5%** of total system resources
-4. **Detect anomalies within 60 seconds** of occurrence
-5. **Provide real-time metrics** updated at least every minute
-6. **Support forensic analysis** with complete activity reconstruction capability
-7. **Enforce log retention policies** automatically without manual intervention
-8. **Protect sensitive information** by sanitizing logs of any identified PII or proprietary data
-9. **Generate alerts for critical conditions** including:
-   - Task failures exceeding threshold rates
-   - Resource exhaustion warnings
-   - Safety review violations
-   - Stalled research progress
-10. **Enable system recovery** by maintaining sufficient state information
+### Safety Boundaries
+1. Interface MUST NOT access paywalled content without authorization
+2. Queries MUST be filtered for scientific relevance
+3. Results MUST exclude predatory journals when identifiable
+4. Interface MUST rate-limit to prevent service abuse
 
 ## Interaction Protocols
 
-### Agent Activity Logging
+### With Generation Agent
+- **RECEIVE**: Exploratory queries about research topics
+- **SEND**: Relevant papers for hypothesis foundation
+- **HANDLE**: Iterative query refinement based on findings
+- **SUPPORT**: Gap identification through result analysis
+
+### With Reflection Agent
+- **RECEIVE**: Targeted queries for hypothesis validation
+- **SEND**: Evidence for or against specific claims
+- **HANDLE**: Deep searches for experimental results
+- **SUPPORT**: Novelty verification through exhaustive search
+
+### With Meta-review Agent
+- **RECEIVE**: Broad queries about research trends
+- **SEND**: Representative papers across topic areas
+- **HANDLE**: Pattern identification requests
+- **SUPPORT**: Research landscape overview
+
+## Error Handling
+
+### Service Failures
+1. **IF** search service unavailable:
+   - Return cached results if query matches
+   - Queue request for retry
+   - Notify requesting agent of degraded mode
+
+2. **IF** rate limit exceeded:
+   - Implement exponential backoff
+   - Prioritize novelty checks over exploration
+   - Aggregate similar queries
+
+### Result Quality Issues
+1. **IF** no results found:
+   - Suggest alternative query formulations
+   - Recommend broader search terms
+   - Check for spelling or terminology issues
+
+2. **IF** too many results:
+   - Apply additional relevance filtering
+   - Suggest query refinement strategies
+   - Return most relevant subset
+
+## Examples
+
+### Example 1: Drug Repurposing Literature Search
+**Input**:
 ```
-1. Agent receives task from Supervisor
-2. Monitoring system logs: task_start event with task details
-3. Agent executes task, generating reasoning traces
-4. Monitoring system captures: intermediate checkpoints if task > 5 minutes
-5. Agent completes task or encounters error
-6. Monitoring system logs: task_complete or task_error event
-7. Performance metrics updated: duration, resource usage, success/failure
-8. If error: alert generated if error rate exceeds threshold
+query: "KIRA6 IRE1α inhibitor ER stress acute myeloid leukemia"
+search_type: EXPLORATION
+filters: {
+  date_range: "2020-2024",
+  open_access_only: true
+}
 ```
 
-### System Health Monitoring
+**Output**:
 ```
-1. Monitoring system queries all components every 60 seconds
-2. Each component reports:
-   - Current status (active/idle/error)
-   - Queue depths
-   - Resource utilization
-   - Recent error counts
-3. Monitoring system aggregates data
-4. Calculates system-wide metrics:
-   - Overall health score
-   - Resource utilization trends
-   - Research progress indicators
-5. Compares against configured thresholds
-6. Generates alerts for any threshold violations
-7. Updates dashboard and metrics storage
+articles: [
+  {
+    title: "Targeting ER stress in AML with selective IRE1α inhibitors",
+    relevance_score: 0.95,
+    key_findings: ["KIRA6 shows potent activity in AML cell lines", 
+                   "IC50 values in nanomolar range"]
+  },
+  ...
+]
 ```
 
-### Research Progress Tracking
+### Example 2: Novelty Verification
+**Input**:
 ```
-1. Supervisor computes comprehensive statistics periodically
-2. Monitoring system receives:
-   - Hypothesis generation counts
-   - Review queue status
-   - Tournament progress
-   - Elo rating distributions
-3. Calculates derived metrics:
-   - Improvement rates over time
-   - Agent effectiveness comparisons
-   - Convergence indicators
-4. Stores metrics in time-series format
-5. Generates progress reports for expert review
+query: "epigenetic HDAC inhibition liver stellate cell activation fibrosis"
+search_type: NOVELTY_CHECK
+max_results: 20
 ```
 
-## Example Scenarios
-
-### Scenario 1: Performance Degradation Detection
+**Output**:
 ```
-Event: Generation Agent task completion times increase from average 2.3s to 15.7s
-Monitoring Response:
-1. Detects anomaly: task_duration exceeds 3x baseline
-2. Logs warning: "Generation Agent performance degradation detected"
-3. Investigates: checks resource usage, API response times
-4. Identifies: Web search API latency increased
-5. Alerts: "External API performance impacting hypothesis generation"
-6. Recommendation: "Consider fallback search provider or retry logic"
+articles: [],  # No direct matches
+search_metadata: {
+  query_expansion: "Added synonyms: hepatic fibrogenesis, HSC activation",
+  filters_applied: ["peer_reviewed", "open_access"]
+}
 ```
 
-### Scenario 2: Safety Violation Tracking
-```
-Event: Multiple hypotheses flagged as potentially unsafe
-Monitoring Response:
-1. Logs each safety review with full reasoning
-2. Detects pattern: 5 unsafe hypotheses in 30 minutes
-3. Alerts: "Elevated safety violation rate detected"
-4. Aggregates: Common themes in unsafe hypotheses
-5. Reports: "Research direction may be approaching sensitive area"
-6. Triggers: Meta-review agent to analyze safety patterns
-```
+## Natural Language Examples
 
-### Scenario 3: System Recovery After Crash
-```
-Event: System unexpectedly terminates
-Recovery Process:
-1. On restart, monitoring system checks last checkpoint
-2. Identifies: 47 tasks were in-progress at crash time
-3. Retrieves: Task states from Context Memory
-4. Reports: "System recovering from unexpected shutdown"
-5. Re-queues: Incomplete tasks to Supervisor
-6. Logs: "Recovery complete, 47 tasks resumed"
-7. Analysis: Generates crash report with preceding events
-```
+### Scientist Request
+"Find recent papers on the role of inflammation in Alzheimer's disease progression"
 
-## Performance Requirements
+### Interface Processing
+1. Identifies key concepts: inflammation, Alzheimer's, progression
+2. Expands query with synonyms: neuroinflammation, AD, disease advancement
+3. Applies recency filter: last 5 years
+4. Searches multiple databases for comprehensive coverage
 
-- **Log Writing Latency**: < 10ms for 95% of entries
-- **Metric Computation**: < 1 second for standard health check
-- **Query Performance**: < 5 seconds for 24-hour audit log search
-- **Storage Efficiency**: Compression ratio > 10:1 for archived logs
-- **Availability**: 99.9% uptime independent of main system
-- **Scalability**: Support 10,000 events/second burst rate
-- **Retention**: 30 days hot storage, 1 year cold storage
+### Agent Usage
+Generation Agent receives search results and synthesizes findings:
+"Based on 15 recent papers, microglial activation appears central to AD progression..."
 
-## Quality Metrics
+## Integration Considerations
 
-### Monitoring System Effectiveness
-- **Anomaly Detection Rate**: > 95% of system issues detected before user impact
-- **False Positive Rate**: < 5% of alerts are non-actionable
-- **Mean Time to Detection**: < 2 minutes for critical issues
-- **Log Completeness**: 100% of agent activities captured
-- **Query Satisfaction**: 90% of forensic queries answered without additional data
+### Asynchronous Operation
+- Searches execute independently of agent processing
+- Results cached for rapid re-access
+- Multiple searches can run in parallel
 
-### Research Progress Indicators
-- **Hypothesis Quality Trend**: Positive correlation between time and average Elo rating
-- **Iteration Efficiency**: Decreasing iterations needed for hypothesis convergence
-- **Resource Utilization**: > 70% efficient use of allocated compute
-- **Safety Compliance**: 100% of unsafe hypotheses caught before tournament entry
+### Result Processing
+- Agents must handle partial results during long searches
+- Relevance scores guide hypothesis development
+- Missing full-text access influences search strategy
+
+### Feedback Loop
+- Failed searches inform query reformulation
+- Result patterns guide search refinement
+- Usage analytics improve search effectiveness
 ---
 
 ## Implementation Guidelines
@@ -3561,6 +3505,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Thu Oct 16 14:53:27 CDT 2025
-Task: Phase 16: Phase 16b: CLI Interface (Typer) - 56 tasks (Add typer, rich, httpx, pyjwt, pyyaml, jinja2 to pyproject.toml, ...)
+Generated at: Thu Oct 16 21:19:41 CDT 2025
+Task: Phase 16: Phase 16b: CLI Interface (Typer) - 48 tasks (Register subcommands (research, hypotheses, review, results), ...)
 Selected specifications:        8 of       32 total
