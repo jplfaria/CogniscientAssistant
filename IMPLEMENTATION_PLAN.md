@@ -803,21 +803,21 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests/unit/test_mcp_prompts.py
 
 #### MCP Authentication
-- [ ] Create src/mcp/auth.py with MCPAuthenticator class
-- [ ] Implement create_authorization_url() with PKCE
-- [ ] Implement exchange_code_for_token() method
-- [ ] Implement code verifier/challenge generation
-- [ ] Write tests/unit/test_mcp_auth.py
-- [ ] Test pkce_code_verifier_generation
-- [ ] Test pkce_code_challenge_generation
+- [x] Create src/mcp/auth.py with MCPAuthenticator class
+- [x] Implement create_authorization_url() with PKCE
+- [x] Implement exchange_code_for_token() method
+- [x] Implement code verifier/challenge generation
+- [x] Write tests/unit/test_mcp_auth.py
+- [x] Test pkce_code_verifier_generation
+- [x] Test pkce_code_challenge_generation
 
 #### MCP Rate Limiting
-- [ ] Create src/mcp/rate_limiter.py with TokenBucketRateLimiter
-- [ ] Implement check_rate_limit() method
-- [ ] Add token refill logic
-- [ ] Write tests/unit/test_mcp_rate_limiter.py
-- [ ] Test rate_limiter_allows_within_limit
-- [ ] Test rate_limiter_blocks_over_limit
+- [x] Create src/mcp/rate_limiter.py with TokenBucketRateLimiter
+- [x] Implement check_rate_limit() method
+- [x] Add token refill logic
+- [x] Write tests/unit/test_mcp_rate_limiter.py
+- [x] Test rate_limiter_allows_within_limit
+- [x] Test rate_limiter_blocks_over_limit
 
 #### MCP Error Handling
 - [ ] Create src/mcp/errors.py with custom MCPError classes

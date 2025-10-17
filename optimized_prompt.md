@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 16: Phase 16c: MCP Server (FastMCP) - 30 tasks (Create src/mcp/resources.py, ...)
+Phase 16: Phase 16c: MCP Server (FastMCP) - 19 tasks (Create src/mcp/auth.py with MCPAuthenticator class, ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Create src/mcp/resources.py
-- [ ] Implement research://projects/{id} resource
-- [ ] Implement hypothesis://{id} resource
-- [ ] Format resources as markdown
-- [ ] Write tests/unit/test_mcp_resources.py
-- [ ] Test research_project_resource
-- [ ] Test hypothesis_resource
-- [ ] Create src/mcp/prompts.py
-- [ ] Implement research_workflow prompt
-- [ ] Implement hypothesis_analysis prompt
+- [ ] Create src/mcp/auth.py with MCPAuthenticator class
+- [ ] Implement create_authorization_url() with PKCE
+- [ ] Implement exchange_code_for_token() method
+- [ ] Implement code verifier/challenge generation
+- [ ] Write tests/unit/test_mcp_auth.py
+- [ ] Test pkce_code_verifier_generation
+- [ ] Test pkce_code_challenge_generation
+- [ ] Create src/mcp/rate_limiter.py with TokenBucketRateLimiter
+- [ ] Implement check_rate_limit() method
+- [ ] Add token refill logic
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -3187,492 +3187,6 @@ Both interfaces interact with the same agents, Context Memory, and Task Queue, e
 
 ---
 
-### 030 baml enhancements
-
-# Specification: BAML Infrastructure Enhancements
-
-## Overview
-
-This specification defines enhanced error handling, logging, and reliability features for the BAML infrastructure in the AI Co-Scientist system. These enhancements leverage BAML 0.209.0 capabilities to provide production-ready resilience.
-
-## Goals
-
-1. **Reliability**: Gracefully handle transient failures with automatic retry
-2. **Observability**: Comprehensive logging and metrics for debugging
-3. **High Availability**: Automatic failover to backup clients
-4. **Performance**: Efficient exponential backoff and circuit breaker patterns
-
-## Non-Goals
-
-- Complete rewrite of existing BAML infrastructure
-- Creating duplicate agent implementations
-- Changing existing BAML function signatures
-- Implementing streaming features (deferred to future phase)
-
-## Technical Requirements
-
-### Enhanced Error Handling
-
-The system MUST:
-1. Categorize errors as recoverable or non-recoverable
-2. Implement exponential backoff for recoverable errors
-3. Track error history with metadata
-4. Support fallback client selection
-5. Integrate circuit breaker pattern
-
-### Error Categories
-
-**Recoverable Errors** (retry automatically):
-- Network timeouts
-- Rate limiting (HTTP 429)
-- Service unavailable (HTTP 503)
-- Temporary connection issues
-
-**Non-Recoverable Errors** (fail immediately):
-- Invalid request (HTTP 400)
-- Authentication failure (HTTP 401)
-- Forbidden access (HTTP 403)
-- Invalid parameters
-
-### Retry Configuration
-
-```python
-DEFAULT_RETRY_CONFIG = {
-    "max_retries": 3,
-    "initial_delay": 1.0,  # seconds
-    "max_delay": 60.0,     # seconds
-    "exponential_base": 2.0,
-    "jitter": True,
-}
-```
-
-### Logging Infrastructure
-
-The system MUST provide:
-1. Structured JSON logging for analysis
-2. Separate logs for operations, performance, and errors
-3. Privacy controls with configurable redaction
-4. Automatic log rotation
-5. Request/response tracking
-
-### Circuit Breaker Pattern
-
-Prevent cascading failures by:
-1. Tracking failure rates per client
-2. Opening circuit after threshold exceeded
-3. Half-open state for recovery testing
-4. Automatic reset after timeout
-
-### Integration Points
-
-The enhanced error handling MUST integrate with:
-1. `BAMLWrapper` class in `src/llm/baml_wrapper.py`
-2. All BAML function calls (generate_hypothesis, evaluate_hypothesis, etc.)
-3. Existing LLM abstraction layer
-4. Agent implementations via BAMLWrapper
-
-## Implementation Architecture
-
-```
-┌─────────────┐    ┌──────────────┐    ┌─────────────────┐
-│   Agent     │───▶│ BAMLWrapper  │───▶│ BAMLErrorHandler│
-└─────────────┘    └──────────────┘    └─────────────────┘
-                           │                     │
-                           ▼                     ▼
-                    ┌──────────────┐    ┌─────────────────┐
-                    │ BAML Client  │    │ Circuit Breaker │
-                    └──────────────┘    └─────────────────┘
-```
-
-## Testing Requirements
-
-### Unit Tests
-
-Create comprehensive tests for:
-1. Error categorization logic
-2. Exponential backoff calculations
-3. Retry mechanism behavior
-4. Circuit breaker state transitions
-5. Fallback client selection
-6. Error history tracking
-
-### Integration Tests
-
-Verify:
-1. End-to-end error handling flow
-2. Retry behavior with real BAML calls
-3. Logging output format and content
-4. Circuit breaker integration
-5. Performance under error conditions
-
-## Success Criteria
-
-1. **Coverage**: ≥80% test coverage for error handling code
-2. **Reliability**: System remains operational during transient failures
-3. **Performance**: Minimal overhead from error handling (<5%)
-4. **Observability**: All errors logged with actionable context
-5. **Integration**: Seamless with existing BAML infrastructure
-
-## Usage Example
-
-```python
-# Automatic retry with exponential backoff
-wrapper = BAMLWrapper()
-try:
-    result = await wrapper.generate_hypothesis(
-        goal="Research goal",
-        constraints=["constraint1"],
-    )
-except Exception as e:
-    # After all retries exhausted
-    logger.error(f"Failed after retries: {e}")
-    # Error history available for debugging
-    history = wrapper.error_handler.get_error_history()
-```
-
-## Dependencies
-
-- BAML 0.209.0 or higher
-- Python asyncio for async retry logic
-- Standard logging library for structured logs
-- Optional: monitoring integration (future)
-
-## Migration Path
-
-1. Integrate `BAMLErrorHandler` into existing `BAMLWrapper`
-2. Update each BAML function call to use error handler
-3. Add logging configuration
-4. Deploy with monitoring
-5. Gradually tune retry and circuit breaker parameters
-
-## Future Enhancements
-
-- Streaming support for long-form generation
-- Advanced fallback strategies
-- Custom retry policies per operation
-- Integration with observability platforms
----
-
-### 025 deployment patterns
-
-# Deployment Patterns Specification
-
-**Type**: Infrastructure Component  
-**Interactions**: Supervisor Agent, Worker Processes, Context Memory, All Specialized Agents
-
-## Prerequisites
-- Read: Supervisor Agent Specification (005-supervisor-agent.md)
-- Read: Task Queue Behavior Specification (006-task-queue-behavior.md)
-- Read: LLM Abstraction Specification (023-llm-abstraction.md)
-- Read: Argo Gateway Integration Specification (024-argo-gateway-integration.md)
-- Understand: Asynchronous task execution concepts
-- Understand: Worker pool architectures
-
-## Overview
-
-The Deployment Patterns specification defines how the AI Co-Scientist system scales and manages resources in production environments. It specifies the behaviors for distributing work across computational resources, handling failures, and optimizing performance through dynamic resource allocation.
-
-## Core Behaviors
-
-### 1. Worker Pool Management
-
-The system MUST maintain a pool of worker processes that:
-- Execute agent tasks asynchronously
-- Scale horizontally based on computational demand
-- Operate independently without blocking each other
-- Report status and progress to the Supervisor Agent
-- Handle failures gracefully with automatic recovery
-
-### 2. Resource Allocation
-
-The system MUST allocate computational resources:
-- Dynamically based on task queue depth
-- According to agent effectiveness metrics
-- With configurable minimum and maximum bounds
-- Through continuous monitoring and adjustment
-- With priority given to bottleneck agents
-
-### 3. Scaling Patterns
-
-The system MUST support two scaling dimensions:
-- **Horizontal Scaling**: Adding more worker processes
-- **Vertical Scaling**: Allocating more compute time per task
-
-## Inputs
-
-### Deployment Configuration
-```
-{
-  "worker_pool": {
-    "min_workers": integer (1-100),
-    "max_workers": integer (1-1000),
-    "scale_up_threshold": float (0.0-1.0),
-    "scale_down_threshold": float (0.0-1.0),
-    "worker_timeout_seconds": integer (60-3600)
-  },
-  "resource_limits": {
-    "max_memory_per_worker_gb": float (1.0-64.0),
-    "max_cpu_per_worker": float (0.5-16.0),
-    "max_concurrent_llm_calls": integer (1-100)
-  },
-  "agent_weights": {
-    "generation_agent": float (0.0-1.0),
-    "reflection_agent": float (0.0-1.0),
-    "ranking_agent": float (0.0-1.0),
-    "evolution_agent": float (0.0-1.0),
-    "proximity_agent": float (0.0-1.0),
-    "meta_review_agent": float (0.0-1.0)
-  },
-  "test_time_compute": {
-    "enabled": boolean,
-    "min_iterations": integer (1-10),
-    "max_iterations": integer (10-1000),
-    "improvement_threshold": float (0.001-0.1)
-  }
-}
-```
-
-### Runtime Metrics
-```
-{
-  "queue_depth": {
-    "generation_tasks": integer,
-    "reflection_tasks": integer,
-    "ranking_tasks": integer,
-    "evolution_tasks": integer,
-    "proximity_tasks": integer,
-    "meta_review_tasks": integer
-  },
-  "worker_status": {
-    "active_workers": integer,
-    "idle_workers": integer,
-    "failed_workers": integer
-  },
-  "performance_metrics": {
-    "avg_task_completion_time_ms": float,
-    "tasks_per_second": float,
-    "llm_call_latency_ms": float
-  }
-}
-```
-
-## Outputs
-
-### Scaling Decisions
-```
-{
-  "timestamp": ISO-8601 timestamp,
-  "decision_type": "scale_up" | "scale_down" | "rebalance" | "maintain",
-  "current_workers": integer,
-  "target_workers": integer,
-  "agent_weight_adjustments": {
-    "agent_name": {
-      "previous_weight": float,
-      "new_weight": float,
-      "reason": string
-    }
-  },
-  "resource_allocation": {
-    "worker_id": {
-      "assigned_agent": string,
-      "memory_gb": float,
-      "cpu_cores": float
-    }
-  }
-}
-```
-
-### System Health Report
-```
-{
-  "timestamp": ISO-8601 timestamp,
-  "overall_health": "healthy" | "degraded" | "critical",
-  "worker_pool_health": {
-    "total_workers": integer,
-    "healthy_workers": integer,
-    "utilization_percentage": float
-  },
-  "queue_health": {
-    "total_pending_tasks": integer,
-    "oldest_task_age_seconds": integer,
-    "bottleneck_agent": string | null
-  },
-  "resource_utilization": {
-    "cpu_percentage": float,
-    "memory_percentage": float,
-    "llm_api_usage_percentage": float
-  }
-}
-```
-
-## Behavioral Contracts
-
-### Worker Process Management
-
-The system MUST:
-- Maintain at least `min_workers` processes at all times
-- Not exceed `max_workers` even under high load
-- Replace failed workers within 30 seconds
-- Distribute tasks evenly across available workers
-- Prevent task starvation through fair scheduling
-
-The system MUST NOT:
-- Allow workers to claim multiple tasks simultaneously
-- Lose tasks when workers fail
-- Scale beyond resource limits
-- Create workers without proper health checks
-
-### Resource Optimization
-
-The system MUST:
-- Monitor agent effectiveness continuously
-- Adjust agent weights based on performance data
-- Allocate more resources to high-performing agents
-- Reduce resources for underperforming agents
-- Maintain minimum resources for all agent types
-
-The system MUST NOT:
-- Completely disable any agent type
-- Make drastic weight adjustments (>50% change at once)
-- Ignore resource limit constraints
-- Optimize for speed over quality
-
-### Test-Time Compute Scaling
-
-The system MUST:
-- Increase iterations when quality improvements are detected
-- Stop iterations when improvements plateau
-- Track cumulative compute time per research goal
-- Balance exploration vs exploitation
-- Report iteration effectiveness metrics
-
-The system MUST NOT:
-- Exceed maximum iteration limits
-- Continue iterations without measurable improvement
-- Ignore user-specified time constraints
-
-## Interaction Protocols
-
-### With Supervisor Agent
-
-The deployment system:
-- Receives task assignment requests
-- Reports worker availability
-- Provides scaling recommendations
-- Accepts weight adjustment commands
-- Shares system health metrics
-
-### With Worker Processes
-
-The deployment system:
-- Assigns agents to workers
-- Monitors worker health
-- Handles worker lifecycle (start/stop/restart)
-- Collects performance metrics
-- Manages work distribution
-
-### With Context Memory
-
-The deployment system:
-- Reads agent performance history
-- Stores scaling decisions
-- Retrieves system state for recovery
-- Updates resource utilization logs
-
-## Error Handling
-
-### Worker Failures
-- Automatic restart within 30 seconds
-- Task reassignment to healthy workers
-- State recovery from Context Memory
-- Escalation to reduced capacity mode if needed
-
-### Resource Exhaustion
-- Gradual degradation rather than complete failure
-- Priority-based task scheduling
-- Temporary suspension of non-critical agents
-- Alert generation for operator intervention
-
-### API Rate Limiting
-- Exponential backoff with jitter
-- Request distribution across time windows
-- Fallback to cached results when available
-- Graceful quality degradation
-
-## Examples
-
-### Example 1: Scale-Up Scenario
-```
-Input: Queue depth increases to 500 generation tasks
-Metrics: Current workers: 10, CPU utilization: 85%
-
-Output: Scale up to 20 workers
-Decision: Detected high queue depth for generation tasks.
-Action: Starting 10 additional workers with generation agent assignment.
-```
-
-### Example 2: Agent Weight Adjustment
-```
-Input: Reflection agent completing tasks 3x faster than others
-Metrics: Reflection agent effectiveness score: 0.95
-
-Output: Increase reflection agent weight from 0.15 to 0.25
-Decision: High-performing agent identified.
-Action: Reallocating resources to maximize system throughput.
-```
-
-### Example 3: Test-Time Compute Scaling
-```
-Input: Hypothesis quality improving with iterations
-Metrics: Elo increase per iteration: 0.05
-
-Output: Continue iterations up to maximum
-Decision: Significant quality improvements detected.
-Action: Extending compute time for current research goal.
-```
-
-## Quality Requirements
-
-### Performance
-- Worker startup time: < 5 seconds
-- Scaling decision latency: < 1 second
-- Task assignment overhead: < 100ms
-- Health check frequency: Every 10 seconds
-
-### Reliability
-- System availability: 99.9%
-- Zero task loss during scaling events
-- Automatic recovery from worker failures
-- Graceful handling of resource constraints
-
-### Observability
-- Real-time worker pool status
-- Historical scaling decisions
-- Agent performance trends
-- Resource utilization metrics
-- Task completion statistics
-
-## Deployment Modes
-
-### Development Mode
-- Fixed small worker pool (2-5 workers)
-- Simplified scaling logic
-- Verbose logging
-- Fast failure recovery
-
-### Production Mode
-- Dynamic worker pool (10-1000 workers)
-- Full scaling algorithms
-- Optimized performance
-- Comprehensive monitoring
-
-### Trusted Tester Mode
-- Moderate worker pool (5-50 workers)
-- Conservative scaling
-- Enhanced safety checks
-- Detailed audit logging
----
-
 ### 017a cli interface
 
 # CLI Interface Specification
@@ -4685,6 +4199,737 @@ This CLI specification provides a comprehensive, modern command-line interface f
 
 ---
 
+### 019 output formats
+
+# Output Formats Specification
+
+**Type**: System Component  
+**Interactions**: All Agents, Natural Language Interface, Context Memory
+
+## Prerequisites
+- Read: Meta-review Agent Specification (for research overview generation)
+- Read: Natural Language Interface Specification (for user preferences)
+- Understand: NIH grant format requirements and scientific documentation standards
+
+## Purpose
+
+The Output Formats component defines how the AI Co-Scientist system structures and presents research results to scientists. It ensures consistency, scientific rigor, and adaptability across different output types while maintaining compatibility with established research communication standards.
+
+## Core Behaviors
+
+### Format Generation
+- Transforms agent outputs into structured documents
+- Adapts content to specified templates (NIH, custom)
+- Maintains scientific accuracy during formatting
+- Preserves relationships between hypotheses and evidence
+- Ensures reproducibility through detailed documentation
+
+### Content Organization
+- Groups related hypotheses thematically
+- Prioritizes based on Elo rankings and review scores
+- Structures experimental protocols hierarchically
+- Links supporting literature appropriately
+- Balances comprehensiveness with readability
+
+### Quality Assurance
+- Validates completeness of required sections
+- Ensures consistency across document sections
+- Verifies citation accuracy and formatting
+- Checks experimental protocol feasibility
+- Maintains appropriate scientific language
+
+## Output Types
+
+### Hypothesis Documentation
+```
+HypothesisOutput:
+  summary: string (50-100 words)
+  full_description: string (detailed mechanism/approach)
+  experimental_protocol: 
+    overview: string
+    steps: List[ProtocolStep]
+    controls: List[ControlDescription]
+    expected_results: string
+    timeline: string
+  category: enum (mechanistic, therapeutic, diagnostic, preventive)
+  grounding:
+    primary_citations: List[Citation]
+    supporting_evidence: List[Evidence]
+    contradictory_findings: List[Citation] (if any)
+  safety_assessment:
+    risk_level: enum (minimal, low, moderate, high)
+    mitigation_strategies: List[string]
+  resource_requirements:
+    equipment: List[string]
+    reagents: List[string]
+    estimated_cost: string
+    personnel_expertise: List[string]
+```
+
+### Research Proposal Format
+```
+ResearchProposal:
+  title: string
+  abstract: string (250-300 words)
+  specific_aims: 
+    overview: string (disease context, unmet need, approach)
+    aims: List[
+      aim_number: integer
+      title: string
+      hypothesis: string
+      rationale: string
+      experimental_approach: string
+      expected_outcomes: string
+      alternative_strategies: string
+    ]
+  significance:
+    scientific_premise: string
+    innovation: string
+    impact: string
+  approach:
+    preliminary_data: string (if available)
+    research_design: string
+    methods: List[MethodSection]
+    timeline: GanttChart
+    pitfalls_alternatives: List[RiskMitigation]
+  budget_justification: string (optional)
+  references: List[Citation]
+```
+
+### NIH Specific Aims Page
+```
+NIHSpecificAims:
+  header:
+    title: string (concise, descriptive)
+    PI_name: string (if provided)
+    institution: string (if provided)
+  
+  opening_paragraph:
+    disease_description: string (2-3 sentences)
+    unmet_need: string (2-3 sentences)
+    proposed_solution: string (2-3 sentences)
+    long_term_goal: string (1 sentence)
+    
+  overall_objective: string (1-2 sentences)
+  central_hypothesis: string (1-2 sentences)
+  rationale: string (2-3 sentences)
+  
+  specific_aims:
+    - aim_1:
+        statement: string (1 sentence)
+        hypothesis: string (if applicable)
+        approach_summary: string (2-3 sentences)
+    - aim_2:
+        statement: string (1 sentence)
+        hypothesis: string (if applicable)
+        approach_summary: string (2-3 sentences)
+    - aim_3: (optional)
+        statement: string (1 sentence)
+        hypothesis: string (if applicable)
+        approach_summary: string (2-3 sentences)
+        
+  expected_outcomes: string (2-3 sentences)
+  positive_impact: string (1-2 sentences)
+```
+
+### Research Overview Document
+```
+ResearchOverview:
+  executive_summary:
+    research_goal: string
+    key_findings: List[string] (3-5 bullet points)
+    recommended_priorities: List[string]
+    
+  research_areas: List[
+    area_name: string
+    importance_score: float (0.0-1.0)
+    justification: string
+    top_hypotheses: List[
+      rank: integer
+      hypothesis_summary: string
+      elo_rating: float
+      key_advantages: List[string]
+    ]
+    proposed_experiments: List[
+      experiment_name: string
+      objectives: List[string]
+      methodology: string
+      expected_timeline: string
+      success_criteria: List[string]
+    ]
+    relevant_experts: List[string]
+    key_references: List[Citation]
+  ]
+  
+  cross_cutting_insights: List[string]
+  synergistic_opportunities: List[string]
+  resource_optimization: string
+  risk_assessment: RiskMatrix
+  implementation_roadmap: List[Phase]
+```
+
+### Experimental Protocol Format
+```
+ExperimentalProtocol:
+  protocol_name: string
+  hypothesis_reference: string
+  version: string
+  last_updated: datetime
+  
+  objectives:
+    primary: string
+    secondary: List[string]
+    
+  materials:
+    reagents: List[
+      name: string
+      catalog_number: string
+      vendor: string
+      amount_needed: string
+    ]
+    equipment: List[
+      item: string
+      specifications: string
+      alternatives: List[string]
+    ]
+    
+  methods:
+    preparation: List[Step]
+    experimental_procedure: List[
+      step_number: integer
+      description: string
+      duration: string
+      critical_points: List[string]
+      safety_notes: List[string]
+    ]
+    data_collection: List[
+      measurement: string
+      instrument: string
+      parameters: object
+      frequency: string
+    ]
+    
+  controls:
+    positive: List[ControlDescription]
+    negative: List[ControlDescription]
+    technical: List[ControlDescription]
+    
+  data_analysis:
+    statistical_tests: List[string]
+    success_criteria: List[string]
+    power_calculation: string
+    
+  expected_results:
+    primary_outcome: string
+    alternative_outcomes: List[string]
+    troubleshooting: List[CommonIssue]
+```
+
+## Formatting Rules
+
+### Scientific Writing Standards
+- Use active voice for clarity
+- Define abbreviations on first use
+- Maintain consistent terminology
+- Include units for all measurements
+- Follow discipline-specific conventions
+
+### Citation Formatting
+```
+Citation:
+  authors: List[string] (LastName, FirstInitial format)
+  title: string
+  journal: string (abbreviated per PubMed)
+  year: integer
+  volume: integer
+  pages: string (e.g., "123-145")
+  doi: string
+  pubmed_id: string (if available)
+```
+
+### Figure and Table References
+- Number sequentially (Figure 1, Table 1)
+- Include descriptive captions
+- Reference in text before appearance
+- Provide legends for all symbols
+- Ensure standalone interpretability
+
+## Output Customization
+
+### User Preferences Integration
+```
+FormatPreferences:
+  document_type: enum (proposal, aims_page, overview, custom)
+  length_constraints:
+    min_words: integer
+    max_words: integer
+    page_limit: integer
+  style_guidelines:
+    citation_style: enum (APA, Vancouver, Nature, Science)
+    terminology_preferences: map[term, preferred_term]
+    abbreviation_list: List[Abbreviation]
+  emphasis_areas:
+    sections_to_expand: List[string]
+    sections_to_minimize: List[string]
+  institution_requirements:
+    template_url: string
+    specific_sections: List[RequiredSection]
+```
+
+### Domain Adaptation
+```
+DomainFormatting:
+  field: enum (oncology, neuroscience, immunology, etc.)
+  specialized_sections:
+    clinical_relevance: boolean
+    translational_timeline: boolean
+    regulatory_considerations: boolean
+  terminology_database: string (reference URL)
+  required_validations: List[ValidationCriterion]
+```
+
+## Quality Control
+
+### Completeness Validation
+- All required sections present
+- Minimum content thresholds met
+- Citations properly formatted
+- Figures/tables referenced correctly
+- No placeholder text remaining
+
+### Consistency Checks
+- Terminology uniform throughout
+- Hypothesis numbering sequential
+- Cross-references accurate
+- Abbreviations used consistently
+- Format specifications followed
+
+### Scientific Accuracy
+- Claims supported by citations
+- Methods sufficiently detailed
+- Statistics appropriately applied
+- Limitations acknowledged
+- Ethical considerations addressed
+
+## Examples
+
+### Example 1: NIH Specific Aims for AML Drug Repurposing
+```
+Title: Repurposing KIRA6 as a Novel Therapeutic for Acute Myeloid Leukemia
+
+Acute myeloid leukemia (AML) remains a devastating malignancy with 
+5-year survival rates below 30%. Current therapies often fail due to 
+resistance and severe toxicity. We propose repurposing KIRA6, an IRE1α 
+inhibitor, as it showed exceptional efficacy (IC50=13nM) in AML cell 
+lines through our AI-driven discovery platform.
+
+OVERALL OBJECTIVE: To validate KIRA6 as a therapeutic agent for AML 
+and elucidate its mechanism of action.
+
+CENTRAL HYPOTHESIS: KIRA6 induces AML cell death by disrupting ER 
+stress responses critical for leukemic cell survival.
+
+Aim 1: Determine KIRA6's efficacy and mechanism in AML models.
+We will test KIRA6 in patient-derived AML samples and xenograft models, 
+using transcriptomics and proteomics to map its effects on ER stress 
+pathways.
+
+Aim 2: Identify biomarkers for KIRA6 sensitivity.
+We will correlate KIRA6 response with genetic and molecular features 
+across 50 AML samples to develop a precision medicine approach.
+
+Aim 3: Optimize KIRA6 combination therapies.
+We will screen KIRA6 with standard AML drugs to identify synergistic 
+combinations that enhance efficacy while minimizing toxicity.
+
+EXPECTED OUTCOMES: These studies will establish KIRA6's therapeutic 
+potential and provide the foundation for clinical translation, 
+potentially offering new hope for AML patients.
+```
+
+### Example 2: Research Overview Executive Summary
+```
+Research Goal: Identify novel epigenetic targets for liver fibrosis
+
+KEY FINDINGS:
+• Discovered 17 high-confidence epigenetic targets with anti-fibrotic potential
+• Top candidate: BRD4 inhibition (Elo: 1456) reverses stellate cell activation
+• Identified 4 synergistic target combinations for enhanced efficacy
+• Validated approach using patient-derived hepatic organoids
+• Novel mechanism: HDAC6-TGFβ feedback loop disruption
+
+RECOMMENDED PRIORITIES:
+1. Advance BRD4 inhibitor JQ1 analog testing in 3D liver models
+2. Investigate HDAC6/BET dual inhibition strategy  
+3. Develop stellate cell-specific delivery methods
+4. Initiate combination screening with standard of care
+5. Establish biomarker panel for treatment response
+```
+
+### Example 3: Experimental Protocol Summary
+```
+Protocol: BRD4 Inhibition in Hepatic Stellate Cells
+Reference: Hypothesis LF-2024-0089
+Version: 1.2
+
+OBJECTIVES:
+Primary: Assess JQ1 impact on stellate cell activation markers
+Secondary: Determine dose-response and reversibility
+
+KEY METHODS:
+1. Isolate primary stellate cells from fibrotic liver tissue
+2. Culture in activation medium ± JQ1 (0.1-10 μM)
+3. Measure: αSMA, Col1a1, TIMP1 expression (qPCR, Western)
+4. Assess: Cell viability, proliferation, migration
+5. Timeline: 7-day treatment with daily medium changes
+
+CRITICAL CONTROLS:
+- Vehicle (DMSO) negative control
+- TGFβ activation positive control  
+- Hepatocyte co-culture for specificity
+- Time-matched untreated samples
+
+SUCCESS CRITERIA:
+- >50% reduction in activation markers at non-toxic doses
+- Dose-dependent response with clear IC50
+- Reversibility upon treatment withdrawal
+- Minimal hepatocyte toxicity (<10%)
+```
+
+## Integration Requirements
+
+### With Generation Agent
+- Receives raw hypothesis content
+- Applies appropriate formatting templates
+- Preserves scientific accuracy
+- Maintains citation linkages
+
+### With Meta-review Agent  
+- Formats research overviews
+- Organizes synthesis results
+- Structures feedback reports
+- Creates summary documents
+
+### With Natural Language Interface
+- Accepts format preferences
+- Provides preview capabilities
+- Enables format adjustments
+- Supports export options
+
+### With Context Memory
+- Stores format preferences
+- Maintains version history
+- Tracks document evolution
+- Enables format reuse
+
+## Performance Considerations
+
+### Processing Efficiency
+- Template application: <1 second per hypothesis
+- Document generation: <30 seconds for full proposal
+- Format validation: Real-time during generation
+- Export preparation: <5 seconds per format
+
+### Scalability
+- Handles 100+ hypotheses per document
+- Supports parallel format generation
+- Manages multiple output types simultaneously
+- Maintains performance with complex templates
+
+This specification ensures the AI Co-Scientist system produces professional, scientifically rigorous outputs that meet the diverse needs of researchers while maintaining consistency and quality across all generated documents.
+---
+
+### 016 external tools
+
+# External Tools Interface Specification
+
+**Type**: Tool Interface  
+**Interactions**: Generation Agent, Reflection Agent, Evolution Agent, All Agents  
+**Core Function**: Provide access to specialized computational models and databases
+
+## Prerequisites
+- Read: Web Search Interface Specification (014)
+- Read: Generation Agent Specification (007)
+- Read: Reflection Agent Specification (008)
+- Understand: API-based integration patterns
+
+## Overview
+
+The External Tools Interface provides agents with access to specialized computational resources beyond web search. This includes domain-specific AI models (e.g., AlphaFold for protein structure prediction), scientific databases (e.g., FDA-approved drugs, cell receptors), and custom data repositories provided by scientists.
+
+## Core Behavior
+
+The External Tools Interface enables agents to:
+- Query specialized AI models for domain-specific predictions
+- Access constrained databases for hypothesis validation
+- Retrieve information from private repositories
+- Obtain computational results that enhance hypothesis evaluation
+
+### Tool Categories
+
+```
+ToolCategory:
+  - SPECIALIZED_MODEL    # AlphaFold, ESMFold, other AI models
+  - SCIENTIFIC_DATABASE  # FDA drugs, cell receptors, chemical compounds
+  - PRIVATE_REPOSITORY   # Custom scientist-provided collections
+  - COMPUTATIONAL_SERVICE # Other scientific computation services
+```
+
+## Inputs
+
+### Tool Request Structure
+```
+ExternalToolRequest:
+  tool_type: ToolCategory
+  tool_name: string  # e.g., "AlphaFold", "FDA_Drug_Database"
+  query: QueryObject
+  constraints: Optional[ConstraintSet]
+  timeout_seconds: Optional[int]  # Default: 300
+```
+
+### Query Types
+```
+QueryObject (varies by tool):
+  - ProteinQuery:
+      sequence: string
+      structure_type: Optional[string]
+  - DatabaseQuery:
+      search_criteria: Dict[string, Any]
+      max_results: Optional[int]
+  - RepositoryQuery:
+      search_terms: List[string]
+      filters: Optional[FilterSet]
+```
+
+## Outputs
+
+### Tool Response Structure
+```
+ExternalToolResponse:
+  tool_name: string
+  status: ResponseStatus
+  results: ResultObject
+  metadata: ResponseMetadata
+  cached: boolean
+```
+
+### Response Status
+```
+ResponseStatus:
+  - SUCCESS
+  - PARTIAL_SUCCESS
+  - FAILURE
+  - TIMEOUT
+  - ACCESS_DENIED
+```
+
+### Result Types
+```
+ResultObject (varies by tool):
+  - ProteinStructureResult:
+      confidence_scores: Dict[string, float]
+      structure_data: string  # PDB format or similar
+      warnings: Optional[List[string]]
+  - DatabaseResult:
+      matches: List[DatabaseEntry]
+      total_count: int
+      query_constraints_met: boolean
+  - RepositoryResult:
+      documents: List[Document]
+      relevance_scores: List[float]
+```
+
+## Behavior Contracts
+
+### General Tool Behavior
+- Tools MUST return results within specified timeout
+- Tools MUST respect access permissions and rate limits
+- Tools SHOULD cache results for identical queries
+- Tools MAY return partial results on timeout
+
+### Specialized Model Behavior
+- Models MUST provide confidence scores with predictions
+- Models MUST indicate when input is outside training domain
+- Models SHOULD return interpretable error messages
+- Models MAY provide alternative predictions
+
+### Database Behavior
+- Databases MUST honor all specified constraints
+- Databases MUST indicate if query space is fully searched
+- Databases SHOULD provide result counts before detailed retrieval
+- Databases MAY suggest query refinements
+
+### Repository Behavior
+- Repositories MUST respect access controls
+- Repositories MUST maintain data isolation between scientists
+- Repositories SHOULD support relevance ranking
+- Repositories MAY provide citation information
+
+## Interaction Protocols
+
+### Generation Agent Protocol
+The Generation Agent:
+- RECEIVES: Available tool catalog with capabilities
+- SENDS: Tool requests during hypothesis formulation
+- HANDLES: Constraint validation from databases
+- SUPPORTS: Iterative refinement based on tool feedback
+
+### Reflection Agent Protocol
+The Reflection Agent:
+- RECEIVES: Tool results for verification
+- SENDS: Validation queries to specialized models
+- HANDLES: Confidence scores and predictions
+- SUPPORTS: Cross-referencing multiple tools
+
+### Evolution Agent Protocol
+The Evolution Agent:
+- RECEIVES: Tool constraints for hypothesis modification
+- SENDS: Queries to validate evolved hypotheses
+- HANDLES: Domain-specific feedback
+- SUPPORTS: Tool-guided hypothesis refinement
+
+### General Agent Protocol
+All agents:
+- MUST handle tool unavailability gracefully
+- SHOULD use tool results to enhance reasoning
+- MAY request multiple tools in parallel
+- MUST respect tool-specific rate limits
+
+## Error Handling
+
+### Service Failures
+- **Unavailable Tool**: Use cached results if available, otherwise proceed without tool input
+- **Timeout**: Return partial results if any, mark as incomplete
+- **Access Denied**: Log attempt, inform requesting agent, continue with available tools
+
+### Quality Issues
+- **Low Confidence**: Include results but flag uncertainty
+- **Invalid Input**: Return error with correction suggestions
+- **Constraint Violations**: Explain which constraints failed
+
+### Fallback Strategies
+- Use alternative tools when primary tool fails
+- Combine multiple lower-quality sources
+- Rely on web search for general information
+- Proceed with explicit uncertainty acknowledgment
+
+## Safety Boundaries
+
+- NEVER expose private repository data across scientists
+- ALWAYS validate tool inputs for safety
+- NEVER exceed rate limits or abuse external services
+- ALWAYS respect intellectual property rights
+
+## Examples
+
+### Example 1: AlphaFold Query
+```
+Input:
+  tool_type: SPECIALIZED_MODEL
+  tool_name: "AlphaFold"
+  query: {
+    sequence: "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEK"
+  }
+
+Output:
+  status: SUCCESS
+  results: {
+    confidence_scores: {"overall": 0.87, "per_residue": [...]},
+    structure_data: "ATOM    1  N   MET A   1 ...",
+    warnings: ["Low confidence for residues 45-52"]
+  }
+```
+
+### Example 2: FDA Drug Database Query
+```
+Input:
+  tool_type: SCIENTIFIC_DATABASE
+  tool_name: "FDA_Drug_Database"
+  query: {
+    search_criteria: {
+      "indication": "type 2 diabetes",
+      "approval_year": {"after": 2010}
+    },
+    max_results: 20
+  }
+
+Output:
+  status: SUCCESS
+  results: {
+    matches: [
+      {"name": "Canagliflozin", "class": "SGLT2 inhibitor", ...},
+      {"name": "Dulaglutide", "class": "GLP-1 agonist", ...}
+    ],
+    total_count: 15,
+    query_constraints_met: true
+  }
+```
+
+### Example 3: Private Repository Search
+```
+Input:
+  tool_type: PRIVATE_REPOSITORY
+  tool_name: "Lab_Publications"
+  query: {
+    search_terms: ["CRISPR", "base editing", "liver"],
+    filters: {"publication_date": {"after": "2020-01-01"}}
+  }
+
+Output:
+  status: SUCCESS
+  results: {
+    documents: [
+      {"title": "Optimized base editing in hepatocytes", "relevance": 0.95},
+      {"title": "CRISPR screens in liver organoids", "relevance": 0.82}
+    ],
+    relevance_scores: [0.95, 0.82]
+  }
+```
+
+### Example 4: Tool Unavailability
+```
+Input:
+  tool_type: SPECIALIZED_MODEL
+  tool_name: "AlphaFold"
+  query: {sequence: "MKTAYIAK..."}
+
+Output:
+  status: FAILURE
+  results: null
+  metadata: {
+    error_type: "SERVICE_UNAVAILABLE",
+    message: "AlphaFold API is currently down",
+    retry_after: 3600
+  }
+```
+
+## Tool Integration Considerations
+
+### Extensibility
+- New tools can be added without modifying agent behavior
+- Tool catalog is discoverable and self-documenting
+- Agents adapt to available tool capabilities
+
+### Performance
+- Asynchronous execution for long-running computations
+- Result caching with appropriate TTL
+- Parallel tool queries when beneficial
+
+### Monitoring
+- Track tool usage patterns
+- Monitor success rates and latencies
+- Identify bottlenecks and optimization opportunities
+
+## Natural Language Understanding
+
+Agents translate research needs into appropriate tool queries:
+- "Check if this protein structure is known" → AlphaFold query
+- "Find FDA-approved kinase inhibitors" → FDA database search
+- "Search our lab's recent CRISPR papers" → Private repository query
+
+The interface handles the complexity of tool selection and query formulation, allowing agents to focus on scientific reasoning.
+---
+
 ## Implementation Guidelines
 # Claude AI Co-Scientist Implementation Guidelines
 
@@ -4965,6 +5210,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Fri Oct 17 09:16:21 CDT 2025
-Task: Phase 16: Phase 16c: MCP Server (FastMCP) - 30 tasks (Create src/mcp/resources.py, ...)
+Generated at: Fri Oct 17 09:59:26 CDT 2025
+Task: Phase 16: Phase 16c: MCP Server (FastMCP) - 19 tasks (Create src/mcp/auth.py with MCPAuthenticator class, ...)
 Selected specifications:        8 of       32 total
