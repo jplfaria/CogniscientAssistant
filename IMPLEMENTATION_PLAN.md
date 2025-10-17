@@ -800,7 +800,7 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Create src/mcp/prompts.py
 - [x] Implement research_workflow prompt
 - [x] Implement hypothesis_analysis prompt
-- [ ] Write tests/unit/test_mcp_prompts.py
+- [x] Write tests/unit/test_mcp_prompts.py
 
 #### MCP Authentication
 - [ ] Create src/mcp/auth.py with MCPAuthenticator class
