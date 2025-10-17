@@ -820,20 +820,26 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Test rate_limiter_blocks_over_limit
 
 #### MCP Error Handling
-- [ ] Create src/mcp/errors.py with custom MCPError classes
-- [ ] Implement ResearchNotFoundError
-- [ ] Implement HypothesisNotFoundError
-- [ ] Implement RateLimitError
-- [ ] Implement InsufficientScopesError
-- [ ] Implement InvalidInputError
+- [x] Create src/mcp/errors.py with custom MCPError classes
+- [x] Implement ResearchNotFoundError
+- [x] Implement HypothesisNotFoundError
+- [x] Implement RateLimitError
+- [x] Implement InsufficientScopesError
+- [x] Implement InvalidInputError
+- [x] Write tests/unit/test_mcp_errors.py (23 tests passing)
 
 ### Phase 16d: Integration and Testing
 
 #### CLI Integration Tests
-- [ ] Create tests/integration/test_phase16_cli.py
-- [ ] Implement test_cli_full_research_workflow
-- [ ] Implement test_cli_output_formats
-- [ ] Implement test_cli_authentication_flow
+- [x] Create tests/integration/test_phase16_cli.py
+- [x] Implement test_cli_full_research_workflow
+- [x] Implement test_cli_output_formats
+- [x] Implement test_cli_authentication_flow
+- [x] Implement test_cli_hypothesis_evolution_workflow
+- [x] Implement test_cli_results_export
+- [x] Implement test_cli_error_handling
+- [x] Implement test_cli_verbose_mode
+- [x] Note: Integration tests require full system (BAML, managers, agents)
 
 #### MCP Integration Tests
 - [ ] Create tests/integration/test_phase16_mcp.py
