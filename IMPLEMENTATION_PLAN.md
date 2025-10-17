@@ -746,15 +746,15 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Test template_formatter_with_jinja2
 
 #### Authentication
-- [ ] Create src/cli/auth.py with CLIAuthenticator class
-- [ ] Implement local_login() method
-- [ ] Implement oauth_login() method with PKCE
-- [ ] Implement get_current_token() method
-- [ ] Implement refresh_token() method
-- [ ] Write tests/unit/test_cli_auth.py
-- [ ] Test local_login_stores_user_id
-- [ ] Test oauth_login_pkce_flow
-- [ ] Test token_refresh
+- [x] Create src/cli/auth.py with CLIAuthenticator class
+- [x] Implement local_login() method
+- [x] Implement oauth_login() method with PKCE
+- [x] Implement get_current_token() method
+- [x] Implement refresh_token() method
+- [x] Write tests/unit/test_cli_auth.py
+- [x] Test local_login_stores_user_id
+- [x] Test oauth_login_pkce_flow
+- [x] Test token_refresh
 
 #### Configuration
 - [ ] Create src/cli/config.py with CLIConfig class
