@@ -11,7 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from src.cli.main import app, GlobalConfig
-from src.cli.managers import HypothesisManager
+from src.managers.hypotheses import HypothesisManager
 from src.core.context_memory import ContextMemory
 from src.agents.supervisor import SupervisorAgent
 from src.core.task_queue import TaskQueue
