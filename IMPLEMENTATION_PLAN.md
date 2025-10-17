@@ -714,8 +714,8 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Create src/cli/commands/hypotheses.py
 - [x] Implement hypotheses generate command
 - [x] Implement hypotheses list command
-- [ ] Implement hypotheses show command
-- [ ] Implement hypotheses evolve command
+- [x] Implement hypotheses show command
+- [x] Implement hypotheses evolve command
 - [ ] Implement hypotheses submit command (custom hypothesis)
 - [ ] Write tests/unit/test_cli_hypothesis_commands.py
 
