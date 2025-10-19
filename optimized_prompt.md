@@ -1,21 +1,17 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 16: Phase 16c: MCP Server (FastMCP) - 6 tasks (Create src/mcp/errors.py with custom MCPError classes, ...)
+Phase 16: Phase 16d: Integration and Testing - 6 tasks (Create docs/cli-user-guide.md, ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Create src/mcp/errors.py with custom MCPError classes
-- [ ] Implement ResearchNotFoundError
-- [ ] Implement HypothesisNotFoundError
-- [ ] Implement RateLimitError
-- [ ] Implement InsufficientScopesError
-- [ ] Implement InvalidInputError
-- [ ] Create tests/integration/test_phase16_cli.py
-- [ ] Implement test_cli_full_research_workflow
-- [ ] Implement test_cli_output_formats
-- [ ] Implement test_cli_authentication_flow
+- [ ] Create docs/cli-user-guide.md
+- [ ] Create docs/mcp-integration-guide.md
+- [ ] Create docs/api-reference.md
+- [ ] Add installation instructions
+- [ ] Add authentication setup guides
+- [ ] Add example workflows
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -3478,788 +3474,1277 @@ Both interfaces interact with the same agents, Context Memory, and Task Queue, e
 
 ---
 
-### 013 agent interaction protocols
+### 017a cli interface
 
-# Agent Interaction Protocols Specification
+# CLI Interface Specification
 
-**Type**: System Behavior  
-**Interactions**: All Agents, Supervisor Agent, Context Memory, Task Queue
+**Type**: Interface
+**Interactions**: Scientist (User), Supervisor Agent, Context Memory, All Agents
 
 ## Prerequisites
-
-- Read: 004-multi-agent-architecture.md
-- Read: 005-supervisor-agent.md
-- Read: 006-task-queue-behavior.md
-- Understand: Asynchronous task execution patterns
-- Understand: Shared state management concepts
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 002-core-principles.md - Expert-in-the-loop design
+- Read: 017-natural-language-interface.md - Conceptual interface layer
+- Read: 019-output-formats.md - Output formatting requirements
 
 ## Purpose
 
-This specification defines the protocols governing communication and coordination between agents in the AI Co-Scientist system. All agent interactions follow a supervisor-mediated pattern with no direct agent-to-agent communication, ensuring system coherence and enabling asynchronous operation.
+This specification defines the command-line interface (CLI) for the AI Co-Scientist system, enabling expert developers and researchers to interact with the system through terminal commands. The CLI provides both interactive and non-interactive modes, supporting automation, scripting, and integration with development workflows.
 
-## Core Communication Principles
+## Core Principles
 
-### 1. No Direct Agent Communication
-- Agents MUST NOT communicate directly with other agents
-- All coordination MUST flow through the Supervisor Agent
-- Agent outputs become inputs to other agents only via Supervisor orchestration
+### Expert-First Design
+The CLI is optimized for:
+- **Expert developers** familiar with command-line tools
+- **Automation** through shell scripts and CI/CD pipelines
+- **Debugging** with transparent command execution
+- **Integration** with existing research workflows
 
-### 2. Asynchronous Operation
-- Agents operate as independent worker processes
-- Communication is inherently asynchronous
-- No agent may block waiting for another agent's response
+### LLM-Friendly Output
+All commands support:
+- **Structured output** (JSON, YAML) for AI assistant consumption
+- **Machine-readable** formats for programmatic parsing
+- **Proper exit codes** for shell scripting
+- **Streaming** for long-running operations
 
-### 3. Shared State Management
-- Context Memory serves as the persistent communication hub
-- All inter-agent data exchange occurs through Context Memory
-- Agents MUST read current state before processing
-- Agents MUST write results atomically to avoid race conditions
+### Modern CLI Patterns
+Following established conventions from:
+- **GitHub CLI** (`gh`) - JSON output, template formatting
+- **kubectl** - Resource-oriented commands, multiple output formats
+- **Terraform** - State management, plan/apply workflow
 
-## Communication Patterns
+## Technical Implementation
 
-### Pattern 1: Task Assignment Protocol
+### Framework
+- **Typer** (Python 3.11+) - Type hint-based CLI framework
+- **Built on Click** - Battle-tested foundation
+- **Rich** - Terminal formatting and progress indicators
+- **Pydantic** - Data validation for inputs/outputs
 
-**Flow**: Supervisor → Task Queue → Worker Process → Agent
+### Installation
+```bash
+# PyPI package
+pip install co-scientist
 
-**Protocol**:
-1. Supervisor WRITES task to Task Queue with:
-   - task_id: unique identifier
-   - agent_type: target agent specification
-   - input_data: required inputs for the agent
-   - priority: execution priority
-   - dependencies: list of prerequisite task_ids
+# Homebrew (macOS/Linux)
+brew install co-scientist
 
-2. Worker Process READS from Task Queue
-3. Worker Process INSTANTIATES specified agent
-4. Agent READS input_data and Context Memory
-5. Agent EXECUTES assigned task
-6. Agent WRITES results to Context Memory
-7. Agent SIGNALS task completion to Supervisor
-
-### Pattern 2: Feedback Propagation Protocol
-
-**Flow**: Agent → Context Memory → Meta-review Agent → Context Memory → Other Agents
-
-**Protocol**:
-1. Source Agent WRITES outputs to Context Memory:
-   - agent_id: identifier of writing agent
-   - output_type: hypothesis/review/ranking/etc.
-   - content: actual output data
-   - timestamp: creation time
-   - metadata: additional context
-
-2. Meta-review Agent READS accumulated outputs when triggered
-3. Meta-review Agent GENERATES synthesis feedback
-4. Meta-review Agent WRITES feedback to Context Memory:
-   - feedback_type: meta_review/research_overview
-   - target_agents: list of agents to receive feedback
-   - feedback_content: synthesized insights
-   - incorporation_strategy: how to use feedback
-
-5. Target Agents READ feedback on next execution
-6. Target Agents INCORPORATE feedback via prompt augmentation
-
-### Pattern 3: Tournament Coordination Protocol
-
-**Flow**: Ranking Agent → Supervisor → Multiple Worker Processes → Context Memory
-
-**Protocol**:
-1. Ranking Agent REQUESTS tournament via Supervisor:
-   - hypothesis_pairs: list of hypotheses to compare
-   - debate_format: type of scientific debate
-   - evaluation_criteria: scoring parameters
-
-2. Supervisor CREATES parallel debate tasks
-3. Multiple Worker Processes EXECUTE debates concurrently
-4. Each debate WRITES results to Context Memory:
-   - debate_id: unique identifier
-   - winner_id: winning hypothesis
-   - loser_id: losing hypothesis
-   - debate_transcript: full debate content
-   - confidence_score: result certainty
-
-5. Ranking Agent READS all debate results
-6. Ranking Agent UPDATES Elo ratings
-7. Ranking Agent WRITES updated rankings to Context Memory
-
-## Data Exchange Formats
-
-### Standard Message Structure
-```
-Message:
-  header:
-    message_id: string (UUID)
-    source_agent: string
-    target_agent: string (or "broadcast")
-    timestamp: datetime
-    message_type: string
-  payload:
-    data: agent-specific content
-    metadata: optional context
-  routing:
-    priority: integer (1-10)
-    expires_at: datetime (optional)
+# Binary releases
+# Download from GitHub Releases
 ```
 
-### Context Memory Entry Structure
+## Command Structure
+
+### Top-Level Commands
+
 ```
-ContextEntry:
-  entry_id: string (UUID)
-  agent_id: string (creator)
-  entry_type: string (hypothesis/review/ranking/feedback/etc.)
-  content: structured data
-  created_at: datetime
-  updated_at: datetime
-  version: integer
-  dependencies: list[entry_id]
-```
-
-## Synchronization Protocols
-
-### 1. Read-Before-Write Protocol
-Agents MUST:
-1. READ relevant Context Memory entries
-2. VALIDATE no conflicting updates occurred
-3. WRITE new results with version tracking
-4. RETRY if version conflict detected
-
-### 2. Dependency Resolution Protocol
-When task has dependencies:
-1. Agent CHECKS all dependency task_ids are complete
-2. Agent READS outputs from dependent tasks
-3. Agent PROCEEDS only when all dependencies satisfied
-4. Agent REPORTS error if dependencies fail
-
-### 3. Resource Coordination Protocol
-For shared resources (web search, external tools):
-1. Agent REQUESTS resource lock from Supervisor
-2. Supervisor GRANTS or QUEUES request based on availability
-3. Agent USES resource within time limit
-4. Agent RELEASES resource on completion
-5. Supervisor REALLOCATES to queued requests
-
-## Error Handling Protocols
-
-### 1. Task Failure Protocol
-When agent encounters error:
-1. Agent WRITES error details to Context Memory
-2. Agent SIGNALS failure to Supervisor
-3. Supervisor EVALUATES retry strategy
-4. Supervisor MAY reassign task or escalate to scientist
-
-### 2. Communication Timeout Protocol
-For time-sensitive operations:
-1. Supervisor SETS timeout for each task
-2. Worker Process MONITORS execution time
-3. If timeout exceeded:
-   - Worker INTERRUPTS agent execution
-   - Worker WRITES partial results if available
-   - Supervisor DECIDES on retry or alternative approach
-
-### 3. State Consistency Protocol
-To maintain system coherence:
-1. Agents MUST use atomic writes
-2. Agents MUST handle partial state gracefully
-3. Supervisor PERFORMS periodic consistency checks
-4. System PROVIDES rollback capability for critical errors
-
-## Agent Interaction Examples
-
-### Example 1: Hypothesis Generation and Review
-```
-1. Supervisor assigns Generation Agent task
-2. Generation Agent:
-   - READS research goal from Context Memory
-   - READS previous meta-review feedback
-   - GENERATES new hypotheses
-   - WRITES hypotheses to Context Memory
-   
-3. Supervisor detects new hypotheses
-4. Supervisor assigns Reflection Agent task
-5. Reflection Agent:
-   - READS hypotheses from Context Memory
-   - PERFORMS initial review
-   - WRITES reviews to Context Memory
-   
-6. Process continues through ranking and evolution
+co-scientist
+├── login                  # Authenticate (OAuth or local)
+├── logout                 # Clear authentication
+├── config                 # Manage configuration
+│   ├── get <key>          # Get configuration value
+│   ├── set <key> <value>  # Set configuration value
+│   └── list               # List all configuration
+├── research               # Research project management
+│   ├── start <goal>       # Start new research
+│   ├── status <id>        # Get project status
+│   ├── list               # List all projects
+│   ├── pause <id>         # Pause research
+│   ├── resume <id>        # Resume research
+│   └── export <id>        # Export results
+├── hypotheses             # Hypothesis operations
+│   ├── list               # List hypotheses
+│   ├── show <id>          # Show hypothesis details
+│   ├── generate           # Generate new hypotheses
+│   ├── evolve <id>        # Evolve hypothesis
+│   └── add                # Add custom hypothesis
+├── review                 # Review operations
+│   ├── create <hyp-id>    # Review hypothesis
+│   ├── show <id>          # Show review details
+│   └── list               # List reviews
+├── rank                   # Ranking operations
+│   └── tournament <research-id>  # Run tournament
+└── results                # Results and exports
+    ├── summary <research-id>     # Show summary
+    └── export <research-id>      # Export results
 ```
 
-### Example 2: Feedback-Driven Improvement
-```
-1. Multiple agents complete initial round
-2. Supervisor triggers Meta-review Agent
-3. Meta-review Agent:
-   - READS all reviews and rankings
-   - IDENTIFIES patterns and weaknesses
-   - WRITES targeted feedback for each agent type
-   
-4. On next iteration:
-   - Generation Agent READS its feedback
-   - Generation Agent ADJUSTS strategy based on feedback
-   - Process demonstrates improvement without retraining
+## Behavioral Contracts
+
+### Research Management
+
+#### co-scientist research start
+
+Start a new research project.
+
+**Signature**:
+```bash
+co-scientist research start <goal> [OPTIONS]
 ```
 
-### Example 3: Parallel Tournament Execution
+**Options**:
 ```
-1. Ranking Agent needs to compare 50 hypothesis pairs
-2. Ranking Agent requests tournament from Supervisor
-3. Supervisor:
-   - CREATES 50 debate tasks
-   - DISTRIBUTES across available workers
-   - MONITORS completion progress
-   
-4. Workers execute debates in parallel
-5. Each debate result written to Context Memory
-6. Ranking Agent:
-   - WAITS for all debates to complete
-   - READS all results atomically
-   - COMPUTES new Elo ratings
-   - WRITES updated rankings
+<goal>                    Research objective (required)
+--domain TEXT             Scientific domain (biology, chemistry, etc.)
+--count INTEGER           Number of hypotheses to generate [default: 20]
+--method TEXT             Generation method [default: literature_based]
+--timeout INTEGER         Maximum time in minutes
+--format TEXT             Output format (text, json, yaml) [default: text]
+--config FILE             Research configuration file
 ```
 
-## Performance Characteristics
+**Interactive Mode** (TTY detected):
+```bash
+$ co-scientist research start
+? Enter research goal: Find treatments for liver fibrosis
+? Domain (optional): biology
+? Hypothesis count: 30
+? Generation method: literature_based
 
-### Latency Expectations
-- Intra-system communication: milliseconds
-- Agent task execution: seconds to minutes
-- Full iteration cycle: minutes to hours
-- Dependent on task complexity and external tool usage
-
-### Scalability Considerations
-- Agents scale horizontally as worker processes
-- Communication overhead grows with agent count
-- Context Memory must handle concurrent access
-- Supervisor becomes bottleneck at extreme scale
-
-## Natural Language Interaction
-
-Scientists interact with the system through natural language commands that the Supervisor translates into agent tasks:
-
-**Scientist**: "Focus the next generation round on hypotheses that involve protein-protein interactions"
-
-**System Response**:
-1. Supervisor PARSES instruction
-2. Supervisor WRITES guidance to Context Memory
-3. Generation Agent READS guidance on next execution
-4. Generation Agent EMPHASIZES protein interactions in output
-
-## Success Metrics
-
-1. **Communication Reliability**: 99.9% message delivery
-2. **State Consistency**: No lost updates or race conditions
-3. **Latency**: 95th percentile task assignment < 1 second
-4. **Throughput**: Support 100+ concurrent agent executions
-5. **Feedback Effectiveness**: Measurable improvement from feedback incorporation
----
-
-### 006 task queue behavior
-
-# Task Queue Behavior Specification
-
-**Type**: System Component  
-**Interactions**: Supervisor Agent, Worker Processes, Context Memory
-
-## Prerequisites
-- Read: Multi-Agent Architecture Specification
-- Read: Supervisor Agent Specification
-- Understand: Asynchronous execution patterns and worker pool concepts
-
-## Overview
-
-The Task Queue is the central coordination mechanism that enables asynchronous, scalable execution of agent tasks in the AI Co-Scientist system. It manages the flow of work from the Supervisor Agent to Worker Processes, supporting continuous operation and flexible resource allocation.
-
-## Core Behaviors
-
-### 1. Task Lifecycle Management
-
-The queue manages tasks through the following states:
-- **Pending**: Task created and waiting for execution
-- **Assigned**: Task assigned to a worker process
-- **Executing**: Task being processed by an agent
-- **Completed**: Task finished successfully
-- **Failed**: Task execution failed
-- **Retrying**: Task scheduled for retry after failure
-
-State transitions:
-```
-Pending → Assigned → Executing → Completed
-                   ↓           ↓
-                   Failed → Retrying → Pending
+✓ Research started
+  ID: res_abc123
+  Status: initializing
+  Estimated time: 2.5 hours
 ```
 
-### 2. Priority-Based Ordering
+**Non-Interactive Mode** (scripting):
+```bash
+$ co-scientist research start \
+    "Find treatments for liver fibrosis" \
+    --domain biology \
+    --count 30 \
+    --format json
 
-Tasks are ordered based on:
-- **Priority Level**: High, Medium, Low (as assigned by Supervisor)
-- **Creation Time**: FIFO within same priority level
-- **Retry Count**: Failed tasks may have adjusted priority
-- **Agent Type**: Certain agents may have inherent priority boosts
-
-Priority rules:
-- High priority tasks always execute before lower priorities
-- Within same priority: older tasks execute first
-- Starvation prevention: Low priority tasks eventually promote if waiting too long
-
-### 3. Worker Assignment
-
-The queue matches tasks to available workers:
-- **Worker Registration**: Workers announce availability to queue
-- **Task Matching**: Queue assigns next eligible task to available worker
-- **Heartbeat Monitoring**: Workers send periodic heartbeats
-- **Worker Timeout**: Tasks reassigned if worker stops responding
-
-Assignment constraints:
-- One task per worker at a time
-- Tasks cannot be assigned to multiple workers
-- Worker must acknowledge assignment within timeout period
-
-### 4. Queue Capacity Management
-
-The queue enforces capacity limits:
-- **Maximum Queue Size**: Total task limit across all priorities
-- **Priority Quotas**: Maximum tasks per priority level
-- **Backpressure**: Supervisor notified when approaching limits
-- **Overflow Handling**: Oldest low-priority tasks dropped if at capacity
-
-Capacity behaviors:
-- New high-priority tasks can displace low-priority tasks
-- Queue depth metrics available for monitoring
-- Configurable warning thresholds
-
-## Inputs
-
-### Task Submission
+{"research_id": "res_abc123", "status": "initializing", "goal": "Find treatments for liver fibrosis", "domain": "biology", "hypothesis_count": 0, "estimated_time_hours": 2.5}
 ```
-Task {
-    id: unique_identifier
-    agent_type: Generation|Reflection|Ranking|Evolution|Proximity|MetaReview
-    priority: High|Medium|Low
-    payload: agent-specific data
-    dependencies: list of task_ids (optional)
-    retry_policy: {max_attempts, backoff_strategy}
-    timeout: maximum execution time
-    created_at: timestamp
+
+**Exit Codes**:
+- `0` - Research started successfully
+- `64` - Invalid research goal (too short, unsafe, etc.)
+- `70` - Internal error (LLM failure, system unavailable)
+
+**Behavior**:
+1. Validates research goal using Safety Framework (spec 020)
+2. Creates research ID and initializes Context Memory state
+3. Submits initial generation tasks to Supervisor Agent
+4. Returns immediately with research ID (non-blocking)
+5. Logs all parameters for audit trail
+
+#### co-scientist research status
+
+Get current status of a research project.
+
+**Signature**:
+```bash
+co-scientist research status <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Output format (text, json, yaml) [default: text]
+--watch                   Continuously update status (Ctrl+C to stop)
+--interval INTEGER        Update interval in seconds [default: 5]
+```
+
+**Text Output**:
+```bash
+$ co-scientist research status res_abc123
+Research: Find treatments for liver fibrosis
+Status: active
+Progress: 67% complete
+
+Hypotheses:
+  Generated: 47
+  Reviewed: 35
+  In tournament: 20
+
+Top Hypothesis:
+  ID: hyp_def456
+  Summary: Target KDM4A demethylase to reverse stellate cell activation
+  ELO: 1432
+  Status: reviewed
+
+Last Update: 2 minutes ago
+Estimated Completion: 45 minutes
+```
+
+**JSON Output**:
+```bash
+$ co-scientist research status res_abc123 --format json
+{
+  "research_id": "res_abc123",
+  "goal": "Find treatments for liver fibrosis",
+  "status": "active",
+  "progress": 0.67,
+  "hypotheses_generated": 47,
+  "hypotheses_reviewed": 35,
+  "hypotheses_in_tournament": 20,
+  "top_hypothesis": {
+    "id": "hyp_def456",
+    "summary": "Target KDM4A demethylase to reverse stellate cell activation",
+    "elo_score": 1432,
+    "status": "reviewed"
+  },
+  "last_update": "2025-10-15T14:23:00Z",
+  "estimated_completion_minutes": 45
 }
 ```
 
-### Worker Commands
-- **Register**: Worker announces availability with capabilities
-- **Heartbeat**: Worker confirms active status
-- **Complete**: Worker reports task completion with results
-- **Fail**: Worker reports task failure with error details
-- **Request**: Worker requests next available task
-
-### Management Commands
-- **Query**: Get queue status and metrics
-- **Purge**: Remove tasks matching criteria
-- **Pause**: Temporarily stop task assignment
-- **Resume**: Restart task assignment
-- **Rebalance**: Redistribute tasks among workers
-
-## Outputs
-
-### To Workers
-```
-Assignment {
-    task: complete task object
-    assignment_id: unique assignment identifier
-    deadline: execution deadline timestamp
-    acknowledgment_required_by: timestamp
-}
+**Watch Mode**:
+```bash
+$ co-scientist research status res_abc123 --watch
+Research: Find treatments for liver fibrosis
+Status: active | Progress: 67% | Hypotheses: 47 | Reviews: 35
+[Updates every 5 seconds, press Ctrl+C to stop]
 ```
 
-### To Supervisor
-```
-QueueStatus {
-    depth: {high: N, medium: N, low: N}
-    workers: {active: N, idle: N, failed: N}
-    throughput: tasks_per_minute
-    average_wait_time: by_priority
-    failed_tasks: recent_failures
-    capacity_warnings: if approaching limits
-}
-```
+**Exit Codes**:
+- `0` - Status retrieved successfully
+- `1` - Research ID not found
+- `70` - Internal error
 
-### Task Results
-```
-TaskResult {
-    task_id: original task identifier
-    status: Completed|Failed
-    result: agent-specific output (if completed)
-    error: error details (if failed)
-    execution_time: duration
-    worker_id: executing worker
-    completed_at: timestamp
-}
+### Hypothesis Operations
+
+#### co-scientist hypotheses list
+
+List hypotheses for a research project.
+
+**Signature**:
+```bash
+co-scientist hypotheses list [OPTIONS]
 ```
 
-## Queue Operations
+**Options**:
+```
+--research-id TEXT        Filter by research project
+--status TEXT             Filter by status (pending, reviewed, evolved)
+--min-elo FLOAT           Minimum ELO score
+--limit INTEGER           Maximum results [default: 50]
+--format TEXT             Output format (text, json, yaml, table) [default: table]
+--fields TEXT             Comma-separated fields for JSON output
+--sort-by TEXT            Sort field (elo, created, status) [default: elo]
+--template TEXT           Go template for custom formatting
+```
 
-### Core Operations
+**Table Output** (default):
+```bash
+$ co-scientist hypotheses list --research-id res_abc123
+ID          SUMMARY                                         ELO    STATUS
+hyp_abc     Target KDM4A demethylase                       1432   reviewed
+hyp_def     Inhibit DNMT3B methylation                     1398   reviewed
+hyp_ghi     Block TGF-β signaling pathway                  1365   pending
+hyp_jkl     Activate SIRT1 deacetylase                     1342   reviewed
+hyp_mno     Combine vitamin D + metformin                  1318   evolved
 
-1. **Enqueue**: Add new task with validation
-   - Validate task structure
-   - Check capacity limits
-   - Assign to appropriate priority queue
-   - Trigger worker notification if idle workers exist
+Showing 5 of 47 hypotheses (use --limit to see more)
+```
 
-2. **Dequeue**: Retrieve next task for worker
-   - Select highest priority available task
-   - Check task dependencies satisfied
-   - Mark task as assigned
-   - Start assignment timeout timer
+**JSON Output**:
+```bash
+$ co-scientist hypotheses list --research-id res_abc123 --format json --limit 2
+[
+  {
+    "id": "hyp_abc",
+    "research_id": "res_abc123",
+    "summary": "Target KDM4A demethylase",
+    "elo_score": 1432,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:00:00Z"
+  },
+  {
+    "id": "hyp_def",
+    "research_id": "res_abc123",
+    "summary": "Inhibit DNMT3B methylation",
+    "elo_score": 1398,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:05:00Z"
+  }
+]
+```
 
-3. **Requeue**: Return task to queue
-   - Used for retry after failure
-   - Adjust priority based on retry policy
-   - Reset task state to pending
-   - Increment retry counter
+**Field-Specific JSON** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --format json --fields id,summary,elo_score
+[
+  {"id": "hyp_abc", "summary": "Target KDM4A demethylase", "elo_score": 1432},
+  {"id": "hyp_def", "summary": "Inhibit DNMT3B methylation", "elo_score": 1398}
+]
+```
 
-### Advanced Operations
+**Template Formatting** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --template "{{.id}}: {{.summary}} ({{.elo_score}})"
+hyp_abc: Target KDM4A demethylase (1432)
+hyp_def: Inhibit DNMT3B methylation (1398)
+```
 
-1. **Dependency Resolution**
-   - Track task completion status
-   - Only assign tasks with satisfied dependencies
-   - Notify dependent tasks when prerequisites complete
+**jq Integration**:
+```bash
+# Get IDs of high-ELO hypotheses
+$ co-scientist hypotheses list --format json | jq '.[] | select(.elo_score > 1400) | .id'
+"hyp_abc"
 
-2. **Dead Letter Queue**
-   - Move permanently failed tasks to DLQ
-   - Preserve failure history for analysis
-   - Allow manual retry from DLQ
+# Count hypotheses by status
+$ co-scientist hypotheses list --format json | jq 'group_by(.status) | map({status: .[0].status, count: length})'
+[
+  {"status": "pending", "count": 12},
+  {"status": "reviewed", "count": 35}
+]
+```
 
-3. **Queue Persistence**
-   - Periodic snapshots to Context Memory
-   - Restore queue state after system restart
-   - Maintain task ordering and state
+**Exit Codes**:
+- `0` - Hypotheses listed successfully
+- `1` - Research ID not found
+- `70` - Internal error
+
+#### co-scientist hypotheses evolve
+
+Evolve an existing hypothesis using specified strategy.
+
+**Signature**:
+```bash
+co-scientist hypotheses evolve <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to evolve (required)
+--strategy TEXT           Evolution strategy [default: refine]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Strategies**:
+- `refine` - Improve specificity and testability
+- `combine` - Merge with complementary hypothesis
+- `simplify` - Reduce complexity while preserving insight
+- `paradigm_shift` - Challenge fundamental assumptions
+
+**Behavior**:
+1. Retrieves hypothesis from Context Memory
+2. Submits evolution task to Supervisor Agent
+3. Waits for completion (blocking operation)
+4. Returns evolved hypothesis with new ID
+5. Original hypothesis remains in system
+
+**Exit Codes**:
+- `0` - Evolution successful
+- `1` - Hypothesis ID not found
+- `64` - Invalid strategy
+- `70` - Internal error
+
+### Review Operations
+
+#### co-scientist review create
+
+Create a review for a hypothesis.
+
+**Signature**:
+```bash
+co-scientist review create <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to review (required)
+--type TEXT               Review type [default: initial]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Review Types**:
+- `initial` - Quick initial assessment
+- `deep_verification` - Thorough literature-based review
+- `simulation` - Simulated experimental outcomes
+
+**Behavior**:
+1. Submits review task to Reflection Agent
+2. Waits for completion (blocking operation)
+3. Stores review in Context Memory
+4. Updates hypothesis ELO score if tournament active
+5. Returns review ID and summary
+
+### Results Operations
+
+#### co-scientist results export
+
+Export research results in specified format.
+
+**Signature**:
+```bash
+co-scientist results export <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Export format [default: markdown]
+--output FILE             Output file path (default: stdout)
+--top-n INTEGER           Include top N hypotheses [default: 10]
+--template TEXT           Custom template file
+--include-protocols       Include experimental protocols
+```
+
+**Export Formats**:
+- `markdown` - Markdown document
+- `json` - Structured JSON
+- `yaml` - YAML format
+- `pdf` - PDF report (requires LaTeX)
+- `docx` - Word document
+- `html` - HTML report
+- `nih-aims` - NIH Specific Aims page (see spec 019)
+
+**Behavior**:
+1. Retrieves research results from Context Memory
+2. Applies formatting per spec 019 (Output Formats)
+3. Generates document with top hypotheses, reviews, protocols
+4. Writes to file or stdout
+5. Returns exit code based on success
+
+**Example**:
+```bash
+# Export to markdown file
+$ co-scientist results export res_abc123 --format markdown --output results.md
+
+# Export to JSON (stdout, pipe to jq)
+$ co-scientist results export res_abc123 --format json | jq '.top_hypotheses[0]'
+
+# Generate NIH Specific Aims page
+$ co-scientist results export res_abc123 --format nih-aims --output aims.pdf
+```
+
+## Output Formats
+
+### Format Specifications
+
+All commands support three primary output modes:
+
+#### Text Format (Human-Readable)
+- **Default** for interactive terminal usage
+- Uses **Rich** library for colored, formatted output
+- Tables with proper alignment
+- Progress indicators for long operations
+- Summary statistics and highlights
+
+#### JSON Format (Machine-Readable)
+- **Structured** data for programmatic consumption
+- **jq-compatible** for command-line processing
+- **AI assistant friendly** for Claude/GPT parsing
+- Includes all fields (not just display fields)
+- Supports field filtering with `--fields` flag
+
+#### YAML Format (Configuration-Friendly)
+- Human-readable structured format
+- Useful for configuration files
+- Easy to edit manually
+- Compatible with YAML parsers
+
+### Streaming Output
+
+For long-running operations, commands support streaming:
+
+```bash
+$ co-scientist research start "goal" --stream
+{"type": "started", "research_id": "res_abc123"}
+{"type": "status", "message": "Generating hypotheses...", "progress": 0.1}
+{"type": "hypothesis", "id": "hyp_abc", "summary": "..."}
+{"type": "hypothesis", "id": "hyp_def", "summary": "..."}
+{"type": "status", "message": "Running tournament...", "progress": 0.8}
+{"type": "complete", "research_id": "res_abc123", "hypothesis_count": 47}
+```
+
+This enables:
+- Real-time progress monitoring
+- Incremental processing
+- Early result consumption
+- Better UX for slow operations
+
+## Authentication
+
+### Authentication Modes
+
+#### Local Mode (Default)
+For single-user, local-only usage:
+
+```bash
+$ co-scientist login --local
+Username: scientist@university.edu
+Password: ********
+✓ Logged in locally
+
+# Credentials stored in ~/.co-scientist/.token (mode 0600)
+# Uses system keyring when available
+```
+
+**Security**:
+- Password hashed with bcrypt
+- Token stored in user's home directory
+- File permissions: read/write for owner only
+- Optional: Use system keychain (macOS/Linux/Windows)
+
+#### OAuth 2.1 Mode
+For multi-user, cloud-based usage:
+
+```bash
+$ co-scientist login --oauth
+Opening browser for authentication...
+[Browser opens to https://auth.co-scientist.ai]
+✓ Authenticated successfully
+Token expires: 2025-10-16 14:00:00
+```
+
+**OAuth Flow**:
+1. Generates PKCE code verifier and challenge
+2. Opens browser to authorization URL
+3. User authenticates and authorizes
+4. Receives authorization code
+5. Exchanges code for access token (with PKCE verifier)
+6. Stores access token and refresh token securely
+7. Automatically refreshes when token expires
+
+**Configuration**:
+```yaml
+# ~/.co-scientist/config.yaml
+auth:
+  mode: oauth  # or 'local'
+  oauth:
+    client_id: co-scientist-cli
+    auth_url: https://auth.co-scientist.ai/authorize
+    token_url: https://auth.co-scientist.ai/token
+    scopes:
+      - research:read
+      - research:write
+      - hypotheses:generate
+```
+
+### Logout
+
+```bash
+$ co-scientist logout
+✓ Logged out successfully
+# Clears stored tokens
+```
+
+## Configuration Management
+
+### Configuration File
+
+Located at `~/.co-scientist/config.yaml`:
+
+```yaml
+# API Configuration
+api:
+  base_url: https://api.co-scientist.ai
+  timeout: 120  # seconds
+
+# Authentication
+auth:
+  mode: local  # or 'oauth'
+  client_id: co-scientist-cli
+
+# LLM Provider
+llm:
+  provider: argo
+  default_model: o3
+  base_url: http://localhost:8000/v1  # for local development
+
+# Output Preferences
+output:
+  default_format: text  # text, json, yaml
+  color: auto  # auto, always, never
+  pager: auto  # Use pager for long output (less, more)
+  table_style: simple  # simple, grid, fancy_grid
+
+# Research Defaults
+research:
+  default_hypothesis_count: 20
+  default_generation_method: literature_based
+  default_evolution_strategy: refine
+
+# Logging
+logging:
+  level: INFO  # DEBUG, INFO, WARNING, ERROR
+  file: ~/.co-scientist/cli.log
+```
+
+### Configuration Commands
+
+```bash
+# Get single value
+$ co-scientist config get output.default_format
+text
+
+# Set single value
+$ co-scientist config set output.default_format json
+✓ Configuration updated
+
+# List all configuration
+$ co-scientist config list
+api.base_url=https://api.co-scientist.ai
+api.timeout=120
+auth.mode=local
+output.default_format=json
+...
+```
+
+## Shell Completion
+
+### Installation
+
+```bash
+# Bash
+$ co-scientist --install-completion bash
+Completion installed to ~/.bashrc
+Please restart your shell or run: source ~/.bashrc
+
+# Zsh
+$ co-scientist --install-completion zsh
+Completion installed to ~/.zshrc
+Please restart your shell or run: source ~/.zshrc
+
+# Fish
+$ co-scientist --install-completion fish
+Completion installed to ~/.config/fish/completions/
+```
+
+### Completion Features
+
+- **Command completion**: Tab-completes all commands and subcommands
+- **Option completion**: Tab-completes flags and options
+- **Dynamic value completion**: Tab-completes research IDs, hypothesis IDs from Context Memory
+- **File path completion**: Tab-completes file paths for `--output`, `--config`
+- **Help text**: Shows option descriptions during completion
+
+**Example**:
+```bash
+$ co-scientist research <TAB>
+start   status   list   pause   resume   export
+
+$ co-scientist hypotheses show <TAB>
+hyp_abc   hyp_def   hyp_ghi   # (dynamically loaded from Context Memory)
+
+$ co-scientist research start --<TAB>
+--domain   --count   --method   --timeout   --format   --config
+```
 
 ## Error Handling
 
-### Worker Failures
-- **Timeout**: Reassign task if worker doesn't respond
-- **Crash**: Detect missing heartbeats and reassign tasks
-- **Partial Failure**: Allow worker to report partial progress
+### Exit Codes
 
-### Task Failures
-- **Retry Logic**: Exponential backoff with jitter
-- **Max Retries**: Move to dead letter queue after limit
-- **Failure Patterns**: Track and report systematic failures
+Following standard Unix conventions:
 
-### System Failures
-- **Queue Overflow**: Gracefully reject new tasks
-- **Persistence Failure**: Continue operating, alert Supervisor
-- **Recovery**: Restore from last checkpoint in Context Memory
+```
+0   - Success
+1   - General error (resource not found, invalid operation)
+2   - Misuse of command (invalid arguments, wrong number of parameters)
+64  - Input data error (validation failed, unsafe research goal)
+65  - Input file missing (config file, template file not found)
+70  - Internal error (system failure, LLM unavailable, database error)
+130 - Interrupted by user (Ctrl+C)
+```
+
+### Error Messages
+
+**Format**:
+```bash
+Error: <clear description of what went wrong>
+Cause: <root cause if available>
+Suggestion: <actionable suggestion for resolution>
+
+Exit code: <code>
+```
+
+**Examples**:
+
+```bash
+$ co-scientist research start "short"
+Error: Research goal too short (minimum 10 characters)
+Suggestion: Provide a more detailed research objective
+Example: "Find novel therapeutic targets for liver fibrosis"
+
+Exit code: 64
+```
+
+```bash
+$ co-scientist hypotheses show hyp_invalid
+Error: Hypothesis not found: hyp_invalid
+Suggestion: Use 'co-scientist hypotheses list' to see available hypotheses
+
+Exit code: 1
+```
+
+```bash
+$ co-scientist research start "valid goal"
+Error: Failed to connect to LLM provider
+Cause: Network timeout after 30 seconds
+Suggestion: Check your internet connection or configure a local LLM provider
+See: https://docs.co-scientist.ai/setup/local-llm
+
+Exit code: 70
+```
+
+### Error Handling for Scripting
+
+Scripts can check exit codes:
+
+```bash
+#!/bin/bash
+
+if co-scientist research start "Find AML treatments" --format json > /tmp/research.json; then
+    research_id=$(jq -r '.research_id' < /tmp/research.json)
+    echo "Research started: $research_id"
+else
+    exit_code=$?
+    echo "Failed to start research (exit code: $exit_code)"
+    exit $exit_code
+fi
+```
+
+## Integration with System Components
+
+### Supervisor Agent Integration
+```python
+# CLI calls Supervisor Agent methods directly
+from src.agents.supervisor import SupervisorAgent
+
+supervisor = SupervisorAgent(
+    task_queue=task_queue,
+    context_memory=context_memory,
+    llm_provider=llm_provider
+)
+
+# CLI command implementation
+async def start_research(goal: str, domain: str = None):
+    # Create research configuration
+    research_id = generate_research_id()
+
+    # Store in Context Memory
+    await context_memory.set(f"research:{research_id}:goal", goal)
+    await context_memory.set(f"research:{research_id}:domain", domain)
+
+    # Submit initial tasks via Supervisor
+    await supervisor.create_task(
+        agent_type="generation",
+        priority=3,
+        parameters={"research_id": research_id, "goal": goal}
+    )
+
+    return research_id
+```
+
+### Context Memory Integration
+- CLI reads/writes directly to Context Memory
+- No intermediate API layer
+- Consistent state across CLI and other interfaces
+- Supports local file-based or remote database storage
+
+### Safety Framework Integration
+- All research goals validated by Safety Framework (spec 020)
+- Unsafe goals rejected with clear explanation
+- Multi-layer safety checks applied
+- Audit logging for all operations
 
 ## Performance Characteristics
 
-### Latency Guarantees
-- Task assignment: < 100ms for available worker
-- State transitions: < 50ms
-- Query operations: < 10ms
+### Response Times
 
-### Throughput
-- Support 100+ concurrent workers
-- Handle 1000+ tasks per minute
-- Scale with worker pool size
+Target response times for CLI operations:
 
-### Reliability
-- No task loss during normal operation
-- At-most-once execution guarantee
-- Eventual consistency for distributed state
+- **Acknowledgment**: <1 second (start_research returns immediately)
+- **Status queries**: <2 seconds (read from Context Memory)
+- **List operations**: <3 seconds (for <100 items)
+- **Synchronous operations**: Variable (evolve, review - depends on LLM)
 
-## Monitoring and Observability
+### Optimization Strategies
 
-The queue exposes metrics for:
-- Queue depth by priority
-- Task wait times
-- Worker utilization
-- Failure rates by agent type
-- Throughput and latency percentiles
+- **Lazy loading**: Only fetch data when needed
+- **Caching**: Cache Context Memory queries for repeated reads
+- **Pagination**: Limit default result counts
+- **Async operations**: Non-blocking for long tasks
+- **Progress indicators**: Show activity during waits
 
-Alerting triggers:
-- Queue depth exceeds threshold
-- Worker pool shrinks below minimum
-- Failure rate exceeds acceptable level
-- Tasks stuck in executing state
+## Testing Strategy
 
-## Configuration
+### Unit Tests
+```python
+# tests/unit/test_cli_commands.py
+from typer.testing import CliRunner
+from src.cli.main import app
 
-Queue behavior is configurable via:
+runner = CliRunner()
+
+def test_research_start_json_output():
+    """Test research start with JSON output."""
+    result = runner.invoke(app, [
+        "research", "start",
+        "Find AML treatments",
+        "--domain", "oncology",
+        "--format", "json"
+    ])
+
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "research_id" in data
+    assert data["goal"] == "Find AML treatments"
+    assert data["domain"] == "oncology"
+
+def test_research_start_invalid_goal():
+    """Test research start with too-short goal."""
+    result = runner.invoke(app, [
+        "research", "start", "short"
+    ])
+
+    assert result.exit_code == 64
+    assert "too short" in result.stdout.lower()
 ```
-QueueConfig {
-    max_queue_size: 10000
-    priority_quotas: {high: 1000, medium: 5000, low: 4000}
-    worker_timeout: 300 seconds
-    heartbeat_interval: 30 seconds
-    retry_policy: {
-        max_attempts: 3
-        backoff_base: 2
-        backoff_max: 300 seconds
-    }
-    persistence_interval: 60 seconds
-    starvation_threshold: 3600 seconds
-}
+
+### Integration Tests
+```python
+@pytest.mark.integration
+async def test_cli_full_workflow():
+    """Test complete CLI workflow."""
+    runner = CliRunner()
+
+    # Start research
+    result = runner.invoke(app, [
+        "research", "start", "Test goal", "--format", "json"
+    ])
+    assert result.exit_code == 0
+    research_id = json.loads(result.stdout)["research_id"]
+
+    # Wait for hypotheses
+    await asyncio.sleep(10)
+
+    # List hypotheses
+    result = runner.invoke(app, [
+        "hypotheses", "list",
+        "--research-id", research_id,
+        "--format", "json"
+    ])
+    assert result.exit_code == 0
+    hypotheses = json.loads(result.stdout)
+    assert len(hypotheses) > 0
 ```
 
-## Integration Points
+## Example Usage Scenarios
 
-### With Supervisor Agent
-- Receives task creation requests
-- Reports queue status and metrics
-- Accepts queue management commands
-- Provides backpressure signals
+### Scenario 1: Automated Research Pipeline
 
-### With Worker Processes
-- Manages worker lifecycle
-- Assigns tasks to workers
-- Collects task results
-- Monitors worker health
+```bash
+#!/bin/bash
+# automated_research.sh
 
-### With Context Memory
-- Persists queue state periodically
-- Restores state after restart
-- Stores dead letter queue
-- Archives completed task history
+set -e  # Exit on error
 
-## Example Scenarios
+# Start research
+echo "Starting research..."
+RESEARCH=$(co-scientist research start \
+    "Find novel AML therapeutic targets" \
+    --domain oncology \
+    --count 50 \
+    --format json)
 
-### Hypothesis Generation Burst
-1. Supervisor creates 50 Generation tasks (medium priority)
-2. Queue distributes across available workers
-3. As workers complete, queue assigns remaining tasks
-4. Queue reports completion metrics to Supervisor
+RESEARCH_ID=$(echo "$RESEARCH" | jq -r '.research_id')
+echo "Research ID: $RESEARCH_ID"
 
-### Tournament Scheduling
-1. Supervisor creates Ranking tasks (high priority)
-2. Queue ensures tournament tasks execute before others
-3. Failed matches retry with same priority
-4. Queue maintains tournament progress state
+# Wait for completion
+echo "Waiting for research to complete..."
+while true; do
+    STATUS=$(co-scientist research status "$RESEARCH_ID" --format json)
+    PROGRESS=$(echo "$STATUS" | jq -r '.progress')
 
-### System Recovery
-1. System restarts after failure
-2. Queue restores state from Context Memory
-3. Workers re-register with queue
-4. Incomplete tasks reassigned to workers
-5. Processing continues from last checkpoint
+    echo "Progress: $(echo "$PROGRESS * 100" | bc)%"
 
-## Error Recovery Behaviors
+    if (( $(echo "$PROGRESS >= 1.0" | bc -l) )); then
+        break
+    fi
 
-### Task Failure Recovery
+    sleep 60  # Check every minute
+done
+
+# Export results
+echo "Exporting results..."
+co-scientist results export "$RESEARCH_ID" \
+    --format nih-aims \
+    --output "aims_${RESEARCH_ID}.pdf"
+
+echo "Research complete! Results saved to aims_${RESEARCH_ID}.pdf"
+```
+
+### Scenario 2: Hypothesis Analysis Pipeline
+
+```bash
+#!/bin/bash
+# analyze_hypotheses.sh
+
+RESEARCH_ID="$1"
+
+# Get all high-ELO hypotheses
+HIGH_ELO=$(co-scientist hypotheses list \
+    --research-id "$RESEARCH_ID" \
+    --min-elo 1400 \
+    --format json)
+
+# Extract IDs
+HYP_IDS=$(echo "$HIGH_ELO" | jq -r '.[].id')
+
+# Evolve each hypothesis
+for HYP_ID in $HYP_IDS; do
+    echo "Evolving $HYP_ID..."
+    co-scientist hypotheses evolve "$HYP_ID" \
+        --strategy refine \
+        --format json >> evolved_hypotheses.json
+done
+
+echo "Evolved hypotheses saved to evolved_hypotheses.json"
+```
+
+### Scenario 3: Daily Research Report
+
+```bash
+#!/bin/bash
+# daily_report.sh
+
+# Get all active research projects
+PROJECTS=$(co-scientist research list --status active --format json)
+
+# Generate report
+echo "# Daily Research Report - $(date)" > daily_report.md
+echo "" >> daily_report.md
+
+# For each project
+echo "$PROJECTS" | jq -c '.[]' | while read -r PROJECT; do
+    PROJECT_ID=$(echo "$PROJECT" | jq -r '.id')
+    PROJECT_GOAL=$(echo "$PROJECT" | jq -r '.goal')
+
+    echo "## $PROJECT_GOAL" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get status
+    STATUS=$(co-scientist research status "$PROJECT_ID" --format json)
+
+    echo "- Progress: $(echo "$STATUS" | jq -r '.progress * 100')%" >> daily_report.md
+    echo "- Hypotheses: $(echo "$STATUS" | jq -r '.hypotheses_generated')" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get top 3 hypotheses
+    echo "### Top Hypotheses" >> daily_report.md
+    co-scientist hypotheses list \
+        --research-id "$PROJECT_ID" \
+        --limit 3 \
+        --format json | \
+        jq -r '.[] | "- **\(.summary)** (ELO: \(.elo_score))"' >> daily_report.md
+
+    echo "" >> daily_report.md
+done
+
+echo "Report saved to daily_report.md"
+```
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- CLI provides full transparency into system operations
+- Expert can intervene at any point
+- All decisions traceable through audit logs
+- Manual hypothesis submission supported
+
+### Safety Framework (spec 020)
+- Research goals validated before processing
+- Unsafe hypotheses clearly marked
+- Safety overrides available to experts
+- All safety decisions logged
+
+### Scientific Success Criteria (spec 002)
+- Outputs include quality metrics (ELO, novelty, etc.)
+- Filtering by quality thresholds supported
+- Experimental protocols included in exports
+- Citations and evidence preserved
+
+### Transparency and Explainability (spec 002)
+- All operations logged
+- Decision reasoning available in verbose mode
+- State always queryable
+- Audit trail complete
+
+## Future Enhancements
+
+### Planned Features
+- **Watch mode improvements**: Real-time updates with terminal UI (like k9s)
+- **Plugin system**: Custom commands and extensions
+- **Better diff support**: Compare hypotheses, show evolution changes
+- **Batch operations**: Process multiple research projects in parallel
+- **Tab completion enhancements**: Context-aware suggestions
+- **Vim/Emacs integration**: Edit hypotheses in preferred editor
+
+### Compatibility Commitments
+- **Semantic versioning**: Breaking changes only in major versions
+- **Deprecation policy**: 6-month warning before removal
+- **Config migration**: Automatic migration for minor/patch versions
+- **Backward compatibility**: Old scripts continue working
+
+This CLI specification provides a comprehensive, modern command-line interface for the AI Co-Scientist system, enabling expert users to automate, script, and integrate the system into their research workflows while maintaining full alignment with the system's core principles and existing components.
+
+---
+
+### 026 temporal behaviors
+
+# Temporal Behaviors Specification
+
+**Type**: System-wide Behaviors  
+**Status**: Core Specification
+
+## Prerequisites
+- Read: 005-supervisor-agent.md (orchestration timing)
+- Read: 012-meta-review-agent.md (periodic synthesis)
+- Read: 015-context-memory.md (checkpoint intervals)
+
+## Purpose
+
+This specification defines all temporal behaviors in the AI Co-Scientist system, clarifying when operations occur, how often they repeat, and what triggers various system activities. These behaviors ensure predictable, consistent system operation across all deployments.
+
+## System-Wide Temporal Definitions
+
+### Periodic Operations
+
+The system defines "periodic" operations based on configurable intervals with the following defaults:
 
 ```yaml
-task_failure_handling:
-  immediate_response:
-    - "Log failure details with full context"
-    - "Update task state to FAILED"
-    - "Notify Supervisor of failure"
-    - "Check retry policy eligibility"
+periodic_intervals:
+  meta_review_synthesis:
+    trigger: "BOTH"
+    iteration_count: 10
+    time_interval: "60 minutes"
+    description: "Synthesize feedback after 10 iterations OR 60 minutes, whichever comes first"
     
-  retry_decision:
-    retryable_failures:
-      - "Worker timeout"
-      - "Temporary resource unavailable"
-      - "Network errors"
-      - "Transient API failures"
+  context_checkpoint:
+    trigger: "BOTH"
+    task_count: 50
+    time_interval: "5 minutes"
+    description: "Create checkpoint after 50 tasks OR 5 minutes, whichever comes first"
+    
+  supervisor_statistics:
+    trigger: "EVENT"
+    event: "iteration_complete"
+    description: "Update statistics after each iteration completes"
+    
+  health_monitoring:
+    trigger: "TIME"
+    interval: "30 seconds"
+    description: "Check system health every 30 seconds"
+```
+
+### Staleness Definitions
+
+Data becomes "stale" based on age or lack of activity:
+
+```yaml
+staleness_thresholds:
+  hypothesis:
+    becomes_stale_after: "3 evolution cycles without Elo improvement"
+    handling: "Deprioritize in tournaments, mark for potential removal"
+    
+  feedback:
+    expires_after: "10 iterations"
+    handling: "Remove from agent prompts, archive for historical analysis"
+    
+  web_search_results:
+    cache_duration: "24 hours"
+    handling: "Invalidate cache, fetch fresh results on next access"
+    
+  tournament_matches:
+    timeout: "5 minutes"
+    handling: "Declare timeout, no Elo change, reschedule match"
+```
+
+## Agent-Specific Temporal Behaviors
+
+### Generation Agent
+```yaml
+timing:
+  activation: "On new research goal OR evolution request"
+  execution_timeout: "300 seconds per batch"
+  batch_size: "10-20 hypotheses"
+  retry_delay: "Exponential backoff: 5s, 15s, 45s"
+```
+
+### Reflection Agent
+```yaml
+timing:
+  activation: "Immediately after hypothesis generation/evolution"
+  review_timeout:
+    initial: "30 seconds"
+    full: "60 seconds"
+    deep_verification: "180 seconds"
+  queue_priority: "High for new hypotheses, medium for re-reviews"
+```
+
+### Ranking Agent
+```yaml
+timing:
+  activation: "After reflection completes OR on-demand for tournaments"
+  match_timeout: "60 seconds per comparison"
+  tournament_round_limit: "5 minutes for 100 hypotheses"
+  elo_update_frequency: "After each match completes"
+```
+
+### Evolution Agent
+```yaml
+timing:
+  activation: "After tournament establishes top 20% OR every 5 iterations"
+  evolution_timeout: "120 seconds per hypothesis"
+  cooldown_period: "Must wait 2 iterations between evolving same hypothesis"
+```
+
+### Proximity Agent
+```yaml
+timing:
+  activation: "After new hypotheses added OR every 3 iterations"
+  computation_timeout: "180 seconds for full graph update"
+  incremental_update: "30 seconds for new hypotheses only"
+```
+
+### Meta-review Agent
+```yaml
+timing:
+  activation: "Every meta_review_interval (see periodic_intervals)"
+  synthesis_timeout: "300 seconds"
+  feedback_incorporation: "Next iteration after synthesis completes"
+```
+
+## Iteration and Session Timing
+
+### Research Session Lifecycle
+```yaml
+session_timing:
+  initialization: "Up to 60 seconds for goal parsing and safety check"
+  
+  iteration_cycle:
+    minimum_duration: "5 minutes"
+    maximum_duration: "30 minutes"
+    components:
+      - generation: "20% of iteration time"
+      - reflection: "30% of iteration time"
+      - ranking: "30% of iteration time"  
+      - evolution: "15% of iteration time"
+      - overhead: "5% of iteration time"
       
-    non_retryable_failures:
-      - "Invalid task parameters"
-      - "Safety violation"
-      - "Permanent resource errors"
-      - "Maximum retries exceeded"
-      
-  retry_execution:
-    backoff_strategy: "Exponential: 5s, 30s, 120s"
-    priority_adjustment: "Maintain original priority"
-    context_preservation: "Include failure history"
-    worker_selection: "Prefer different worker"
+  termination_timeout: "24 hours maximum session duration"
+  graceful_shutdown: "Complete current iteration, then stop"
 ```
 
-### Worker Failure Recovery
+### Concurrency Timing
+```yaml
+concurrent_operations:
+  max_parallel_reflections: 10
+  max_parallel_tournaments: 5
+  max_parallel_evolutions: 3
+  
+  resource_contention:
+    wait_timeout: "30 seconds"
+    fallback: "Queue for next available slot"
+```
+
+## Timeout Escalation
+
+When operations exceed their allocated time:
 
 ```yaml
-worker_failure_handling:
-  detection:
-    heartbeat_timeout: "30 seconds"
-    task_timeout: "Agent-specific + buffer"
-    health_check_failure: "3 consecutive failures"
+timeout_handling:
+  warning_threshold: "80% of timeout"
+  action_at_warning: "Log performance warning"
+  
+  timeout_exceeded:
+    first_attempt: "Gracefully terminate, save partial results"
+    second_attempt: "Force terminate, mark as failed"
+    third_attempt: "Skip task, alert supervisor"
     
-  immediate_actions:
-    - "Mark worker as FAILED"
-    - "Reassign in-flight tasks"
-    - "Update worker pool metrics"
-    - "Alert monitoring system"
-    
-  task_reassignment:
-    - "Return task to PENDING state"
-    - "Increment failure count"
-    - "Add worker failure note"
-    - "Prioritize for quick reassignment"
-    
-  worker_replacement:
-    - "Spawn replacement if below minimum"
-    - "Rebalance load across remaining"
-    - "Update capacity planning"
+  cascading_timeouts:
+    threshold: "3 timeouts in 5 minutes"
+    action: "Pause agent, diagnostic mode"
 ```
 
-### Queue Overflow Recovery
+## Time-Based Triggers
 
+### Automatic Actions
 ```yaml
-overflow_handling:
-  prevention:
-    warning_at: "80% capacity"
-    critical_at: "95% capacity"
+scheduled_actions:
+  hypothesis_pruning:
+    when: "Every 20 iterations"
+    action: "Remove bottom 10% by Elo if > 500 hypotheses"
     
-  overflow_response:
-    preservation_priority:
-      1: "High priority tasks"
-      2: "Tasks with dependencies"
-      3: "Recently created tasks"
-      4: "Tasks with retry history"
-      
-    displacement_strategy:
-      - "Move low priority to dead letter queue"
-      - "Notify Supervisor of displaced tasks"
-      - "Log displacement events"
-      - "Attempt resubmission when space available"
+  memory_optimization:
+    when: "Every hour"
+    action: "Archive old iterations, compress context"
+    
+  performance_review:
+    when: "Every 100 iterations"
+    action: "Analyze agent performance, adjust timeouts"
 ```
 
-### Dependency Failure Handling
+## Temporal Coordination
 
+### Event Sequencing
 ```yaml
-dependency_failures:
-  detection:
-    - "Monitor dependent task states"
-    - "Check for circular dependencies"
-    - "Timeout on dependency wait"
+event_chains:
+  hypothesis_lifecycle:
+    sequence:
+      - "Generation completes"
+      - "Wait 0-5 seconds for batch accumulation"
+      - "Reflection begins"
+      - "Ranking queued after reflection"
+      - "Evolution eligible after ranking stabilizes"
     
-  resolution_strategies:
-    missing_dependency:
-      - "Wait up to timeout period"
-      - "Mark as blocked if timeout"
-      - "Notify Supervisor"
-      
-    failed_dependency:
-      - "Cancel dependent task"
-      - "Notify task creator"
-      - "Optional: retry entire chain"
-      
-    circular_dependency:
-      - "Detect cycle at submission"
-      - "Reject task with error"
-      - "Log dependency graph"
+  feedback_loop:
+    sequence:
+      - "Meta-review completes synthesis"
+      - "Wait for current iteration to complete"
+      - "Incorporate feedback at iteration boundary"
+      - "New iteration begins with updated prompts"
 ```
 
-## Temporal Behavior Specifications
+## Performance Expectations
 
-### Queue Operation Timing
-
+### Latency Requirements
 ```yaml
-queue_timing:
-  task_operations:
-    submission_processing: "< 10ms"
-    assignment_latency: "< 100ms"
-    state_update: "< 5ms"
-    query_response: "< 50ms"
-    
-  maintenance_operations:
-    dead_letter_processing: "Every 5 minutes"
-    metric_calculation: "Every 30 seconds"
-    state_checkpoint: "Every 60 seconds"
-    stale_task_cleanup: "Every 10 minutes"
-    
-  timeout_behaviors:
-    worker_acknowledgment: "5 seconds"
-    task_execution: "Agent-specific + 20%"
-    dependency_wait: "Maximum 5 minutes"
-    queue_operation: "30 seconds absolute max"
+response_times:
+  user_query_acknowledgment: "< 1 second"
+  first_hypothesis_generation: "< 30 seconds"
+  status_update_frequency: "Every 10 seconds during processing"
+  result_compilation: "< 5 seconds after termination"
 ```
 
-### Priority Escalation Timing
-
+### Throughput Targets
 ```yaml
-priority_timing:
-  starvation_prevention:
-    low_priority_wait: "10 minutes"
-    escalation_increment: "Medium after 10min, High after 20min"
-    
-  age_based_boost:
-    threshold: "5 minutes in queue"
-    boost_factor: "+10% priority score per minute"
-    
-  deadline_awareness:
-    urgent_threshold: "< 2 minutes to deadline"
-    immediate_execution: "Preempt lower priority"
+processing_rates:
+  hypotheses_per_hour: "100-500 depending on complexity"
+  reviews_per_minute: "20-30 initial reviews"
+  tournaments_per_iteration: "Sufficient for O(n log n) comparisons"
+  evolution_cycles_per_session: "5-20 depending on duration"
 ```
 
-## Conflict Resolution Protocols
+## Clock Synchronization
 
-### Concurrent Task Submission
+All system components MUST use consistent time sources:
+- Use UTC for all timestamps
+- Synchronize clocks within 1 second accuracy
+- Handle clock drift gracefully
+- Log all times with timezone information
 
-```yaml
-submission_conflicts:
-  duplicate_detection:
-    - "Hash task parameters"
-    - "Check within time window"
-    - "Merge or reject duplicates"
-    
-  ordering_guarantees:
-    - "Total order via timestamp"
-    - "Tie-breaker using task ID"
-    - "Preserve submission order per agent"
-    
-  batch_submission:
-    - "Atomic batch operations"
-    - "All-or-nothing acceptance"
-    - "Transactional semantics"
-```
+## Configuration Override
 
-### Worker Assignment Conflicts
+All temporal values MUST be configurable at deployment time:
+- Default values specified in this document
+- Override via configuration file
+- Runtime adjustment through supervisor
+- Validation to prevent invalid timeout configurations
 
-```yaml
-assignment_conflicts:
-  double_assignment_prevention:
-    - "Exclusive task locking"
-    - "Worker must confirm receipt"
-    - "Automatic unlock on timeout"
-    
-  worker_preference:
-    - "Affinity for similar tasks"
-    - "Load balancing override"
-    - "Failure isolation groups"
-    
-  race_condition_handling:
-    - "Compare-and-swap assignment"
-    - "Version numbers on tasks"
-    - "Conflict logged for analysis"
-```
+## Observable Behaviors
 
-## Quality Requirements
-
-### Enhanced Requirements
-
-#### Correctness
-- Never lose or duplicate tasks
-- Maintain strict priority ordering
-- Honor all task dependencies
-- Accurately track task states
-- **Guarantee exactly-once execution**
-- **Preserve task ordering within agent**
-
-#### Performance
-- Sub-second task assignment latency
-- Linear scaling with worker count
-- Minimal memory overhead per task
-- Efficient priority queue operations
-- **< 10ms conflict resolution**
-- **< 1s recovery from worker failure**
-
-#### Reliability
-- Graceful degradation under load
-- Automatic recovery from transient failures
-- Clear failure reporting
-- Comprehensive audit trail
-- **99.99% task completion guarantee**
-- **Zero task loss during recovery**
-- **Automatic healing from partial failures**
+Implementers MUST ensure these temporal behaviors are observable:
+- Log when periodic operations trigger
+- Record actual vs expected timing
+- Alert on consistent timeout violations
+- Provide timing metrics for monitoring
 ---
 
 ## Implementation Guidelines
@@ -4542,6 +5027,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Fri Oct 17 10:57:14 CDT 2025
-Task: Phase 16: Phase 16c: MCP Server (FastMCP) - 6 tasks (Create src/mcp/errors.py with custom MCPError classes, ...)
+Generated at: Sun Oct 19 13:29:43 CDT 2025
+Task: Phase 16: Phase 16d: Integration and Testing - 6 tasks (Create docs/cli-user-guide.md, ...)
 Selected specifications:        8 of       32 total

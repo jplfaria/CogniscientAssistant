@@ -854,12 +854,12 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Implement test_concurrent_cli_mcp_access
 
 #### Documentation
-- [ ] Create docs/cli-user-guide.md
-- [ ] Create docs/mcp-integration-guide.md
-- [ ] Create docs/api-reference.md
-- [ ] Add installation instructions
-- [ ] Add authentication setup guides
-- [ ] Add example workflows
+- [x] Create docs/cli-user-guide.md
+- [x] Create docs/mcp-integration-guide.md
+- [x] Create docs/api-reference.md
+- [x] Add installation instructions
+- [x] Add authentication setup guides
+- [x] Add example workflows
 
 ## Phase 17: Integration and Polish
 
