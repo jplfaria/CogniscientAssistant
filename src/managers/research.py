@@ -130,14 +130,15 @@ class ResearchManager:
         research_id = f"res_{uuid.uuid4().hex[:8]}"
 
         # Store in Context Memory
-        await self.context_memory.set(f"research:{research_id}:goal", goal)
-        await self.context_memory.set(f"research:{research_id}:domain", domain or "general")
-        await self.context_memory.set(f"research:{research_id}:status", "initializing")
+        # Note: Context Memory doesn't allow ':' in keys, use '_' instead
+        await self.context_memory.set(f"research_{research_id}_goal", goal)
+        await self.context_memory.set(f"research_{research_id}_domain", domain or "general")
+        await self.context_memory.set(f"research_{research_id}_status", "initializing")
         await self.context_memory.set(
-            f"research:{research_id}:created_at",
+            f"research_{research_id}_created_at",
             datetime.utcnow().isoformat()
         )
-        await self.context_memory.set(f"research:{research_id}:hypothesis_count", 0)
+        await self.context_memory.set(f"research_{research_id}_hypothesis_count", 0)
 
         # Submit initial generation tasks via Supervisor
         await self.supervisor.create_task(
@@ -184,12 +185,12 @@ class ResearchManager:
             ValueError: If research_id not found
         """
         # Fetch from Context Memory
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        goal = await self.context_memory.get(f"research_{research_id}_goal")
 
         if not goal:
             raise ValueError(f"Research project not found: {research_id}")
 
-        status = await self.context_memory.get(f"research:{research_id}:status")
+        status = await self.context_memory.get(f"research_{research_id}_status")
 
         # Get hypotheses and reviews
         all_hypotheses = await self.context_memory.get("hypotheses") or []
@@ -235,12 +236,12 @@ class ResearchManager:
             List of ResearchProject objects
         """
         # Get all research project keys
-        keys = await self.context_memory.list_keys(prefix="research:")
+        keys = await self.context_memory.list_keys(prefix="research_")
 
         # Extract unique research IDs
         research_ids = set()
         for key in keys:
-            # Keys are like "research:res_abc123:goal"
+            # Keys are like "research_res_abc123_goal"
             parts = key.split(":")
             if len(parts) >= 2:
                 research_ids.add(parts[1])
@@ -249,12 +250,12 @@ class ResearchManager:
         projects = []
         for research_id in sorted(research_ids):
             try:
-                goal = await self.context_memory.get(f"research:{research_id}:goal")
+                goal = await self.context_memory.get(f"research_{research_id}_goal")
                 if not goal:
                     continue
 
                 project_status = await self.context_memory.get(
-                    f"research:{research_id}:status"
+                    f"research_{research_id}_status"
                 )
 
                 # Filter by status if specified
@@ -262,13 +263,13 @@ class ResearchManager:
                     continue
 
                 domain = await self.context_memory.get(
-                    f"research:{research_id}:domain"
+                    f"research_{research_id}_domain"
                 )
                 created_at_str = await self.context_memory.get(
-                    f"research:{research_id}:created_at"
+                    f"research_{research_id}_created_at"
                 )
                 hypothesis_count = await self.context_memory.get(
-                    f"research:{research_id}:hypothesis_count"
+                    f"research_{research_id}_hypothesis_count"
                 ) or 0
 
                 # Parse created_at
@@ -309,12 +310,12 @@ class ResearchManager:
             ValueError: If research_id not found
         """
         # Check if project exists
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        goal = await self.context_memory.get(f"research_{research_id}_goal")
         if not goal:
             raise ValueError(f"Research project not found: {research_id}")
 
         # Update status to paused
-        await self.context_memory.set(f"research:{research_id}:status", "paused")
+        await self.context_memory.set(f"research_{research_id}_status", "paused")
 
         logger.info(f"Paused research project {research_id}")
         return True
@@ -332,7 +333,7 @@ class ResearchManager:
             ValueError: If research_id not found
         """
         # Check if project exists
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        goal = await self.context_memory.get(f"research_{research_id}_goal")
         if not goal:
             raise ValueError(f"Research project not found: {research_id}")
 

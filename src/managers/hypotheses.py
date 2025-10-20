@@ -70,11 +70,11 @@ class HypothesisManager:
             raise ValueError("Must generate at least 1 hypothesis")
 
         # Get research goal
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        goal = await self.context_memory.get(f"research_{research_id}_goal")
         if not goal:
             raise ValueError(f"Research not found: {research_id}")
 
-        domain = await self.context_memory.get(f"research:{research_id}:domain") or "general"
+        domain = await self.context_memory.get(f"research_{research_id}_domain") or "general"
 
         # Submit generation task to Supervisor
         task = await self.supervisor.create_task(
@@ -165,7 +165,7 @@ class HypothesisManager:
             ValueError: If research_id not found
         """
         # Verify research exists
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        goal = await self.context_memory.get(f"research_{research_id}_goal")
         if not goal:
             raise ValueError(f"Research not found: {research_id}")
 
@@ -315,7 +315,7 @@ class HypothesisManager:
             ValueError: If validation fails or research_id not found
         """
         # Verify research exists
-        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        goal = await self.context_memory.get(f"research_{research_id}_goal")
         if not goal:
             raise ValueError(f"Research not found: {research_id}")
 
@@ -377,10 +377,10 @@ class HypothesisManager:
 
         # Update research hypothesis count
         hypothesis_count = await self.context_memory.get(
-            f"research:{research_id}:hypothesis_count"
+            f"research_{research_id}:hypothesis_count"
         ) or 0
         await self.context_memory.set(
-            f"research:{research_id}:hypothesis_count",
+            f"research_{research_id}:hypothesis_count",
             hypothesis_count + 1
         )
 
