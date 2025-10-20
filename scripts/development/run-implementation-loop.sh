@@ -127,9 +127,9 @@ echo -e "${YELLOW}Press Ctrl+C at any time to stop.${NC}\n"
 
 # Function to check if pytest is available
 check_pytest() {
-    if ! command -v pytest &> /dev/null; then
-        echo -e "${RED}❌ pytest is not installed. Cannot proceed.${NC}"
-        echo -e "${YELLOW}Run: pip install pytest pytest-cov${NC}"
+    if [ ! -f ".venv/bin/pytest" ]; then
+        echo -e "${RED}❌ pytest is not installed in .venv. Cannot proceed.${NC}"
+        echo -e "${YELLOW}Run: .venv/bin/pip install pytest pytest-cov${NC}"
         return 1
     fi
     return 0
@@ -582,7 +582,7 @@ run_phase_integration_tests() {
             INTEGRATION_TEST_OUTPUT=".integration-test-output-$$.tmp"
             
             # Run the integration tests and capture output
-            if pytest $test_files -v --tb=short 2>&1 | tee "$INTEGRATION_TEST_OUTPUT"; then
+            if .venv/bin/pytest $test_files -v --tb=short 2>&1 | tee "$INTEGRATION_TEST_OUTPUT"; then
                 echo -e "${GREEN}✅ Integration tests passed${NC}"
                 # Save success state
                 echo "LAST_INTEGRATION_STATUS=passed" > .integration_test_state
@@ -754,7 +754,7 @@ run_quality_gates() {
     if [ -d "src" ] && find src -name "*.py" -type f | grep -q .; then
         # 1. Run tests
         echo -e "${YELLOW}Running tests...${NC}"
-        pytest tests/ --tb=short -q 2>&1 | tee ".test_output_${iteration}.tmp"
+        .venv/bin/pytest tests/ --tb=short -q 2>&1 | tee ".test_output_${iteration}.tmp"
         test_exit_status=${PIPESTATUS[0]}
 
         if [ $test_exit_status -eq 0 ]; then
@@ -796,7 +796,7 @@ run_quality_gates() {
         echo -e "${CYAN}Note: 80% coverage threshold applies to unit tests only${NC}"
         
         # Run unit tests with coverage threshold
-        unit_coverage_output=$(pytest tests/unit/ --cov=src --cov-report=term-missing --cov-fail-under=$COVERAGE_THRESHOLD 2>&1)
+        unit_coverage_output=$(.venv/bin/pytest tests/unit/ --cov=src --cov-report=term-missing --cov-fail-under=$COVERAGE_THRESHOLD 2>&1)
         unit_coverage_status=$?
         
         echo "$unit_coverage_output" | tail -20  # Show last 20 lines of coverage report
@@ -812,7 +812,7 @@ run_quality_gates() {
         # Run integration test coverage (informational only)
         if [ -d "tests/integration" ] && ls tests/integration/test_*.py 2>/dev/null | grep -q .; then
             echo -e "\n${YELLOW}Running integration test coverage (informational)...${NC}"
-            integration_coverage_output=$(pytest tests/integration/ --cov=src --cov-report=term-missing 2>&1)
+            integration_coverage_output=$(.venv/bin/pytest tests/integration/ --cov=src --cov-report=term-missing 2>&1)
             echo "$integration_coverage_output" | tail -15  # Show coverage summary
             echo -e "${CYAN}Integration test coverage is informational only (no threshold)${NC}"
         fi
@@ -1090,11 +1090,11 @@ fi
 if [ -d "src" ] && find src -name "*.py" -type f | grep -q .; then
     echo -e "\n${BLUE}=== Final Quality Report ===${NC}"
     echo -e "${YELLOW}Unit Test Coverage:${NC}"
-    pytest tests/unit/ --cov=src --cov-report=term-missing --tb=short -q
-    
+    .venv/bin/pytest tests/unit/ --cov=src --cov-report=term-missing --tb=short -q
+
     if [ -d "tests/integration" ] && ls tests/integration/test_*.py 2>/dev/null | grep -q .; then
         echo -e "\n${YELLOW}Integration Test Coverage:${NC}"
-        pytest tests/integration/ --cov=src --cov-report=term-missing --tb=short -q
+        .venv/bin/pytest tests/integration/ --cov=src --cov-report=term-missing --tb=short -q
     fi
 fi
 
