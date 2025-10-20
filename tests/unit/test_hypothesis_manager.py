@@ -44,8 +44,8 @@ async def test_generate_hypotheses_creates_task(hypothesis_manager, mock_context
     # Arrange
     research_id = "res_abc123"
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Find novel therapeutic targets",
-        f"research:{research_id}:domain": "biology"
+        f"research_{research_id}_goal": "Find novel therapeutic targets",
+        f"research_{research_id}_domain": "biology"
     }.get(key))
 
     # Act
@@ -161,7 +161,7 @@ async def test_list_hypotheses_applies_filters(hypothesis_manager, mock_context_
     ]
 
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Test goal",
+        f"research_{research_id}_goal": "Test goal",
         "hypotheses": mock_hypotheses
     }.get(key))
 
@@ -191,7 +191,7 @@ async def test_list_hypotheses_sorts_by_elo(hypothesis_manager, mock_context_mem
     ]
 
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Test goal",
+        f"research_{research_id}_goal": "Test goal",
         "hypotheses": mock_hypotheses
     }.get(key))
 
@@ -217,7 +217,7 @@ async def test_list_hypotheses_filters_by_category(hypothesis_manager, mock_cont
     ]
 
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Test goal",
+        f"research_{research_id}_goal": "Test goal",
         "hypotheses": mock_hypotheses
     }.get(key))
 
@@ -296,7 +296,7 @@ async def test_submit_custom_hypothesis_validates_safety(hypothesis_manager, moc
     # Arrange
     research_id = "res_abc123"
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Test goal"
+        f"research_{research_id}_goal": "Test goal"
     }.get(key))
 
     # Act & Assert
@@ -320,11 +320,11 @@ async def test_submit_custom_hypothesis_creates_hypothesis(hypothesis_manager, m
     existing_hypotheses = []
 
     async def mock_get(key):
-        if key == f"research:{research_id}:goal":
+        if key == f"research_{research_id}_goal":
             return "Test goal"
         elif key == "hypotheses":
             return existing_hypotheses
-        elif key == f"research:{research_id}:hypothesis_count":
+        elif key == f"research_{research_id}_hypothesis_count":
             return 0
         return None
 
@@ -371,7 +371,7 @@ async def test_submit_custom_hypothesis_validates_inputs(hypothesis_manager, moc
     # Arrange
     research_id = "res_abc123"
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Test goal"
+        f"research_{research_id}_goal": "Test goal"
     }.get(key))
 
     # Test short summary

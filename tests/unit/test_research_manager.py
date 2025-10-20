@@ -65,7 +65,7 @@ async def test_start_research_creates_project(research_manager, mock_context_mem
     set_calls = mock_context_memory.set.call_args_list
 
     # Check that goal was stored
-    goal_calls = [call for call in set_calls if call[0][0].endswith(":goal")]
+    goal_calls = [call for call in set_calls if call[0][0].endswith("_goal")]
     assert len(goal_calls) == 1
     assert goal_calls[0][0][1] == "Find novel therapeutic targets for liver fibrosis"
 
@@ -107,7 +107,7 @@ async def test_start_research_default_domain(research_manager, mock_context_memo
     # Verify context memory was updated with "general"
     domain_calls = [
         call for call in mock_context_memory.set.call_args_list
-        if call[0][0].endswith(":domain")
+        if call[0][0].endswith("_domain")
     ]
     assert len(domain_calls) == 1
     assert domain_calls[0][0][1] == "general"
@@ -119,8 +119,8 @@ async def test_get_research_status_success(research_manager, mock_context_memory
     # Arrange
     research_id = "res_abc123"
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Test goal",
-        f"research:{research_id}:status": "active",
+        f"research_{research_id}_goal": "Test goal",
+        f"research_{research_id}_status": "active",
         "hypotheses": [
             {"research_id": research_id, "elo_score": 1400},
             {"research_id": research_id, "elo_score": 1350},
@@ -162,23 +162,23 @@ async def test_list_research_projects(research_manager, mock_context_memory):
     """Test listing research projects."""
     # Arrange
     mock_context_memory.list_keys = AsyncMock(return_value=[
-        "research:res_001:goal",
-        "research:res_001:status",
-        "research:res_002:goal",
-        "research:res_002:status",
+        "research_res_001_goal",
+        "research_res_001_status",
+        "research_res_002_goal",
+        "research_res_002_status",
     ])
 
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        "research:res_001:goal": "First research goal",
-        "research:res_001:status": "active",
-        "research:res_001:domain": "biology",
-        "research:res_001:created_at": "2025-10-15T12:00:00",
-        "research:res_001:hypothesis_count": 10,
-        "research:res_002:goal": "Second research goal",
-        "research:res_002:status": "paused",
-        "research:res_002:domain": "chemistry",
-        "research:res_002:created_at": "2025-10-14T10:00:00",
-        "research:res_002:hypothesis_count": 5,
+        "research_res_001_goal": "First research goal",
+        "research_res_001_status": "active",
+        "research_res_001_domain": "biology",
+        "research_res_001_created_at": "2025-10-15T12:00:00",
+        "research_res_001_hypothesis_count": 10,
+        "research_res_002_goal": "Second research goal",
+        "research_res_002_status": "paused",
+        "research_res_002_domain": "chemistry",
+        "research_res_002_created_at": "2025-10-14T10:00:00",
+        "research_res_002_hypothesis_count": 5,
     }.get(key))
 
     # Act
@@ -197,21 +197,21 @@ async def test_list_research_projects_with_status_filter(research_manager, mock_
     """Test listing research projects with status filter."""
     # Arrange
     mock_context_memory.list_keys = AsyncMock(return_value=[
-        "research:res_001:goal",
-        "research:res_002:goal",
+        "research_res_001_goal",
+        "research_res_002_goal",
     ])
 
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        "research:res_001:goal": "Active research",
-        "research:res_001:status": "active",
-        "research:res_001:domain": "biology",
-        "research:res_001:created_at": "2025-10-15T12:00:00",
-        "research:res_001:hypothesis_count": 10,
-        "research:res_002:goal": "Paused research",
-        "research:res_002:status": "paused",
-        "research:res_002:domain": "chemistry",
-        "research:res_002:created_at": "2025-10-14T10:00:00",
-        "research:res_002:hypothesis_count": 5,
+        "research_res_001_goal": "Active research",
+        "research_res_001_status": "active",
+        "research_res_001_domain": "biology",
+        "research_res_001_created_at": "2025-10-15T12:00:00",
+        "research_res_001_hypothesis_count": 10,
+        "research_res_002_goal": "Paused research",
+        "research_res_002_status": "paused",
+        "research_res_002_domain": "chemistry",
+        "research_res_002_created_at": "2025-10-14T10:00:00",
+        "research_res_002_hypothesis_count": 5,
     }.get(key))
 
     # Act
@@ -238,7 +238,7 @@ async def test_stop_research_success(research_manager, mock_context_memory):
     # Verify status was updated to paused
     status_calls = [
         call for call in mock_context_memory.set.call_args_list
-        if call[0][0].endswith(":status")
+        if call[0][0].endswith("_status")
     ]
     assert len(status_calls) == 1
     assert status_calls[0][0][1] == "paused"
@@ -261,8 +261,8 @@ async def test_get_research_metrics(research_manager, mock_context_memory):
     # Arrange
     research_id = "res_abc123"
     mock_context_memory.get = AsyncMock(side_effect=lambda key: {
-        f"research:{research_id}:goal": "Test goal",
-        f"research:{research_id}:status": "active",
+        f"research_{research_id}_goal": "Test goal",
+        f"research_{research_id}_status": "active",
         "hypotheses": [
             {"research_id": research_id, "elo_score": 1400, "status": "reviewed"},
             {"research_id": research_id, "elo_score": 1350, "status": "reviewed"},

@@ -242,9 +242,14 @@ class ResearchManager:
         research_ids = set()
         for key in keys:
             # Keys are like "research_res_abc123_goal"
-            parts = key.split(":")
-            if len(parts) >= 2:
-                research_ids.add(parts[1])
+            # Extract research ID: strip prefix "research_" and suffix like "_goal"
+            if key.startswith("research_res_"):
+                # Find the research ID between "research_" and the last "_"
+                parts = key.split("_")
+                if len(parts) >= 4:  # research_res_abc123_goal -> ['research', 'res', 'abc123', 'goal']
+                    # Research ID is "res_<identifier>"
+                    research_id = f"{parts[1]}_{parts[2]}"
+                    research_ids.add(research_id)
 
         # Build project list
         projects = []
