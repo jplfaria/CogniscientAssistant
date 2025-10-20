@@ -67,7 +67,8 @@ markers = [
     "slow: Tests that take significant time to run",
     "requires_llm: Tests that require LLM connectivity",
     "real_llm: Tests that use real LLM APIs",
-    "parallel: Tests that can be run in parallel safely"
+    "parallel: Tests that can be run in parallel safely",
+    "may_fail: Tests that are allowed to fail (stress tests, optional)"
 ]
 
 # Parallel testing configuration (pytest-xdist)
