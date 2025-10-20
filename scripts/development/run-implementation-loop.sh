@@ -720,23 +720,46 @@ else:
 run_quality_gates() {
     local iteration=$1
     echo -e "\n${BLUE}=== Running Quality Gates ===${NC}"
-    
+
     # Only run if we have Python files to test
     if [ -d "src" ] && find src -name "*.py" -type f | grep -q .; then
         # 1. Run tests
         echo -e "${YELLOW}Running tests...${NC}"
         pytest tests/ --tb=short -v 2>&1 | tee ".test_output_${iteration}.tmp"
         test_exit_status=${PIPESTATUS[0]}
-        
+
         if [ $test_exit_status -eq 0 ]; then
             echo -e "${GREEN}✅ All tests passed${NC}"
         else
-            echo -e "${RED}❌ Tests failed! Cannot proceed to next iteration.${NC}"
-            echo -e "${YELLOW}Fix the failing tests before continuing.${NC}"
-            # Extract test failures for the log
-            grep -E "FAILED|ERROR" ".test_output_${iteration}.tmp" > ".test_failures_${iteration}.tmp" 2>/dev/null || true
-            rm -f ".test_output_${iteration}.tmp"
-            return 1
+            # Analyze test failures against test_expectations.json
+            local current_phase=$(detect_implementation_phase)
+            local failure_analysis=$(analyze_test_failures "$current_phase" ".test_output_${iteration}.tmp")
+            local failure_type=$(echo "$failure_analysis" | head -1)
+            local failed_test_names=$(echo "$failure_analysis" | tail -n +2)
+
+            if [ "$failure_type" = "CRITICAL" ]; then
+                echo -e "${RED}❌ CRITICAL TEST FAILURE: Required tests failed!${NC}"
+                echo -e "${YELLOW}Failed critical tests:${NC}$failed_test_names"
+                echo -e "${CYAN}These tests MUST pass according to test_expectations.json${NC}"
+                # Extract test failures for the log
+                grep -E "FAILED|ERROR" ".test_output_${iteration}.tmp" > ".test_failures_${iteration}.tmp" 2>/dev/null || true
+                rm -f ".test_output_${iteration}.tmp"
+                return 1
+            elif [ "$failure_type" = "UNEXPECTED" ]; then
+                echo -e "${RED}❌ UNEXPECTED TEST FAILURE: Tests not in may_fail list failed!${NC}"
+                echo -e "${YELLOW}Unexpected failures:${NC}$failed_test_names"
+                echo -e "${CYAN}Either fix the implementation or update test_expectations.json${NC}"
+                # Extract test failures for the log
+                grep -E "FAILED|ERROR" ".test_output_${iteration}.tmp" > ".test_failures_${iteration}.tmp" 2>/dev/null || true
+                rm -f ".test_output_${iteration}.tmp"
+                return 1
+            else
+                # Expected failures (in may_fail list)
+                echo -e "${YELLOW}⚠️  Some tests failed (expected - in may_fail list)${NC}"
+                echo -e "${CYAN}Failed tests that are allowed to fail:${NC}$failed_test_names"
+                echo -e "${GREEN}✅ All required tests passed${NC}"
+                # These are non-blocking, so we continue
+            fi
         fi
         
         # 2. Check coverage (Unit tests only for threshold)
