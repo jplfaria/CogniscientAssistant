@@ -18,7 +18,7 @@ Key Features:
 
 import asyncio
 import math
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, Tuple
 from collections import defaultdict
 from dataclasses import dataclass
@@ -124,8 +124,8 @@ class TokenBucketRateLimiter:
 
                 # Calculate when bucket will be full
                 seconds_to_full = (self.burst_size - tokens) / self.rate
-                reset_at = datetime.utcnow().replace(microsecond=0)
-                reset_at = reset_at.replace(second=int(reset_at.second + seconds_to_full))
+                reset_at = datetime.utcnow() + timedelta(seconds=seconds_to_full)
+                reset_at = reset_at.replace(microsecond=0)
 
                 return RateLimitResult(
                     allowed=True,
@@ -141,8 +141,8 @@ class TokenBucketRateLimiter:
 
                 # Calculate when bucket will be full
                 seconds_to_full = (self.burst_size - tokens) / self.rate
-                reset_at = datetime.utcnow().replace(microsecond=0)
-                reset_at = reset_at.replace(second=int(reset_at.second + seconds_to_full))
+                reset_at = datetime.utcnow() + timedelta(seconds=seconds_to_full)
+                reset_at = reset_at.replace(microsecond=0)
 
                 return RateLimitResult(
                     allowed=False,
@@ -180,8 +180,8 @@ class TokenBucketRateLimiter:
 
             # Calculate reset time
             seconds_to_full = (self.burst_size - current_tokens) / self.rate
-            reset_at = datetime.utcnow().replace(microsecond=0)
-            reset_at = reset_at.replace(second=int(reset_at.second + seconds_to_full))
+            reset_at = datetime.utcnow() + timedelta(seconds=seconds_to_full)
+            reset_at = reset_at.replace(microsecond=0)
 
             return {
                 "user_id": user_id,
