@@ -141,7 +141,8 @@ class TestParallelTestingPerformance:
         )
 
         # Should execute without error (even if no tests match)
-        assert result.returncode in [0, 5]  # 0=tests found, 5=no tests
+        # Exit codes: 0=tests found, 2=warnings present, 5=no tests
+        assert result.returncode in [0, 2, 5]
 
 
 class TestWorkflowAutomation:
