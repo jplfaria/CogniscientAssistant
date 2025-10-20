@@ -367,7 +367,10 @@
       "test_research_status_consistency",
       "test_manager_error_handling_consistency",
       "test_manager_method_signatures",
-      "test_data_model_consistency"
+      "test_data_model_consistency",
+      "test_phase16_mcp",
+      "test_phase16_cli",
+      "test_phase16_integration"
     ],
     "real_llm_tests": [],
     "must_use_baml": [],

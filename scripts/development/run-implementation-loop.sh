@@ -477,56 +477,85 @@ analyze_test_failures() {
         return 1  # No expectations defined, use default behavior
     fi
     
-    # Extract test names that failed
-    local failed_tests=$(grep -E "FAILED|ERROR" "$test_output_file" | grep -oE "test_[a-zA-Z0-9_]+" | sort -u)
-    
-    # Get expectations for this phase using python for JSON parsing
-    local must_pass_tests=$(python3 -c "
+    # Extract test names and files that failed
+    # Use Python for more robust parsing that handles both specific test failures
+    # and file-level collection errors
+    python3 << PYTHON_EOF
+import re
 import json
-with open('$expectations_file') as f:
-    data = json.load(f)
-    phase_key = 'phase_$phase'
-    if phase_key in data:
-        print(' '.join(data[phase_key].get('must_pass', [])))
-" 2>/dev/null || echo "")
-    
-    local may_fail_tests=$(python3 -c "
-import json
-with open('$expectations_file') as f:
-    data = json.load(f)
-    phase_key = 'phase_$phase'
-    if phase_key in data:
-        print(' '.join(data[phase_key].get('may_fail', [])))
-" 2>/dev/null || echo "")
-    
-    # Check if any must_pass tests failed
-    local critical_failures=""
-    for test in $failed_tests; do
-        if echo "$must_pass_tests" | grep -q "$test"; then
-            critical_failures="$critical_failures $test"
-        fi
-    done
-    
-    if [ -n "$critical_failures" ]; then
-        echo "CRITICAL"
-        echo "$critical_failures"
-    else
-        # Check if failures are in may_fail list
-        local unexpected_failures=""
-        for test in $failed_tests; do
-            if ! echo "$may_fail_tests" | grep -q "$test"; then
-                unexpected_failures="$unexpected_failures $test"
-            fi
-        done
-        
-        if [ -n "$unexpected_failures" ]; then
-            echo "UNEXPECTED"
-            echo "$unexpected_failures"
-        else
-            echo "EXPECTED"
-            echo "$failed_tests"
-        fi
-    fi
+
+# Read test output
+with open('$test_output_file', 'r') as f:
+    output = f.read()
+
+# Read expectations
+with open('$expectations_file', 'r') as f:
+    expectations = json.load(f)
+
+phase_key = 'phase_$phase'
+must_pass = set(expectations.get(phase_key, {}).get('must_pass', []))
+may_fail = set(expectations.get(phase_key, {}).get('may_fail', []))
+
+# Extract failed tests (both specific test names and file-level errors)
+failed_items = set()
+
+# Pattern 1: FAILED tests/path/test_file.py::test_name
+for match in re.finditer(r'FAILED tests/[^/]+/(test_\w+\.py)::(test_\w+)', output):
+    test_file = match.group(1).replace('.py', '')
+    test_name = match.group(2)
+    # Add both the specific test name and file prefix for matching
+    failed_items.add(test_name)
+    failed_items.add(test_file)
+
+# Pattern 2: ERROR collecting tests/path/test_file.py
+for match in re.finditer(r'ERROR collecting tests/[^/]+/(test_\w+\.py)', output):
+    test_file = match.group(1).replace('.py', '')
+    failed_items.add(test_file)
+
+# Check if any failed items match must_pass tests
+critical_failures = []
+for item in failed_items:
+    # Check exact match or if item is prefix of must_pass test
+    for must_pass_test in must_pass:
+        if item == must_pass_test or must_pass_test.startswith(item + '_'):
+            critical_failures.append(item)
+            break
+
+if critical_failures:
+    print("CRITICAL")
+    for item in critical_failures:
+        print(item)
+else:
+    # Check if any failed items are NOT in may_fail list
+    # For file-level errors (e.g., test_cli_auth), check if ANY test from may_fail
+    # could come from that file (e.g., test_cli_authentication_flow)
+    unexpected_failures = []
+    for item in failed_items:
+        # Check if item matches any may_fail test
+        is_expected = False
+        for may_fail_test in may_fail:
+            # Match if:
+            # 1. Exact match: item == may_fail_test
+            # 2. File prefix match: may_fail_test starts with item (e.g., test_cli_auth -> test_cli_authentication_flow)
+            # 3. Reverse match: item starts with may_fail_test (for cases where test name is prefix of file)
+            if (item == may_fail_test or
+                may_fail_test.startswith(item) or
+                item.startswith(may_fail_test)):
+                is_expected = True
+                break
+
+        if not is_expected:
+            unexpected_failures.append(item)
+
+    if unexpected_failures:
+        print("UNEXPECTED")
+        for item in unexpected_failures:
+            print(item)
+    else:
+        print("EXPECTED")
+        for item in failed_items:
+            print(item)
+PYTHON_EOF
 }
 
 # Function to run phase-specific integration tests
