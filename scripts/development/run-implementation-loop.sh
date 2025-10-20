@@ -754,7 +754,7 @@ run_quality_gates() {
     if [ -d "src" ] && find src -name "*.py" -type f | grep -q .; then
         # 1. Run tests
         echo -e "${YELLOW}Running tests...${NC}"
-        pytest tests/ --tb=short -v 2>&1 | tee ".test_output_${iteration}.tmp"
+        pytest tests/ --tb=short -q 2>&1 | tee ".test_output_${iteration}.tmp"
         test_exit_status=${PIPESTATUS[0]}
 
         if [ $test_exit_status -eq 0 ]; then
