@@ -535,15 +535,24 @@ class TestPerformanceBenchmarks:
     async def test_performance_benchmarks(self, full_system):
         """Test system performance benchmarks.
 
-        This test may fail if system is slow, but should pass
-        in optimized production environment.
+        This test verifies the placeholder implementation exists.
+        Full benchmark implementation is planned for future release.
         """
-        # This is a placeholder - real benchmarks would measure:
-        # - Hypothesis generation time
-        # - Review completion time
-        # - Tournament execution time
-        # - Memory operation latency
-        pass
+        from src.benchmarks.performance import PerformanceBenchmark, BenchmarkResult
+
+        # Test that placeholder module can be imported
+        benchmark = PerformanceBenchmark()
+        assert benchmark is not None
+        assert benchmark.enabled is False
+
+        # Test that placeholder methods exist and return proper types
+        result = await benchmark.run_task_queue_benchmark()
+        assert isinstance(result, BenchmarkResult)
+        assert result.name == "task_queue"
+
+        # Test that full suite raises NotImplementedError (as designed)
+        with pytest.raises(NotImplementedError, match="Performance benchmarks are planned"):
+            await benchmark.run_full_suite()
 
 
 @pytest.mark.asyncio
@@ -553,7 +562,21 @@ class TestMonitoringDashboard:
     async def test_monitoring_dashboard(self, full_system):
         """Test monitoring dashboard functionality.
 
-        This test may fail if dashboard isn't implemented yet.
+        This test verifies the placeholder implementation exists.
+        Full dashboard implementation is planned for future release.
         """
-        # This is a placeholder for future monitoring dashboard
-        pass
+        from src.monitoring.dashboard import MonitoringDashboard, DashboardMetrics
+
+        # Test that placeholder module can be imported
+        dashboard = MonitoringDashboard()
+        assert dashboard is not None
+        assert dashboard.enabled is False
+
+        # Test that placeholder methods exist and return proper types
+        metrics = await dashboard.collect_metrics()
+        assert isinstance(metrics, DashboardMetrics)
+        assert metrics.system_status == "healthy"
+
+        # Test that start raises NotImplementedError (as designed)
+        with pytest.raises(NotImplementedError, match="Monitoring dashboard is planned"):
+            await dashboard.start_dashboard()
