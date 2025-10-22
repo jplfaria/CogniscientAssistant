@@ -144,7 +144,7 @@ detect_implementation_phase() {
 
     # Check phases in order - return the first one with uncompleted tasks
     # Use same pattern matching as extract_current_task() for consistency
-    for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18; do
+    for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
         pattern="## Phase $phase_num:"
 
         # Get the phase section content - stop at next ## Phase heading
@@ -162,7 +162,7 @@ detect_implementation_phase() {
     done
 
     # If we get here, all phases are complete or no phases found
-    echo "18"  # Assume final phase if all complete
+    echo "22"  # Assume final phase if all complete
 }
 
 extract_current_task() {
@@ -171,7 +171,7 @@ extract_current_task() {
     echo "🔍 Extracting current task details..." >&2
 
     # Check phases in the same order as find_current_phase
-    for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18; do
+    for phase_num in 1 2 3 4 5 6 7 7.5 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
         pattern="## Phase $phase_num:"
 
         # Get the phase section content - stop at next ## Phase heading

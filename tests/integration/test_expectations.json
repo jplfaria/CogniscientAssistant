@@ -410,5 +410,77 @@
     ],
     "may_fail": [],
     "description": "Final system validation - all tests must pass"
+  },
+  "phase_19": {
+    "name": "Scientific Literature Search Integration",
+    "must_pass": [
+      "test_semantic_scholar_search",
+      "test_search_with_filters",
+      "test_generation_with_literature_search",
+      "test_hypothesis_has_citations"
+    ],
+    "may_fail": [
+      "test_paperqa_deep_verification"
+    ],
+    "real_llm_tests": [
+      "test_literature_search_real_api",
+      "test_hypothesis_generation_with_real_literature"
+    ],
+    "must_use_baml": [
+      "extract_literature_search_query",
+      "analyze_papers_for_hypothesis",
+      "generate_hypothesis_from_literature"
+    ],
+    "description": "Semantic Scholar integration for literature grounding"
+  },
+  "phase_20": {
+    "name": "Automated Research Workflow Loop",
+    "must_pass": [
+      "test_workflow_single_iteration",
+      "test_convergence_detection",
+      "test_workflow_pause_resume"
+    ],
+    "may_fail": [
+      "test_full_workflow_convergence"
+    ],
+    "real_llm_tests": [
+      "test_full_workflow_convergence"
+    ],
+    "description": "Prefect-based workflow orchestration with convergence detection"
+  },
+  "phase_21": {
+    "name": "Conversational AI Architecture",
+    "must_pass": [
+      "test_chat_session_initialization",
+      "test_send_message_and_route",
+      "test_conversation_persistence",
+      "test_intent_classification"
+    ],
+    "may_fail": [
+      "test_multi_turn_clarification"
+    ],
+    "real_llm_tests": [
+      "test_full_conversation_flow",
+      "test_intent_accuracy"
+    ],
+    "must_use_baml": [
+      "generate_clarification",
+      "generate_response"
+    ],
+    "description": "ContextMemory-based session management with intent routing"
+  },
+  "phase_22": {
+    "name": "Chat Interface Implementation",
+    "must_pass": [
+      "test_chat_app_initialization",
+      "test_split_screen_layout",
+      "test_message_display",
+      "test_session_resume"
+    ],
+    "may_fail": [
+      "test_dual_mode"
+    ],
+    "real_llm_tests": [],
+    "description": "Textual-based chat UI with agent transparency"
   }
 }
