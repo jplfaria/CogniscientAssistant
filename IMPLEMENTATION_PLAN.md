@@ -262,6 +262,205 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Implement test_development_cycle_speed
 - [x] Implement test_baml_hot_reloading
 
+## Phase 7.6: Tool Calling Infrastructure
+
+**Spec:** Tool calling sections in specs 029, 031, 009, 012, 010
+**Dependencies:** Phase 7 (BAML Infrastructure), Phase 8 (Argo Gateway)
+**Estimated Time:** 2-3 weeks
+
+**Purpose:** Enable Argo native tool/function calling for dynamic, LLM-driven external function execution during generation. This is complementary to BAML (structured output parsing) - BAML handles reasoning/generation, tools handle data retrieval and system actions.
+
+### Core Tool Infrastructure
+
+#### Tool Registry
+- [ ] Create src/tools/ directory structure
+- [ ] Create src/tools/tool_registry.py with ToolRegistry class
+- [ ] Implement register() method for tool registration
+- [ ] Implement get_tool() method for tool retrieval
+- [ ] Implement list_tools() method for discovery
+- [ ] Add tool metadata (name, description, parameters, return type)
+- [ ] Write tests for tool registry
+
+#### Tool Handler Base Class
+- [ ] Create src/tools/tool_handler.py with ToolHandler abstract class
+- [ ] Define execute() abstract method (async)
+- [ ] Add parameter validation
+- [ ] Add error handling wrapper
+- [ ] Add timeout support
+- [ ] Write tests for base handler
+
+#### Tool Execution Engine
+- [ ] Create src/tools/tool_executor.py with ToolExecutor class
+- [ ] Implement execute_tool() method
+- [ ] Add parallel tool execution support
+- [ ] Implement retry logic with exponential backoff
+- [ ] Add execution metrics collection
+- [ ] Write tests for tool executor
+
+### Phase-Specific Tool Implementations
+
+#### Phase 11: Ranking Agent Tools (40-60% token reduction)
+- [ ] Create src/tools/ranking/ directory
+- [ ] Implement get_hypothesis_details tool
+- [ ] Implement get_hypothesis_reviews tool
+- [ ] Implement get_similar_hypotheses tool
+- [ ] Implement get_match_history tool
+- [ ] Implement update_elo_rating tool
+- [ ] Implement record_match_result tool
+- [ ] Write tests for ranking tools
+
+#### Phase 12: Evolution Agent Tools (50-70% token reduction)
+- [ ] Create src/tools/evolution/ directory
+- [ ] Implement get_hypothesis_weaknesses tool
+- [ ] Implement search_improvement_evidence tool
+- [ ] Implement get_complementary_hypotheses tool
+- [ ] Implement validate_evolved_hypothesis tool
+- [ ] Implement get_evolution_precedents tool
+- [ ] Write tests for evolution tools
+
+#### Phase 14: Meta-Review Agent Tools (70-90% token reduction)
+- [ ] Create src/tools/meta_review/ directory
+- [ ] Implement get_review_statistics tool
+- [ ] Implement get_reviews_by_pattern tool
+- [ ] Implement get_debate_key_arguments tool
+- [ ] Implement get_iteration_comparison tool
+- [ ] Implement get_agent_performance_metrics tool
+- [ ] Implement get_literature_citations tool
+- [ ] Implement identify_domain_experts tool
+- [ ] Write tests for meta-review tools
+
+#### Phase 19: Literature Search Tools (60-80% token reduction)
+- [ ] Create src/tools/literature/ directory
+- [ ] Implement search_semantic_scholar tool
+- [ ] Implement get_paper_details tool
+- [ ] Implement verify_citation tool
+- [ ] Implement download_pdf tool
+- [ ] Write tests for literature tools
+
+#### Phase 21: Conversational AI Tools (50% code reduction)
+- [ ] Create src/tools/conversation/ directory
+- [ ] Implement start_research tool
+- [ ] Implement get_research_status tool
+- [ ] Implement generate_hypotheses tool
+- [ ] Implement review_hypothesis tool
+- [ ] Implement rank_hypotheses tool
+- [ ] Implement get_top_hypotheses tool
+- [ ] Implement evolve_hypothesis tool
+- [ ] Implement get_hypothesis_details tool
+- [ ] Write tests for conversation tools
+
+### Argo Tool Calling Integration
+
+#### ArgoProvider Tool Support
+- [ ] Update src/llm/argo_provider.py to support function calling
+- [ ] Implement _format_tools_for_argo() method
+- [ ] Implement _parse_tool_calls() method
+- [ ] Add tool execution in request/response cycle
+- [ ] Write tests for Argo tool integration
+
+#### BAML Tool Integration
+- [ ] Update BAML functions to declare available tools
+- [ ] Add tool call handling to BAMLWrapper
+- [ ] Implement tool result injection into prompts
+- [ ] Write tests for BAML+tools integration
+
+### Agent Integration
+
+#### RankingAgent Tool Integration
+- [ ] Update RankingAgent to register ranking tools
+- [ ] Implement CompareHypothesesWithTools BAML function
+- [ ] Implement PrioritizeMatchesWithTools BAML function
+- [ ] Update agent tests for tool usage
+- [ ] Measure token reduction (target: 40-60%)
+
+#### EvolutionAgent Tool Integration
+- [ ] Update EvolutionAgent to register evolution tools
+- [ ] Implement EvolveHypothesisWithTools BAML function
+- [ ] Implement CombineHypothesesWithTools BAML function
+- [ ] Update agent tests for tool usage
+- [ ] Measure token reduction (target: 50-70%)
+
+#### MetaReviewAgent Tool Integration
+- [ ] Update MetaReviewAgent to register meta-review tools
+- [ ] Implement GenerateMetaReviewWithTools BAML function
+- [ ] Implement GenerateResearchOverviewWithTools BAML function
+- [ ] Update agent tests for tool usage
+- [ ] Measure token reduction (target: 70-90%)
+
+### Configuration and Monitoring
+
+#### Tool Configuration
+- [ ] Add ToolCallingConfig to src/config.py
+- [ ] Add environment variables for tool calling features
+- [ ] Implement load_tool_config() method
+- [ ] Add tool timeout and retry configuration
+- [ ] Write tests for tool configuration
+
+#### Tool Monitoring
+- [ ] Create src/tools/tool_metrics.py
+- [ ] Implement tool execution time tracking
+- [ ] Implement tool success/failure rate tracking
+- [ ] Implement token savings metrics
+- [ ] Add tool usage dashboard data collection
+- [ ] Write tests for tool monitoring
+
+### Documentation
+
+#### Tool Development Guide
+- [ ] Create docs/tool-development-guide.md
+- [ ] Document tool handler interface
+- [ ] Add tool registration examples
+- [ ] Document BAML+tool integration patterns
+- [ ] Add testing best practices
+- [ ] Include token reduction examples
+
+#### CLAUDE.md Updates
+- [ ] Add tool calling best practices section to CLAUDE.md
+- [ ] Document when to use tools vs BAML-only
+- [ ] Add tool naming conventions
+- [ ] Document error handling for tools
+- [ ] Add tool testing requirements
+
+### Phase 7.6 Integration Tests
+- [ ] Create tests/integration/test_phase7_6_tool_calling.py
+- [ ] Implement test_tool_registry_operations
+- [ ] Implement test_tool_execution_basic
+- [ ] Implement test_tool_execution_parallel
+- [ ] Implement test_tool_error_handling
+- [ ] Implement test_argo_tool_integration
+- [ ] Implement test_baml_with_tools
+- [ ] Implement test_ranking_agent_with_tools (may_fail until Phase 11)
+- [ ] Implement test_evolution_agent_with_tools (may_fail until Phase 12)
+- [ ] Implement test_meta_review_agent_with_tools (may_fail until Phase 14)
+
+### Phase 7.6 Real LLM Tests
+- [ ] Create tests/integration/test_phase7_6_tool_calling_real.py
+- [ ] Implement test_tool_selection_intelligence with @pytest.mark.real_llm
+- [ ] Implement test_parallel_tool_execution_real with @pytest.mark.real_llm
+- [ ] Implement test_token_reduction_measurement with @pytest.mark.real_llm
+- [ ] Verify LLM makes intelligent tool choices
+- [ ] Measure actual token savings vs BAML-only baseline
+
+### Success Metrics
+
+**Token Efficiency Targets:**
+- Ranking Agent: 40-60% token reduction per comparison
+- Evolution Agent: 50-70% token reduction per evolution
+- Meta-Review Agent: 70-90% token reduction per meta-review
+- Literature Search: 60-80% token reduction per hypothesis generation
+- Conversational AI: 50% code reduction, simplified architecture
+
+**Quality Preservation:**
+- All agent outputs must maintain same quality as BAML-only
+- No degradation in Elo ratings, review scores, or synthesis quality
+- Tool failures must gracefully fall back to BAML-only mode
+
+**Integration Requirements:**
+- All tools must be async
+- All tools must have comprehensive error handling
+- All tools must be unit tested independently
+- All tool+BAML integrations must have real LLM tests
+
 ## Phase 8: Argo Gateway Integration
 
 ### Argo Proxy Setup
@@ -959,6 +1158,519 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Add backward compatibility for existing tests
 - [x] Implement fallback to full context when needed
 - [x] Run automated verification tests
+
+## Phase 19: Scientific Literature Search Integration
+
+**Spec:** 029-scientific-literature-search.md
+**Dependencies:** Phase 10 (GenerationAgent), Phase 7 (BAML Infrastructure)
+**Estimated Time:** 2-3 weeks
+
+### Phase 19a: Semantic Scholar Integration (Required)
+
+#### Literature Search Client
+- [ ] Install httpx for async HTTP client
+- [ ] Create src/literature/ directory structure
+- [ ] Create src/literature/search_client.py with SemanticScholarClient class
+- [ ] Implement Paper dataclass for metadata
+- [ ] Implement search_papers() method with filters
+- [ ] Implement get_paper_details() method
+- [ ] Add rate limiting (5,000 req/5min)
+- [ ] Write tests for search client
+- [ ] Test search with filters (year, citations)
+- [ ] Test error handling (API failures)
+
+#### BAML Functions for Literature Search
+- [ ] Create baml_src/literature_search.baml
+- [ ] Implement ExtractLiteratureSearchQuery BAML function
+- [ ] Implement AnalyzePapersForHypothesis BAML function
+- [ ] Implement GenerateHypothesisFromLiterature BAML function
+- [ ] Add wrapper methods in BAMLWrapper
+- [ ] Update test mocks in conftest.py
+- [ ] Write tests for BAML functions
+
+#### GenerationAgent Integration
+- [ ] Update GenerationAgent to use literature search
+- [ ] Add literature_search_enabled flag to __init__
+- [ ] Implement _extract_search_query() method
+- [ ] Implement _search_literature() method
+- [ ] Implement _analyze_papers() method
+- [ ] Implement _generate_from_literature() method
+- [ ] Implement _create_hypothesis_with_citations() method
+- [ ] Update generate_hypothesis() to include literature grounding
+- [ ] Write tests for literature-grounded generation
+
+#### Configuration
+- [ ] Add LiteratureSearchConfig to src/config.py
+- [ ] Add environment variables for Semantic Scholar
+- [ ] Implement load_literature_config() method
+- [ ] Add cache configuration
+- [ ] Write tests for configuration
+
+#### Phase 19a Integration Tests
+- [ ] Create tests/integration/test_phase19_literature_search.py
+- [ ] Implement test_semantic_scholar_search
+- [ ] Implement test_search_with_filters
+- [ ] Implement test_generation_with_literature_search
+- [ ] Implement test_hypothesis_has_citations
+- [ ] Implement test_literature_search_baml_functions
+
+#### Phase 19a Real LLM Tests
+- [ ] Create tests/integration/test_phase19_literature_real.py
+- [ ] Implement test_literature_search_real_api with @pytest.mark.real_llm
+- [ ] Implement test_hypothesis_generation_with_real_literature with @pytest.mark.real_llm
+- [ ] Verify citations are valid (no hallucinated papers)
+- [ ] Keep token usage minimal (<100 per test)
+
+### Phase 19b: paper-qa Integration (Optional)
+
+**Note:** Deferred to future phase. Can be added after Phase 19a is complete.
+
+#### paper-qa Client
+- [ ] Install paper-qa package
+- [ ] Create src/literature/paperqa_client.py
+- [ ] Implement PaperQAClient class
+- [ ] Implement verify_hypothesis() method
+- [ ] Implement format_evidence() method
+- [ ] Write tests for paper-qa client
+
+#### ReflectionAgent Integration
+- [ ] Update ReflectionAgent with paperqa_client parameter
+- [ ] Implement review_hypothesis_with_verification() method
+- [ ] Add deep verification for top hypotheses
+- [ ] Write tests for deep verification
+
+## Phase 20: Automated Research Workflow Loop
+
+**Spec:** 030-automated-research-workflow.md
+**Dependencies:** Phase 9-15 (All Agents)
+**Estimated Time:** 2 weeks
+
+**Decision:** Use Prefect to full advantage - UI dashboard, pause/resume, retry logic, event streaming
+
+### Phase 20a: Prefect Setup and Convergence Detection
+
+#### Prefect Installation and Dashboard Setup
+- [ ] Install Prefect (pip install prefect)
+- [ ] Start Prefect server: `prefect server start`
+- [ ] Access Prefect UI dashboard (http://localhost:4200)
+- [ ] Configure Prefect work pools for research workflows
+- [ ] Create src/workflows/ directory structure
+- [ ] Test Prefect connectivity and dashboard visibility
+
+#### Convergence Detection
+- [ ] Create src/workflows/convergence.py
+- [ ] Implement ConvergenceConfig dataclass
+- [ ] Implement check_hypothesis_count() function
+- [ ] Implement check_elo_stability() function
+- [ ] Implement check_for_stagnation() function
+- [ ] Implement check_iteration_limit() function
+- [ ] Implement check_convergence() combined function
+- [ ] Write tests for convergence logic
+
+#### Iteration Metrics
+- [ ] Create IterationMetrics dataclass
+- [ ] Implement metrics collection per iteration
+- [ ] Add metrics storage to ContextMemory
+- [ ] Write tests for metrics tracking
+
+### Phase 20b: Workflow Implementation
+
+#### Prefect Tasks
+- [ ] Create src/workflows/research_loop.py
+- [ ] Implement generate_hypotheses_task
+- [ ] Implement review_hypotheses_task (parallel)
+- [ ] Implement rank_hypotheses_task
+- [ ] Implement evolve_top_hypotheses_task (parallel)
+- [ ] Implement cluster_and_synthesize_task
+- [ ] Implement check_convergence_task
+- [ ] Implement emit_progress_task
+- [ ] Write tests for individual tasks
+
+#### Workflow Flow
+- [ ] Implement automated_research_loop flow
+- [ ] Add iteration loop logic
+- [ ] Integrate convergence checking
+- [ ] Add progress emission between stages
+- [ ] Collect iteration metrics
+- [ ] Return final research summary
+- [ ] Write tests for workflow flow
+
+#### Workflow Controls (Leveraging Prefect Features)
+- [ ] Create src/workflows/workflow_control.py
+- [ ] Implement WorkflowController class using Prefect APIs
+- [ ] Implement pause() using Prefect flow suspension
+- [ ] Implement resume() using Prefect flow resumption
+- [ ] Implement stop() using Prefect flow cancellation
+- [ ] Implement redirect() with Prefect parameters
+- [ ] Add Prefect state management for control signals
+- [ ] Use Prefect UI for manual pause/resume/cancel
+- [ ] Write tests for control functions
+- [ ] Test pause/resume from Prefect dashboard
+
+### Phase 20c: CLI Integration
+
+#### Workflow Commands
+- [ ] Create src/cli/commands/workflow.py
+- [ ] Implement workflow start command
+- [ ] Implement workflow pause command
+- [ ] Implement workflow resume command
+- [ ] Implement workflow stop command
+- [ ] Implement workflow redirect command
+- [ ] Write tests for workflow commands
+
+#### Progress Streaming (Using Prefect Events)
+- [ ] Configure Prefect event hooks for task completion
+- [ ] Subscribe to Prefect flow run events
+- [ ] Integrate Prefect events with AgentActivityStream
+- [ ] Add progress event emission to ContextMemory from Prefect
+- [ ] Stream Prefect task states to chat interface
+- [ ] Add retry events and failure notifications
+- [ ] Write tests for progress streaming
+- [ ] Test real-time updates from Prefect UI events
+
+### Phase 20d: Integration Tests
+
+#### Workflow Integration Tests
+- [ ] Create tests/integration/test_phase20_workflow.py
+- [ ] Implement test_workflow_single_iteration
+- [ ] Implement test_workflow_convergence
+- [ ] Implement test_workflow_pause_resume
+- [ ] Implement test_workflow_redirect
+- [ ] Implement test_convergence_detection
+- [ ] Implement test_progress_streaming
+
+#### Real LLM Tests
+- [ ] Create tests/integration/test_phase20_workflow_real.py
+- [ ] Implement test_full_workflow_convergence with @pytest.mark.real_llm
+- [ ] Test actual convergence behavior (may take 10+ minutes)
+- [ ] Verify iteration metrics are meaningful
+- [ ] Keep token usage reasonable (<1000 per test)
+
+## Phase 21: Conversational AI Architecture
+
+**Spec:** 031-conversational-ai-architecture.md
+**Dependencies:** Phase 16 (CLI/MCP), Phase 20 (Workflow)
+**Estimated Time:** 2 weeks
+
+### Phase 21a: Session Management with ContextMemory
+
+**Decision:** Use ContextMemory (file-based) for simplicity. Redis migration path documented for future multi-server deployment.
+
+#### Conversation State
+- [ ] Create src/chat/conversation_state.py
+- [ ] Implement Message TypedDict
+- [ ] Implement ConversationState TypedDict
+- [ ] Add state validation
+- [ ] Write tests for state models
+
+#### Session Management with ContextMemory
+- [ ] Create src/chat/session.py
+- [ ] Implement ChatSession class using ContextMemory
+- [ ] Add session_key format: f"chat_session_{user_id}"
+- [ ] Implement send_message() method with state persistence
+- [ ] Implement get_conversation_history() method
+- [ ] Implement clear_session() method
+- [ ] Write tests for session CRUD operations
+- [ ] Test multi-user isolation (different session keys)
+
+#### Intent Routing (Without LangGraph)
+- [ ] Create src/chat/conversation_router.py
+- [ ] Implement ConversationRouter class
+- [ ] Add intent-to-handler mapping dictionary
+- [ ] Implement route_message() method
+- [ ] Add handler execution with error handling
+- [ ] Write tests for routing logic
+- [ ] Test intent classification integration
+
+#### User Preferences Storage
+- [ ] Store preferences in ContextMemory: f"user_preferences_{user_id}"
+- [ ] Implement get_user_preferences() method
+- [ ] Implement update_user_preferences() method
+- [ ] Add default preferences initialization
+- [ ] Write tests for preference persistence
+- [ ] Test cross-session preference access
+
+#### Future Redis Migration Documentation
+- [ ] Create docs/future-enhancements/redis-session-storage.md
+- [ ] Document when to migrate (multi-server, TTL, high-frequency)
+- [ ] Provide code migration examples
+- [ ] List benefits: session expiration, distributed access, faster reads
+- [ ] Estimate migration effort: 1-2 days
+
+### Phase 21b: Intent Classification and Routing
+
+#### Intent Router
+- [ ] Create src/chat/intent_router.py
+- [ ] Implement IntentRouter class
+- [ ] Add INTENT_DESCRIPTIONS mapping
+- [ ] Implement semantic similarity router (EmbeddingRouterChain)
+- [ ] Implement classify() method
+- [ ] Add confidence threshold checking
+- [ ] Implement _resolve_context_dependent_intent() method
+- [ ] Write tests for intent classification
+
+#### Clarification Handler
+- [ ] Create ClarificationHandler class
+- [ ] Implement handle_clarification() method
+- [ ] Add BAML function for clarification generation
+- [ ] Write tests for clarification
+
+#### BAML Functions for Conversation
+- [ ] Create baml_src/conversation.baml
+- [ ] Implement GenerateClarification BAML function
+- [ ] Implement GenerateResponse BAML function
+- [ ] Add wrapper methods in BAMLWrapper
+- [ ] Update test mocks in conftest.py
+- [ ] Write tests for BAML functions
+
+### Phase 21c: Intent Handlers
+
+#### Handler Interface
+- [ ] Create src/chat/intent_handlers.py
+- [ ] Implement IntentHandler base class
+- [ ] Define handle() abstract method
+
+#### Specific Handlers
+- [ ] Implement StartResearchHandler
+- [ ] Implement GenerateHypothesesHandler
+- [ ] Implement ReviewHypothesisHandler
+- [ ] Implement RankHypothesesHandler
+- [ ] Implement GetStatusHandler
+- [ ] Implement AskQuestionHandler
+- [ ] Write tests for each handler
+
+#### LangGraph Integration
+- [ ] Add handler nodes to conversation graph
+- [ ] Implement _classify_intent_node
+- [ ] Implement _handle_clarification_node
+- [ ] Implement _generate_response_node
+- [ ] Add routing logic
+- [ ] Write tests for handler integration
+
+### Phase 21d: Integration Tests
+
+#### Conversation Integration Tests
+- [ ] Create tests/integration/test_phase21_conversation.py
+- [ ] Implement test_chat_session_initialization
+- [ ] Implement test_send_message_and_route
+- [ ] Implement test_conversation_persistence
+- [ ] Implement test_intent_classification
+- [ ] Implement test_multi_turn_clarification
+- [ ] Implement test_context_aware_responses
+
+#### Real LLM Tests
+- [ ] Create tests/integration/test_phase21_conversation_real.py
+- [ ] Implement test_full_conversation_flow with @pytest.mark.real_llm
+- [ ] Test intent accuracy (>85%)
+- [ ] Test clarification behavior
+- [ ] Test context continuity
+- [ ] Keep token usage minimal (<150 per test)
+
+## Phase 22: Chat Interface Implementation
+
+**Spec:** 017d-chat-interface-implementation.md
+**Dependencies:** Phase 21 (Conversational AI)
+**Estimated Time:** 3 weeks
+
+### Phase 22a: Textual Framework Setup
+
+#### Textual Installation
+- [ ] Install Textual framework (pip install textual)
+- [ ] Create src/chat/ directory structure
+- [ ] Create src/chat/widgets/ subdirectory
+- [ ] Test Textual with simple app
+
+#### Basic Layout
+- [ ] Create src/chat/app.py with AICoscientistChat class
+- [ ] Implement compose() method with split-screen layout
+- [ ] Add Header and Footer
+- [ ] Create horizontal split (chat + debug panes)
+- [ ] Add Input widget at bottom
+- [ ] Write tests for app structure
+
+#### Styling
+- [ ] Create src/chat/chat.css
+- [ ] Add styles for chat pane
+- [ ] Add styles for debug pane
+- [ ] Add styles for message types (user, AI, system, error)
+- [ ] Add styles for agent activity logs
+- [ ] Test styling in terminal mode
+
+### Phase 22b: Chat Widgets
+
+#### ChatMessages Widget
+- [ ] Create src/chat/widgets/chat_messages.py
+- [ ] Implement ChatMessage class
+- [ ] Implement ChatMessages container
+- [ ] Add add_user_message() method
+- [ ] Add add_ai_message() method
+- [ ] Add add_system_message() method
+- [ ] Add add_error_message() method
+- [ ] Add loading indicator support
+- [ ] Add markdown rendering for AI messages
+- [ ] Write tests for chat messages widget
+
+#### AgentActivityLog Widget
+- [ ] Create src/chat/widgets/agent_activity.py
+- [ ] Implement AgentSection (collapsible)
+- [ ] Implement AgentActivityLog container
+- [ ] Add add_activity() method
+- [ ] Add agent color coding
+- [ ] Add timestamp formatting
+- [ ] Add log level styling
+- [ ] Write tests for activity log widget
+
+### Phase 22c: Session Integration
+
+#### Chat Session
+- [ ] Create src/chat/session.py (already exists from Phase 21)
+- [ ] Integrate ChatSession with chat app
+- [ ] Implement on_mount() for session initialization
+- [ ] Implement on_input_submitted() for message handling
+- [ ] Add error handling for session failures
+- [ ] Write tests for session integration
+
+#### Agent Activity Streaming
+- [ ] Create src/chat/agent_stream.py
+- [ ] Implement AgentActivityStream class
+- [ ] Add polling for agent activity
+- [ ] Implement callback mechanism
+- [ ] Integrate with AgentActivityLog widget
+- [ ] Write tests for activity streaming
+
+### Phase 22d: Keyboard Controls and Features
+
+#### Bindings
+- [ ] Add keyboard bindings (Ctrl+C, Ctrl+T, Ctrl+L, Ctrl+N)
+- [ ] Implement action_toggle_debug()
+- [ ] Implement action_clear_chat()
+- [ ] Implement action_new_session()
+- [ ] Test keyboard shortcuts
+
+#### Advanced Features
+- [ ] Add conversation history loading
+- [ ] Implement scroll-to-end on new messages
+- [ ] Add loading indicators during processing
+- [ ] Test dual mode (terminal + web via textual serve)
+
+### Phase 22e: CLI Integration
+
+#### Chat Command
+- [ ] Update src/cli.py with chat command
+- [ ] Add --user-id option
+- [ ] Add --web flag for web mode
+- [ ] Implement terminal mode launch
+- [ ] Implement web mode launch (textual serve)
+- [ ] Write tests for chat command
+
+### Phase 22f: Integration Tests
+
+#### Chat Interface Integration Tests
+- [ ] Create tests/integration/test_phase22_chat_interface.py
+- [ ] Implement test_chat_app_initialization
+- [ ] Implement test_split_screen_layout
+- [ ] Implement test_message_display
+- [ ] Implement test_agent_activity_streaming
+- [ ] Implement test_keyboard_shortcuts
+- [ ] Implement test_session_resume
+- [ ] Implement test_dual_mode (terminal and web)
+
+#### Real LLM Tests
+- [ ] Create tests/integration/test_phase22_chat_real.py
+- [ ] Test actual conversation through UI (manual verification)
+- [ ] Test transparency (agent logs visible in real-time)
+- [ ] Verify markdown rendering works correctly
+
+## Implementation Notes
+
+### Research Findings Integration
+
+All specifications are based on comprehensive research documented in:
+- `specs-source/references/RESEARCH_SUMMARY.md` - Consolidated research findings
+- `specs-source/references/langgraph-session-management.md` - LangGraph + Redis guide
+- `thoughts/shared/research/gap-categorization-2025-10-20.md` - Gap analysis
+
+### Technology Choices
+
+**Phase 19 (Literature Search):**
+- Semantic Scholar API (free, 200M+ papers, 5K req/5min)
+- paper-qa (optional, $1-3/query, for deep verification)
+- Hybrid approach: breadth + selective depth
+
+**Phase 20 (Workflow):**
+- Prefect (native Python, event-driven, pause/resume)
+- Multi-criteria convergence (count + Elo stability + stagnation)
+- Server-Sent Events for progress streaming
+
+**Phase 21 (Conversational AI):**
+- LangGraph + Redis (stateful conversation management)
+- Semantic intent routing (EmbeddingRouterChain)
+- Confidence-based clarification (threshold: 0.7)
+
+**Phase 22 (Chat Interface):**
+- Textual framework (dual mode: terminal + web)
+- Split-screen design (60% chat, 40% agent transparency)
+- Real-time agent activity streaming
+
+### Cost Analysis
+
+**Per 100 Hypotheses:**
+- Semantic Scholar only: $6 (BAML calls for analysis)
+- With paper-qa verification (top 10): $16-36
+- 85% cost savings vs paper-qa only ($100-300)
+
+### Timeline Estimates
+
+- **Phase 19**: 2-3 weeks (literature search integration)
+- **Phase 20**: 2 weeks (automated workflow loop)
+- **Phase 21**: 2 weeks (conversational AI architecture)
+- **Phase 22**: 3 weeks (chat interface implementation)
+
+**Total**: 9-10 weeks for complete natural language chat interface with literature grounding and automated workflows
+
+### Deferred Enhancements
+
+**Context Engineering (Phases 2-4) - DEFERRED**
+
+See `docs/ace-fca-plans/co-scientist-context-engineering-plan.md` for full details.
+
+**What's already implemented (Phase 1):**
+- ✅ Literature Context Scorer (selects relevant papers)
+- ✅ Memory Context Optimizer (filters memories by relevance)
+- ✅ Agent Output Validator (confidence scoring)
+- ✅ Runtime Control (enable/disable optimization)
+
+**What's deferred until after Phase 22:**
+
+1. **Phase 2: Multi-Agent Communication Optimization** (1 week)
+   - AgentConversationCompressor - BAML-based compression of agent conversations
+   - AgentHandoffOptimizer - Optimized context packages for agent handoffs
+   - Target: 50-70% compression of agent-to-agent communication
+
+2. **Phase 3: Human-AI Collaboration Enhancement** (1 week)
+   - HumanAICollaborationOptimizer - Confidence-based escalation
+   - Smart human interruption (only when truly needed)
+   - Target: 50-70% reduction in unnecessary human interruptions
+
+3. **Phase 4: Research Quality Assurance** (1 week)
+   - ResearchQualityMonitor - Automatic quality monitoring
+   - Quality issue detection and intervention
+   - Target: 100% quality maintenance with optimization
+
+**Rationale for deferral:**
+- Natural language chat interface (Phases 19-22) is higher user value
+- Context optimization is performance tuning, not core functionality
+- Better to optimize after system is in use and bottlenecks are known
+- Estimated effort: 3 weeks total when ready to implement
+
+### Quality Gates
+
+All phases must maintain:
+- ≥80% test coverage
+- 100% passing integration tests
+- Real LLM tests for AI behavior validation
+- BAML for all LLM interactions
+- Safety checks at every level
 
 ## Notes
 

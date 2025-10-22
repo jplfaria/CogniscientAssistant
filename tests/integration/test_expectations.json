@@ -138,6 +138,41 @@
     "may_fail": [],
     "description": "Parallel testing framework and workflow optimization must provide measurable benefits"
   },
+  "phase_7_6": {
+    "name": "Tool Calling Infrastructure",
+    "must_pass": [
+      "test_tool_registry_registration",
+      "test_tool_registry_retrieval",
+      "test_tool_handler_base_class",
+      "test_tool_execution_engine_sync",
+      "test_tool_execution_engine_async",
+      "test_tool_error_handling",
+      "test_tool_timeout_handling",
+      "test_argo_tool_calling_integration",
+      "test_baml_tool_integration",
+      "test_tool_parameter_validation",
+      "test_tool_result_formatting",
+      "test_tool_registry_discovery"
+    ],
+    "may_fail": [
+      "test_tool_execution_performance",
+      "test_tool_caching",
+      "test_tool_retry_mechanism"
+    ],
+    "real_llm_tests": [
+      "test_ranking_agent_with_tools_real",
+      "test_evolution_agent_with_tools_real",
+      "test_meta_review_agent_with_tools_real",
+      "test_literature_search_with_tools_real",
+      "test_conversational_ai_with_tools_real",
+      "test_tool_calling_token_reduction",
+      "test_tool_selection_accuracy",
+      "test_multi_tool_workflow"
+    ],
+    "must_use_baml": [],
+    "notes": "Tool calling infrastructure enables Argo native function calling for dynamic, LLM-driven external function execution. Complementary to BAML - BAML handles reasoning/content generation, tools handle data retrieval and system actions. Key benefits: 40-93% token reduction (phase-dependent), zero hallucinated citations (Literature Search), 50% code reduction (Conversational AI).",
+    "description": "Tool registry, handler base class, execution engine, and Argo integration must function correctly. Real LLM tests verify token reduction and tool selection accuracy."
+  },
   "phase_8": {
     "name": "Argo Gateway Integration",
     "must_pass": [
@@ -235,18 +270,32 @@
       "test_elo_calculations"
     ],
     "may_fail": [
-      "test_evolution_enhancement"
+      "test_evolution_enhancement",
+      "test_ranking_with_tool_calling",
+      "test_selective_context_loading",
+      "test_adaptive_depth_comparison"
     ],
     "real_llm_tests": [
       "test_comparison_reasoning",
       "test_ranking_consistency",
-      "test_multi_turn_debate_quality"
+      "test_multi_turn_debate_quality",
+      "test_tool_based_token_reduction"
     ],
     "must_use_baml": [
       "compare_hypotheses",
       "generate_comparison_reasoning"
     ],
-    "description": "Tournament ranking system must work"
+    "tools": [
+      "get_hypothesis_details",
+      "get_hypothesis_reviews",
+      "get_similar_hypotheses",
+      "get_tournament_history",
+      "calculate_diversity_score",
+      "get_review_statistics",
+      "load_match_context"
+    ],
+    "notes": "Tool calling enhancement (Phase 7.6) enables 40-60% token reduction through selective context loading. Tools fetch hypothesis details, reviews, similarity data, and tournament history on-demand instead of loading all context upfront.",
+    "description": "Tournament ranking system must work, with optional tool calling for token optimization"
   },
   "phase_13": {
     "name": "Evolution Agent",
@@ -264,20 +313,33 @@
     "may_fail": [
       "test_proximity_clustering",
       "test_evolution_diversity",
-      "test_evolution_quality_metrics"
+      "test_evolution_quality_metrics",
+      "test_evolution_with_tool_calling",
+      "test_strategy_adaptive_context_loading",
+      "test_weakness_driven_evolution"
     ],
     "real_llm_tests": [
       "test_enhancement_creativity",
       "test_evolution_coherence",
-      "test_evolution_strategy_effectiveness"
+      "test_evolution_strategy_effectiveness",
+      "test_tool_based_weakness_analysis"
     ],
     "must_use_baml": [
       "evolve_hypothesis",
       "crossover_hypotheses",
       "mutate_hypothesis"
     ],
-    "notes": "Evolution Agent enhances existing hypotheses through 4 strategies: refine, combine, simplify, paradigm_shift. Supervisor allocates medium compute resources (25.0) with longer timeout (240s) for thoughtful enhancement. Receives top-performing hypotheses from Ranking Agent.",
-    "description": "Hypothesis evolution and enhancement must function"
+    "tools": [
+      "get_hypothesis_weaknesses",
+      "search_improvement_evidence",
+      "validate_evolved_hypothesis",
+      "get_complementary_hypotheses",
+      "extract_debate_insights",
+      "compare_evolution_candidates",
+      "track_evolution_lineage"
+    ],
+    "notes": "Evolution Agent enhances existing hypotheses through 4 strategies: refine, combine, simplify, paradigm_shift. Supervisor allocates medium compute resources (25.0) with longer timeout (240s) for thoughtful enhancement. Tool calling enhancement (Phase 7.6) enables 50-70% token reduction through strategy-adaptive context loading and weakness-driven evolution using tournament/review feedback.",
+    "description": "Hypothesis evolution and enhancement must function, with optional tool calling for strategy-adaptive optimization"
   },
   "phase_14": {
     "name": "Embedding Infrastructure (MUST DO FIRST) + Proximity Agent",
@@ -314,20 +376,36 @@
       "test_pattern_extraction"
     ],
     "may_fail": [
-      "test_cli_integration"
+      "test_cli_integration",
+      "test_meta_review_with_tool_calling",
+      "test_aggregate_first_approach",
+      "test_scalable_synthesis"
     ],
     "real_llm_tests": [
       "test_synthesis_quality",
       "test_pattern_identification",
-      "test_cross_hypothesis_insights"
+      "test_cross_hypothesis_insights",
+      "test_tool_based_pattern_extraction"
     ],
     "must_use_baml": [
       "synthesize_findings",
       "extract_patterns",
       "generate_insights"
     ],
-    "notes": "Meta-Review Agent synthesizes findings across multiple hypotheses and reviews. Supervisor allocates highest compute resources (40.0) with longest timeout (600s) reflecting complexity of synthesizing multiple reviews. Focus areas: methodology, assumptions, themes.",
-    "description": "Meta-review synthesis and pattern extraction must function"
+    "tools": [
+      "get_review_statistics",
+      "get_reviews_by_pattern",
+      "get_iteration_comparison",
+      "get_hypothesis_cluster_summary",
+      "get_debate_arguments",
+      "calculate_consensus_metrics",
+      "get_evolution_history",
+      "get_top_hypotheses_summary",
+      "analyze_review_quality",
+      "extract_key_disagreements"
+    ],
+    "notes": "Meta-Review Agent synthesizes findings across multiple hypotheses and reviews. Supervisor allocates highest compute resources (40.0) with longest timeout (600s) reflecting complexity of synthesizing multiple reviews. Tool calling enhancement (Phase 7.6) enables 70-93% token reduction through aggregate-first approach - statistics and summaries replace full context loading. Scales to 100+ hypotheses without context overflow.",
+    "description": "Meta-review synthesis and pattern extraction must function, with optional tool calling for massive token reduction"
   },
   "phase_16": {
     "name": "Natural Language Interface (CLI and MCP)",
@@ -420,18 +498,33 @@
       "test_hypothesis_has_citations"
     ],
     "may_fail": [
-      "test_paperqa_deep_verification"
+      "test_paperqa_deep_verification",
+      "test_literature_search_with_tool_calling",
+      "test_iterative_query_refinement",
+      "test_zero_hallucinated_citations"
     ],
     "real_llm_tests": [
       "test_literature_search_real_api",
-      "test_hypothesis_generation_with_real_literature"
+      "test_hypothesis_generation_with_real_literature",
+      "test_tool_based_citation_verification"
     ],
     "must_use_baml": [
       "extract_literature_search_query",
       "analyze_papers_for_hypothesis",
       "generate_hypothesis_from_literature"
     ],
-    "description": "Semantic Scholar integration for literature grounding"
+    "tools": [
+      "search_semantic_scholar",
+      "get_paper_details",
+      "verify_citation",
+      "download_pdf",
+      "extract_paper_metadata",
+      "search_by_doi",
+      "get_citation_context",
+      "analyze_citation_network"
+    ],
+    "notes": "Tool calling enhancement (Phase 7.6) enables 60-80% token reduction through iterative query refinement and zero hallucinated citations via verify_citation tool. LLM can dynamically search, analyze, and verify papers during hypothesis generation instead of receiving all literature upfront.",
+    "description": "Semantic Scholar integration for literature grounding, with optional tool calling for zero hallucinations and token optimization"
   },
   "phase_20": {
     "name": "Automated Research Workflow Loop",
@@ -457,17 +550,32 @@
       "test_intent_classification"
     ],
     "may_fail": [
-      "test_multi_turn_clarification"
+      "test_multi_turn_clarification",
+      "test_conversational_ai_with_tool_calling",
+      "test_simplified_architecture",
+      "test_natural_parameter_extraction"
     ],
     "real_llm_tests": [
       "test_full_conversation_flow",
-      "test_intent_accuracy"
+      "test_intent_accuracy",
+      "test_tool_based_system_actions"
     ],
     "must_use_baml": [
       "generate_clarification",
       "generate_response"
     ],
-    "description": "ContextMemory-based session management with intent routing"
+    "tools": [
+      "start_research",
+      "generate_hypotheses",
+      "rank_hypotheses",
+      "evolve_hypothesis",
+      "get_research_status",
+      "list_hypotheses",
+      "get_hypothesis_details",
+      "export_results"
+    ],
+    "notes": "THE KILLER USE CASE for tool calling! Tool calling enhancement (Phase 7.6) enables 50% reduction in Python code through simplified architecture. Single LLM+tools system replaces 3-component architecture (router + intent handlers + BAML). Natural parameter extraction (LLM understands context) replaces regex-based parsing. Tools handle all system actions (start research, generate, rank, evolve, export) instead of custom intent handlers.",
+    "description": "ContextMemory-based session management with optional tool calling for dramatically simplified architecture"
   },
   "phase_22": {
     "name": "Chat Interface Implementation",

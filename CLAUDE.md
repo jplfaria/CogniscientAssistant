@@ -197,7 +197,348 @@ prompt #"
 - [ ] Parameters are referenced in the user section
 - [ ] Test with multiple models (o3, Claude, Gemini)
 
-### Implementation Phases (1-17)
+## 🔧 Tool Calling Best Practices
+
+### Overview: Tool Calling vs BAML
+
+These are **complementary** technologies, not alternatives:
+
+| Technology | Purpose | When to Use |
+|------------|---------|-------------|
+| **Tool Calling** | Data retrieval, system actions | Dynamic context, external data, reducing input tokens |
+| **BAML** | Structured output parsing, reasoning | Complex logic, content generation, structured responses |
+
+**Golden Rule:** BAML handles reasoning/content generation, tools handle data retrieval and actions.
+
+### When to Use Tool Calling
+
+✅ **Use tools when:**
+- Context is too large to load upfront (>10K tokens)
+- Need dynamic, LLM-driven data fetching
+- Integrating external APIs (Semantic Scholar, etc.)
+- Performing system actions (start research, generate hypotheses)
+- Reducing token costs through selective loading
+
+❌ **Don't use tools when:**
+- All context fits in prompt (<5K tokens)
+- Static data that doesn't change
+- Simple transformations (use BAML functions)
+- Need guaranteed structured output (use BAML for parsing)
+
+### Tool Design Principles
+
+#### 1. Granular, Single-Purpose Tools
+
+```python
+# ✅ GOOD: Focused tools
+get_hypothesis_details(hypothesis_id: str, include_embedding: bool)
+get_hypothesis_reviews(hypothesis_id: str, review_type: str)
+
+# ❌ BAD: Monolithic tool
+get_all_hypothesis_data(hypothesis_id: str, include_reviews: bool,
+                        include_tournaments: bool, include_similar: bool)
+```
+
+**Why:** LLM can compose multiple calls. Small tools are easier to test and maintain.
+
+#### 2. Self-Documenting Parameters
+
+```python
+# ✅ GOOD: Clear, typed parameters with descriptions
+{
+    "hypothesis_id": {
+        "type": "string",
+        "description": "UUID of hypothesis to fetch",
+        "pattern": "^[0-9a-f-]{36}$"
+    },
+    "review_type": {
+        "type": "string",
+        "enum": ["novelty", "correctness", "testability"],
+        "description": "Type of reviews to fetch"
+    }
+}
+
+# ❌ BAD: Vague parameters
+{
+    "id": {"type": "string"},  # What kind of ID?
+    "options": {"type": "object"}  # What options?
+}
+```
+
+#### 3. Structured Error Returns
+
+Always return errors as structured data so LLM can decide how to proceed:
+
+```python
+async def execute(self, parameters: dict) -> dict:
+    try:
+        result = await self._do_work(parameters)
+        return result
+    except ValueError as e:
+        return {
+            "error": f"Invalid parameter: {str(e)}",
+            "error_type": "validation_error",
+            "can_retry": True  # LLM can try again with better params
+        }
+    except Exception as e:
+        return {
+            "error": f"Tool execution failed: {str(e)}",
+            "error_type": "execution_error",
+            "can_retry": False  # LLM should try different approach
+        }
+```
+
+#### 4. Performance Limits
+
+```python
+@dataclass
+class ToolDefinition:
+    timeout_seconds: int = 30  # Prevent hanging
+    max_result_size: int = 10_000  # Prevent token overflow
+
+async def execute(self, parameters: dict) -> dict:
+    result = await self._fetch_data(parameters)
+
+    # Truncate large results
+    if len(json.dumps(result)) > self.max_result_size:
+        result = self._summarize(result)
+
+    return result
+```
+
+### Tool Calling Patterns by Phase
+
+#### Phase 11 (Ranking): Selective Context Loading
+
+**Problem:** Need context for 2 hypotheses, but loading all 50 wastes tokens.
+
+**Solution:** LLM fetches only what it needs.
+
+```baml
+function CompareHypothesesWithTools(
+    hypothesis_a_id: string,
+    hypothesis_b_id: string
+) -> ComparisonResult {
+    prompt #"
+        {{ _.role("system") }}
+        You are a hypothesis evaluator with access to tools.
+
+        Available tools:
+        - get_hypothesis_details: Fetch hypothesis content and metrics
+        - get_hypothesis_reviews: Fetch reviews for a hypothesis
+
+        {{ _.role("user") }}
+        Compare hypothesis {{ hypothesis_a_id }} and {{ hypothesis_b_id }}.
+
+        PROCESS:
+        1. get_hypothesis_details for both hypotheses
+        2. Compare and determine winner
+        3. Only if needed: get_hypothesis_reviews for deeper analysis
+    "#
+}
+```
+
+**Token Reduction:** 40-60%
+
+#### Phase 14 (Meta-Review): Aggregate-First Approach
+
+**Problem:** Synthesizing 100+ hypotheses exceeds context limits.
+
+**Solution:** Fetch aggregates first, drill down only if needed.
+
+```baml
+function SynthesizeResearchWithTools() -> MetaReview {
+    prompt #"
+        {{ _.role("system") }}
+        You are a research synthesizer with access to aggregation tools.
+
+        {{ _.role("user") }}
+        Synthesize findings across all hypotheses and reviews.
+
+        PROCESS:
+        1. get_review_statistics to understand overall patterns
+        2. get_reviews_by_pattern for most frequent patterns
+        3. get_top_hypotheses_summary for winners
+        4. Synthesize high-level findings
+        5. ONLY if needed for examples: get_hypothesis_details
+    "#
+}
+```
+
+**Token Reduction:** 70-93%
+
+#### Phase 19 (Literature Search): Zero Hallucinated Citations
+
+**Problem:** LLM may generate fake citations.
+
+**Solution:** Tools ensure all citations are verified.
+
+```baml
+function GenerateHypothesisFromLiteratureWithTools(
+    research_goal: string
+) -> HypothesisWithEvidence {
+    prompt #"
+        {{ _.role("system") }}
+        You are a hypothesis generator with literature search tools.
+
+        Available tools:
+        - search_semantic_scholar: Search for papers
+        - get_paper_details: Get full paper metadata
+        - verify_citation: Check if a citation/DOI exists
+
+        {{ _.role("user") }}
+        Generate hypothesis for: {{ research_goal }}
+
+        CRITICAL: You MUST use verify_citation for ALL citations
+        before finalizing hypothesis. No fake citations allowed!
+
+        PROCESS:
+        1. search_semantic_scholar to find relevant papers
+        2. get_paper_details for most promising papers
+        3. Generate hypothesis based on findings
+        4. verify_citation for EVERY citation in your hypothesis
+        5. If verification fails, replace with verified citation
+    "#
+}
+```
+
+**Key Benefit:** Zero hallucinated citations via `verify_citation`
+
+#### Phase 21 (Conversational AI): Simplified Architecture
+
+**Problem:** Intent router + handlers + BAML = complex architecture.
+
+**Solution:** LLM + tools = single component.
+
+```python
+# OLD APPROACH (50+ lines, 3 components)
+class ConversationGraph:
+    def _create_graph(self):
+        graph.add_node("intent_router", self._route_intent)
+        graph.add_node("start_research_handler", self._handle_start_research)
+        graph.add_node("generate_handler", self._handle_generate)
+        # ... 8 more handlers
+
+# NEW APPROACH (10 lines, 1 component)
+class ConversationGraph:
+    def _create_tool_enhanced_graph(self):
+        # Single node: LLM + tools handles everything!
+        graph.add_node("handle_with_tools", self._handle_message_with_tools)
+        graph.set_entry_point("handle_with_tools")
+        graph.set_finish_point("handle_with_tools")
+```
+
+**Code Reduction:** 50%
+**Key Benefit:** Natural parameter extraction (LLM understands context vs regex)
+
+### Testing Requirements for Tools
+
+Every tool handler MUST have:
+
+1. **Unit Tests**
+   - Success case
+   - Error cases (validation, execution)
+   - Edge cases (empty data, large data)
+
+2. **Integration Tests**
+   - With Context Memory
+   - With real BAML functions
+   - Multi-tool workflows
+
+3. **Real LLM Tests** (when applicable)
+   - Token reduction verification
+   - Tool selection accuracy
+   - Multi-turn tool workflows
+
+Example:
+```python
+@pytest.mark.real_llm
+@pytest.mark.asyncio
+async def test_tool_calling_token_reduction():
+    """Verify tool calling reduces token usage."""
+    # Baseline: Load all context
+    response_baseline = await argo_provider.generate(
+        messages=[{"role": "user", "content": all_context}]
+    )
+    baseline_tokens = response_baseline.usage.prompt_tokens
+
+    # Optimized: Use tools
+    response_tools = await argo_provider.execute_tool_call_workflow(
+        messages=[{"role": "user", "content": query}],
+        tools=["get_hypothesis_details"]
+    )
+    tools_tokens = response_tools.usage.prompt_tokens
+
+    # Assert reduction
+    reduction = (baseline_tokens - tools_tokens) / baseline_tokens
+    assert reduction >= 0.30  # At least 30% reduction
+```
+
+### Common Pitfalls
+
+#### Pitfall 1: Tool Results Too Verbose
+
+❌ **Problem:**
+```python
+return {
+    "hypothesis": full_hypothesis_object,  # 2000 tokens
+    "reviews": all_reviews,  # 5000 tokens
+    "debates": all_debates  # 8000 tokens
+}
+```
+
+✅ **Solution:**
+```python
+return {
+    "hypothesis_summary": hypothesis.content[:500],  # Truncated
+    "review_count": len(reviews),
+    "avg_score": sum(r.score for r in reviews) / len(reviews),
+    "top_3_reviews": reviews[:3]  # Only top items
+}
+```
+
+#### Pitfall 2: Not Guiding LLM to Use Tools Efficiently
+
+❌ **Problem:** LLM fetches all data anyway.
+
+✅ **Solution:** Add explicit guidance in prompt:
+```baml
+prompt #"
+    IMPORTANT: Fetch only the minimum data needed.
+    - Start with summary tools (get_review_statistics)
+    - Only use detail tools (get_hypothesis_details) if you need specific content
+    - Prefer aggregate data over individual records
+"#
+```
+
+#### Pitfall 3: Ambiguous Tool Descriptions
+
+❌ **Problem:**
+```python
+description="Get hypothesis"  # Too vague
+```
+
+✅ **Solution:**
+```python
+description="""
+Fetch full hypothesis details including content, Elo rating, and match history.
+
+Use this tool when you need to:
+- Compare two hypotheses
+- Analyze hypothesis content
+- Check Elo ratings
+
+Do NOT use this tool for:
+- Fetching reviews (use get_hypothesis_reviews)
+- Finding similar hypotheses (use get_similar_hypotheses)
+"""
+```
+
+### Quick Reference
+
+See `docs/tool-development-guide.md` for comprehensive tool development documentation.
+
+### Implementation Phases (1-22)
 1. **Project Setup**: Structure and dependencies
 2. **Core Models**: Task, Hypothesis, Review
 3. **Task Queue**: First integrable component
