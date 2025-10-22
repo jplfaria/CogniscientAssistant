@@ -35,6 +35,46 @@ client<llm> ArgoDefault {
 }
 
 // Model-specific clients for testing
+// GPT-5 series (latest flagship)
+client<llm> ArgoGPT5 {
+  provider openai-generic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "gpt5"
+    api_key ""
+  }
+}
+
+client<llm> ArgoGPT5Mini {
+  provider openai-generic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "gpt5mini"
+    api_key ""
+  }
+}
+
+// GPT-4.1 series (large context)
+client<llm> ArgoGPT41 {
+  provider openai-generic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "gpt41"
+    api_key ""
+  }
+}
+
+// GPT-o series (reasoning)
+client<llm> ArgoGPTo3 {
+  provider openai-generic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "gpto3"
+    api_key ""
+  }
+}
+
+// GPT-4 series
 client<llm> ArgoGPT4 {
   provider openai-generic
   options {
@@ -44,6 +84,35 @@ client<llm> ArgoGPT4 {
   }
 }
 
+// Claude latest models
+client<llm> ArgoClaudeOpus41 {
+  provider openai-generic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "claudeopus41"
+    api_key ""
+  }
+}
+
+client<llm> ArgoClaudeSonnet45 {
+  provider openai-generic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "claudesonnet45"
+    api_key ""
+  }
+}
+
+client<llm> ArgoClaudeHaiku45 {
+  provider openai-generic
+  options {
+    base_url env.ARGO_PROXY_URL
+    model "claudehaiku45"
+    api_key ""
+  }
+}
+
+// Claude older models (for compatibility)
 client<llm> ArgoClaude {
   provider openai-generic
   options {
@@ -53,6 +122,7 @@ client<llm> ArgoClaude {
   }
 }
 
+// Gemini models
 client<llm> ArgoGemini {
   provider openai-generic
   options {

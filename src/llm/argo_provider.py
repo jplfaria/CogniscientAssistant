@@ -112,33 +112,89 @@ class ModelSelector:
         """Initialize model selector with costs and capabilities."""
         # Model costs per 1M tokens (input, output)
         self.model_costs = {
-            "gpto3": (15.0, 60.0),  # $15/$60 per 1M tokens (reasoning model)
+            # GPT-5 series (latest)
+            "gpt5": (10.0, 30.0),  # $10/$30 per 1M tokens
+            "gpt5mini": (5.0, 15.0),  # $5/$15 per 1M tokens
+            "gpt5nano": (2.5, 7.5),  # $2.50/$7.50 per 1M tokens
+
+            # GPT-4.1 series
+            "gpt41": (8.0, 24.0),  # $8/$24 per 1M tokens (1M context)
+            "gpt41mini": (4.0, 12.0),  # $4/$12 per 1M tokens
+            "gpt41nano": (2.0, 6.0),  # $2/$6 per 1M tokens
+
+            # GPT-o series (reasoning models)
+            "gpto3": (15.0, 60.0),  # $15/$60 per 1M tokens
+            "gpto4mini": (10.0, 40.0),  # $10/$40 per 1M tokens
+            "gpto1": (15.0, 60.0),  # $15/$60 per 1M tokens
+            "gpto1mini": (8.0, 32.0),  # $8/$32 per 1M tokens
+            "gpto3mini": (8.0, 32.0),  # $8/$32 per 1M tokens
+
+            # GPT-4 series
             "gpt4o": (5.0, 15.0),  # $5/$15 per 1M tokens
             "gpt35": (0.5, 1.5),  # $0.50/$1.50 per 1M tokens
+
+            # Claude models (latest)
+            "claudeopus41": (15.0, 75.0),  # $15/$75 per 1M tokens (latest)
+            "claudesonnet45": (3.0, 15.0),  # $3/$15 per 1M tokens (latest)
+            "claudehaiku45": (0.8, 4.0),  # $0.80/$4.00 per 1M tokens (fast & cheap)
+
+            # Claude models (older - keep for compatibility)
             "claudeopus4": (15.0, 75.0),  # $15/$75 per 1M tokens
             "claudesonnet4": (3.0, 15.0),  # $3/$15 per 1M tokens
+
+            # Gemini models
             "gemini25pro": (3.5, 10.5),  # $3.50/$10.50 per 1M tokens
             "gemini25flash": (0.075, 0.3),  # $0.075/$0.30 per 1M tokens
         }
         
         # Model capabilities
         self.model_capabilities = {
+            # GPT-5 series - Latest flagship models with advanced reasoning
+            "gpt5": ["advanced_reasoning", "deep_analysis", "complex_generation", "long_context", "coding"],
+            "gpt5mini": ["reasoning", "generation", "analysis", "coding"],
+            "gpt5nano": ["simple_query", "basic_reasoning", "fast_response"],
+
+            # GPT-4.1 series - Large context window (1M tokens)
+            "gpt41": ["reasoning", "generation", "analysis", "long_context", "coding"],
+            "gpt41mini": ["reasoning", "analysis", "moderate_context"],
+            "gpt41nano": ["simple_query", "basic_analysis", "fast_response"],
+
+            # GPT-o series - Specialized reasoning models
             "gpto3": ["deep_reasoning", "complex_analysis", "step_by_step", "verification"],
+            "gpto4mini": ["reasoning", "analysis", "verification"],
+            "gpto1": ["deep_reasoning", "complex_analysis", "step_by_step", "verification"],
+            "gpto1mini": ["reasoning", "analysis", "basic_verification"],
+            "gpto3mini": ["reasoning", "analysis", "basic_verification"],
+
+            # GPT-4 series - Previous generation
             "gpt4o": ["reasoning", "generation", "analysis", "coding"],
             "gpt35": ["simple_query", "summarization", "basic_analysis"],
+
+            # Claude models (latest) - Strong creative and analytical capabilities
+            "claudeopus41": ["reasoning", "generation", "creative", "long_context", "nuanced_analysis"],
+            "claudesonnet45": ["analysis", "generation", "moderate_reasoning", "fast_response"],
+            "claudehaiku45": ["simple_query", "fast_response", "basic_analysis", "summarization"],
+
+            # Claude models (older) - Keep for compatibility
             "claudeopus4": ["reasoning", "generation", "creative", "long_context"],
             "claudesonnet4": ["analysis", "summarization", "moderate_reasoning"],
+
+            # Gemini models - Multimodal capabilities
             "gemini25pro": ["reasoning", "analysis", "multimodal"],
             "gemini25flash": ["simple_query", "fast_response", "basic_analysis"],
         }
         
         # Task type to preferred models mapping
         self.task_preferences = {
-            "generation": ["claudeopus4", "gpt4o"],
-            "reasoning": ["gpto3", "gpt4o", "claudeopus4", "gemini25pro"],
-            "simple_query": ["gpt35", "gemini25flash"],
-            "analysis": ["gpt4o", "gemini25pro", "claudesonnet4"],
-            "summarization": ["claudesonnet4", "gpt35"],
+            "generation": ["gpt5", "claudeopus41", "claudeopus4", "gpt41", "gpt4o"],
+            "reasoning": ["gpt5", "gpto3", "gpto1", "gpt41", "claudeopus41", "gemini25pro"],
+            "simple_query": ["gpt5nano", "gpt41nano", "claudehaiku45", "gpt35", "gemini25flash"],
+            "analysis": ["gpt5", "gpt41", "gpt4o", "claudesonnet45", "gemini25pro", "claudesonnet4"],
+            "summarization": ["claudesonnet45", "gpt5mini", "claudehaiku45", "claudesonnet4", "gpt35"],
+            "creative": ["claudeopus41", "gpt5", "claudeopus4", "gpt41"],
+            "fast_response": ["claudehaiku45", "gpt5nano", "gpt41nano", "gemini25flash"],
+            "long_context": ["gpt41", "gpt5", "claudeopus41", "claudeopus4"],
+            "coding": ["gpt5", "gpt5mini", "gpt41", "gpt4o"],
         }
         
         # Usage tracking
@@ -322,8 +378,19 @@ class ArgoLLMProvider(LLMProvider):
         
         # Available models - using Argo model IDs directly
         self.available_models = [
+            # GPT-5 series
+            "gpt5", "gpt5mini", "gpt5nano",
+            # GPT-4.1 series
+            "gpt41", "gpt41mini", "gpt41nano",
+            # GPT-o series (reasoning models)
+            "gpto3", "gpto4mini", "gpto1", "gpto1mini", "gpto3mini",
+            # GPT-4 series
             "gpt4o", "gpt35", "gpt35large", "gpt4turbo",
+            # Claude latest
+            "claudeopus41", "claudesonnet45", "claudehaiku45",
+            # Claude older
             "claudeopus4", "claudesonnet4", "claudesonnet37",
+            # Gemini
             "gemini25pro", "gemini25flash"
         ]
         
