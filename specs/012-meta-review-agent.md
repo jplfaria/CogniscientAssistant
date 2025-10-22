@@ -324,3 +324,953 @@ for preclinical development, potentially transforming fibrosis treatment.
 - Research overview: Format within 10 minutes
 - Feedback propagation: Available for next iteration
 - Contact identification: Real-time during overview generation
+
+## Tool Calling Enhancement (Phase 14)
+
+### Why Tool Calling for Meta-Review?
+
+The Meta-Review Agent's comprehensive analysis involves:
+1. **Large-scale data aggregation** - Analyzing 50-200+ reviews and debates
+2. **Selective deep-dive** - Need detailed context only for pattern confirmation
+3. **Statistical analysis** - Compute frequencies, trends, correlations on demand
+4. **Iterative refinement** - Discover patterns, then gather more evidence
+5. **Comparative analysis** - Compare current iteration with historical data
+
+**Problem with BAML-only approach:**
+```python
+# Must load EVERYTHING upfront for analysis
+async def generate_meta_review_baml_only():
+    # Load all data - can't be selective
+    all_reviews = await context.get_all_reviews()  # 100+ reviews
+    all_debates = await context.get_all_debates()  # 200+ debates
+    all_hypotheses = await context.get_all_hypotheses()  # 50+ hypotheses
+    all_rankings = await context.get_ranking_history()
+    previous_meta_reviews = await context.get_previous_meta_reviews()
+
+    # Massive prompt - 50k+ tokens
+    result = await b.GenerateMetaReview(
+        reviews=all_reviews,  # Mostly unused - only patterns matter
+        debates=all_debates,  # Mostly unused - only key arguments matter
+        hypotheses=all_hypotheses,  # Mostly unused - only top ones matter
+        rankings=all_rankings,
+        previous_reviews=previous_meta_reviews
+    )
+```
+
+**Token waste:** 70-90% of loaded content unused. LLM only needs:
+- Review summaries (not full text) for pattern detection
+- Key debate arguments (not full transcripts) for synthesis
+- Top-ranked hypotheses (not all 50) for overview
+- Statistical aggregates (not raw data) for trends
+
+**With tool calling:**
+```python
+# LLM requests only what it needs when it needs it
+result = await b.GenerateMetaReviewWithTools(
+    iteration_number=5,
+    research_goal="liver fibrosis treatments"
+)
+# LLM discovers patterns iteratively:
+# 1. get_review_statistics() -> "38/45 mention BBB issues"
+# 2. get_reviews_by_pattern("blood-brain barrier") -> Confirm pattern
+# 3. get_hypothesis_details(top_3_ids) -> Build research overview
+# 4. get_iteration_comparison(4, 5) -> Assess progress
+```
+
+**Benefits:**
+- **70-90% token reduction** - Load summaries, not full content
+- **Iterative pattern discovery** - Explore trends dynamically
+- **Statistical focus** - Aggregate first, deep-dive second
+- **Scalable analysis** - Works with 10 or 1000 hypotheses
+
+### Tool Definitions
+
+```python
+tool get_review_statistics(
+    iteration_number: int? = None,  # None for current iteration
+    group_by: string = "pattern"  # "pattern", "review_type", "hypothesis"
+) -> ReviewStats {
+    description: "Get aggregate statistics about reviews (pattern frequencies, average scores, etc.)"
+}
+
+tool get_reviews_by_pattern(
+    pattern_keyword: string,
+    min_frequency: int = 3,
+    include_full_text: bool = False
+) -> Review[] {
+    description: "Fetch reviews mentioning a specific pattern. Set include_full_text=False for summaries only"
+}
+
+tool get_debate_key_arguments(
+    min_elo_threshold: float = 1300.0,
+    limit: int = 20
+) -> DebateArgument[] {
+    description: "Extract key arguments from high-stakes debates (hypothesis ratings above threshold)"
+}
+
+tool get_top_hypotheses(
+    limit: int = 10,
+    include_reviews: bool = False
+) -> Hypothesis[] {
+    description: "Fetch top-ranked hypotheses by Elo rating"
+}
+
+tool get_hypothesis_cluster_summary(
+    cluster_id: string
+) -> ClusterSummary {
+    description: "Get summary of hypothesis cluster (theme, member count, average Elo)"
+}
+
+tool get_iteration_comparison(
+    iteration_1: int,
+    iteration_2: int
+) -> IterationComparison {
+    description: "Compare metrics between two iterations (Elo distribution, review quality, etc.)"
+}
+
+tool get_agent_performance_metrics(
+    agent_name: string,
+    metric_type: string  # "quality", "consistency", "coverage"
+) -> AgentMetrics {
+    description: "Get performance metrics for specific agent"
+}
+
+tool get_literature_citations(
+    min_citation_count: int = 2
+) -> Citation[] {
+    description: "Fetch literature citations appearing in multiple hypotheses"
+}
+
+tool identify_domain_experts(
+    literature_citations: Citation[],
+    min_publications: int = 3
+) -> Expert[] {
+    description: "Identify experts based on citation authorship patterns"
+}
+
+tool compute_pattern_correlation(
+    pattern_1: string,
+    pattern_2: string
+) -> CorrelationResult {
+    description: "Compute correlation between two review patterns"
+}
+```
+
+### Enhanced BAML Functions
+
+#### Meta-Review Generation with Tool Calling
+
+```baml
+function GenerateMetaReviewWithTools(
+    iteration_number: int,
+    research_goal: string
+) -> MetaReview {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a meta-analyst synthesizing insights from AI-generated research reviews and debates.
+
+        Available tools:
+        - get_review_statistics: Get aggregate stats (pattern frequencies, scores)
+        - get_reviews_by_pattern: Fetch reviews mentioning specific patterns
+        - get_debate_key_arguments: Extract key arguments from high-stakes debates
+        - get_top_hypotheses: Get top-ranked hypotheses
+        - get_hypothesis_cluster_summary: Understand hypothesis themes
+        - get_iteration_comparison: Compare with previous iterations
+        - get_agent_performance_metrics: Assess individual agent quality
+        - compute_pattern_correlation: Find relationships between patterns
+
+        {{ _.role("user") }}
+        Generate comprehensive meta-review for iteration {{ iteration_number }}:
+        Research goal: {{ research_goal }}
+
+        PROCESS:
+        1. Get review statistics to identify common patterns
+        2. For each pattern with frequency >20%:
+           - Fetch example reviews to confirm pattern
+           - Assess impact on hypothesis quality
+        3. Extract key debate arguments from high-Elo matches
+        4. Compare iteration metrics with previous iteration
+        5. Get agent performance metrics for each agent
+        6. Generate actionable feedback for each agent
+        7. Identify cross-cutting themes and improvements
+
+        OUTPUT FORMAT:
+        - synthesis_summary: High-level overview of findings
+        - common_patterns: List of patterns with frequency, impact, examples
+        - agent_specific_feedback: Tailored recommendations per agent
+        - iteration_improvements: Progress metrics and next priorities
+    "#
+}
+```
+
+#### Research Overview Generation with Tool Calling
+
+```baml
+function GenerateResearchOverviewWithTools(
+    research_goal: string,
+    target_format: string = "NIH_specific_aims"
+) -> ResearchOverview {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a research strategist synthesizing AI-generated hypotheses into coherent research directions.
+
+        Available tools:
+        - get_top_hypotheses: Fetch highest-rated hypotheses
+        - get_hypothesis_cluster_summary: Understand thematic groupings
+        - get_literature_citations: Find frequently cited papers
+        - identify_domain_experts: Suggest potential collaborators
+
+        {{ _.role("user") }}
+        Create research overview for: {{ research_goal }}
+        Target format: {{ target_format }}
+
+        PROCESS:
+        1. Fetch top 15-20 hypotheses by Elo rating
+        2. Get cluster summaries to identify research areas
+        3. For each research area:
+           - Select 3-5 representative hypotheses
+           - Justify area importance
+           - Propose specific experiments
+        4. Get literature citations for context
+        5. Identify domain experts for collaboration
+        6. Synthesize into {{ target_format }} format
+
+        OUTPUT FORMAT (NIH Specific Aims):
+        - executive_summary: Long-term goal and rationale
+        - research_areas: 3-4 specific aims with experiments
+        - innovation_highlights: Novel aspects
+        - potential_collaborators: Relevant experts
+    "#
+}
+```
+
+#### Contact Identification with Tool Calling
+
+```baml
+function IdentifyResearchContactsWithTools(
+    hypothesis_ids: string[]
+) -> ContactList {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a research networking specialist identifying potential collaborators.
+
+        Available tools:
+        - get_literature_citations: Get citations from hypotheses
+        - identify_domain_experts: Find experts based on publications
+        - get_hypothesis_cluster_summary: Understand expertise areas needed
+
+        {{ _.role("user") }}
+        Identify research contacts relevant to these hypotheses:
+        {{ hypothesis_ids }}
+
+        PROCESS:
+        1. Get all literature citations from the hypotheses
+        2. Identify authors who appear in 3+ citations
+        3. Get cluster summaries to understand expertise gaps
+        4. Prioritize experts by relevance and publication count
+        5. Group by expertise area
+        6. Provide reasoning for each suggested contact
+
+        OUTPUT FORMAT:
+        - contacts: List with name, institution, expertise, reasoning
+        - expertise_gaps: Areas lacking identified experts
+        - collaboration_opportunities: Suggested synergies
+    "#
+}
+```
+
+### Tool Handler Implementations
+
+#### Statistical Analysis Handlers
+
+```python
+class GetReviewStatisticsTool(ToolHandler):
+    """Compute aggregate review statistics."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Get review statistics grouped by pattern."""
+        iteration = parameters.get("iteration_number")
+        group_by = parameters.get("group_by", "pattern")
+
+        try:
+            reviews = await self.context.get_reviews(iteration=iteration)
+
+            if group_by == "pattern":
+                # Extract and count patterns
+                pattern_counts = {}
+                for review in reviews:
+                    for issue in review.identified_issues:
+                        pattern_counts[issue] = pattern_counts.get(issue, 0) + 1
+
+                return {
+                    "total_reviews": len(reviews),
+                    "pattern_frequencies": [
+                        {
+                            "pattern": pattern,
+                            "count": count,
+                            "percentage": round(count / len(reviews) * 100, 1)
+                        }
+                        for pattern, count in sorted(
+                            pattern_counts.items(),
+                            key=lambda x: x[1],
+                            reverse=True
+                        )
+                    ],
+                    "average_scores": {
+                        "novelty": np.mean([r.novelty_score for r in reviews]),
+                        "correctness": np.mean([r.correctness_score for r in reviews]),
+                        "testability": np.mean([r.testability_score for r in reviews])
+                    }
+                }
+
+            elif group_by == "review_type":
+                # Group by review type
+                by_type = {}
+                for review in reviews:
+                    rt = review.review_type
+                    if rt not in by_type:
+                        by_type[rt] = []
+                    by_type[rt].append(review)
+
+                return {
+                    "review_type_distribution": {
+                        rtype: len(revs)
+                        for rtype, revs in by_type.items()
+                    }
+                }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to compute statistics: {str(e)}"
+            }
+
+
+class GetReviewsByPatternTool(ToolHandler):
+    """Fetch reviews matching a specific pattern."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Find reviews mentioning pattern."""
+        pattern = parameters["pattern_keyword"].lower()
+        min_freq = parameters.get("min_frequency", 3)
+        include_full = parameters.get("include_full_text", False)
+
+        try:
+            reviews = await self.context.get_all_reviews()
+
+            # Filter by pattern
+            matching = [
+                r for r in reviews
+                if any(pattern in issue.lower() for issue in r.identified_issues)
+            ]
+
+            if len(matching) < min_freq:
+                return {
+                    "message": f"Pattern '{pattern}' found in only {len(matching)} reviews (below threshold {min_freq})"
+                }
+
+            # Return summaries or full text
+            if include_full:
+                return [
+                    {
+                        "hypothesis_id": r.hypothesis_id,
+                        "review_type": r.review_type,
+                        "full_critique": r.critique,
+                        "pattern_mentions": [
+                            issue for issue in r.identified_issues
+                            if pattern in issue.lower()
+                        ]
+                    }
+                    for r in matching
+                ]
+            else:
+                # Return summaries only
+                return [
+                    {
+                        "hypothesis_id": r.hypothesis_id,
+                        "pattern_summary": r.identified_issues,
+                        "scores": {
+                            "novelty": r.novelty_score,
+                            "correctness": r.correctness_score,
+                            "testability": r.testability_score
+                        }
+                    }
+                    for r in matching
+                ]
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch reviews: {str(e)}"
+            }
+
+
+class GetDebateKeyArgumentsTool(ToolHandler):
+    """Extract key arguments from tournament debates."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Get key arguments from high-stakes debates."""
+        min_elo = parameters.get("min_elo_threshold", 1300.0)
+        limit = parameters.get("limit", 20)
+
+        try:
+            # Get debates involving high-rated hypotheses
+            debates = await self.context.get_tournament_debates(
+                min_elo=min_elo,
+                limit=limit
+            )
+
+            # Extract key arguments (not full transcript)
+            return [
+                {
+                    "match_id": d.id,
+                    "hypothesis_ids": [d.hypothesis_1_id, d.hypothesis_2_id],
+                    "winner_id": d.winner_id,
+                    "key_arguments": d.key_arguments,  # Pre-extracted summaries
+                    "decision_rationale": d.decision_rationale,
+                    "avg_elo": (d.h1_elo + d.h2_elo) / 2
+                }
+                for d in debates
+            ]
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch debates: {str(e)}"
+            }
+
+
+class GetIterationComparisonTool(ToolHandler):
+    """Compare metrics between iterations."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Compare two iterations."""
+        iter_1 = parameters["iteration_1"]
+        iter_2 = parameters["iteration_2"]
+
+        try:
+            # Get hypotheses from both iterations
+            hyps_1 = await self.context.get_hypotheses(iteration=iter_1)
+            hyps_2 = await self.context.get_hypotheses(iteration=iter_2)
+
+            # Compare Elo distributions
+            elos_1 = [h.elo_rating for h in hyps_1]
+            elos_2 = [h.elo_rating for h in hyps_2]
+
+            # Get reviews for quality comparison
+            reviews_1 = await self.context.get_reviews(iteration=iter_1)
+            reviews_2 = await self.context.get_reviews(iteration=iter_2)
+
+            return {
+                "hypothesis_count": {
+                    "iteration_1": len(hyps_1),
+                    "iteration_2": len(hyps_2),
+                    "change": len(hyps_2) - len(hyps_1)
+                },
+                "elo_distribution": {
+                    "iteration_1": {
+                        "mean": np.mean(elos_1),
+                        "median": np.median(elos_1),
+                        "max": max(elos_1),
+                        "top_10_avg": np.mean(sorted(elos_1, reverse=True)[:10])
+                    },
+                    "iteration_2": {
+                        "mean": np.mean(elos_2),
+                        "median": np.median(elos_2),
+                        "max": max(elos_2),
+                        "top_10_avg": np.mean(sorted(elos_2, reverse=True)[:10])
+                    },
+                    "improvement": {
+                        "mean_change": np.mean(elos_2) - np.mean(elos_1),
+                        "top_10_change": np.mean(sorted(elos_2, reverse=True)[:10]) - np.mean(sorted(elos_1, reverse=True)[:10])
+                    }
+                },
+                "review_quality": {
+                    "iteration_1": {
+                        "avg_novelty": np.mean([r.novelty_score for r in reviews_1]),
+                        "avg_correctness": np.mean([r.correctness_score for r in reviews_1])
+                    },
+                    "iteration_2": {
+                        "avg_novelty": np.mean([r.novelty_score for r in reviews_2]),
+                        "avg_correctness": np.mean([r.correctness_score for r in reviews_2])
+                    }
+                }
+            }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to compare iterations: {str(e)}"
+            }
+
+
+class GetAgentPerformanceMetricsTool(ToolHandler):
+    """Get agent-specific performance metrics."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Fetch performance metrics for agent."""
+        agent_name = parameters["agent_name"]
+        metric_type = parameters["metric_type"]
+
+        try:
+            if agent_name == "generation_agent":
+                hypotheses = await self.context.get_all_hypotheses()
+                reviews = await self.context.get_all_reviews()
+
+                return {
+                    "agent": "generation_agent",
+                    "total_hypotheses": len(hypotheses),
+                    "avg_elo": np.mean([h.elo_rating for h in hypotheses]),
+                    "citation_coverage": sum(1 for h in hypotheses if h.citations) / len(hypotheses),
+                    "avg_review_scores": {
+                        "novelty": np.mean([r.novelty_score for r in reviews]),
+                        "correctness": np.mean([r.correctness_score for r in reviews])
+                    }
+                }
+
+            elif agent_name == "reflection_agent":
+                reviews = await self.context.get_all_reviews()
+
+                return {
+                    "agent": "reflection_agent",
+                    "total_reviews": len(reviews),
+                    "review_consistency": self._compute_consistency(reviews),
+                    "coverage": {
+                        "novelty_reviews": sum(1 for r in reviews if r.review_type == "novelty"),
+                        "correctness_reviews": sum(1 for r in reviews if r.review_type == "correctness")
+                    }
+                }
+
+            elif agent_name == "ranking_agent":
+                debates = await self.context.get_all_tournament_debates()
+
+                return {
+                    "agent": "ranking_agent",
+                    "total_debates": len(debates),
+                    "avg_debate_quality": self._assess_debate_quality(debates),
+                    "ranking_convergence": self._compute_convergence()
+                }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch metrics: {str(e)}"
+            }
+```
+
+#### Research Contact Handlers
+
+```python
+class GetLiteratureCitationsTool(ToolHandler):
+    """Fetch literature citations from hypotheses."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Get citations appearing in multiple hypotheses."""
+        min_count = parameters.get("min_citation_count", 2)
+
+        try:
+            hypotheses = await self.context.get_all_hypotheses()
+
+            # Extract all citations
+            citation_map = {}
+            for hyp in hypotheses:
+                for citation in hyp.citations:
+                    key = citation.doi or citation.title
+                    if key not in citation_map:
+                        citation_map[key] = {
+                            "citation": citation,
+                            "hypothesis_ids": []
+                        }
+                    citation_map[key]["hypothesis_ids"].append(hyp.id)
+
+            # Filter by min_count
+            frequent_citations = [
+                {
+                    "title": data["citation"].title,
+                    "authors": data["citation"].authors,
+                    "year": data["citation"].year,
+                    "doi": data["citation"].doi,
+                    "hypothesis_count": len(data["hypothesis_ids"]),
+                    "hypothesis_ids": data["hypothesis_ids"]
+                }
+                for data in citation_map.values()
+                if len(data["hypothesis_ids"]) >= min_count
+            ]
+
+            return sorted(
+                frequent_citations,
+                key=lambda x: x["hypothesis_count"],
+                reverse=True
+            )
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch citations: {str(e)}"
+            }
+
+
+class IdentifyDomainExpertsTool(ToolHandler):
+    """Identify domain experts from citations."""
+
+    def __init__(self, literature_client: LiteratureClient):
+        self.lit_client = literature_client
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Find experts based on authorship patterns."""
+        citations = parameters["literature_citations"]
+        min_pubs = parameters.get("min_publications", 3)
+
+        try:
+            # Count author appearances
+            author_counts = {}
+            author_details = {}
+
+            for citation in citations:
+                for author in citation["authors"]:
+                    if author not in author_counts:
+                        author_counts[author] = []
+                    author_counts[author].append(citation)
+
+            # Filter by min_publications
+            experts = []
+            for author, pubs in author_counts.items():
+                if len(pubs) >= min_pubs:
+                    # Fetch author details (institution, etc.)
+                    details = await self.lit_client.get_author_details(author)
+
+                    experts.append({
+                        "name": author,
+                        "institution": details.get("institution", "Unknown"),
+                        "publication_count": len(pubs),
+                        "relevant_publications": [
+                            {
+                                "title": p["title"],
+                                "year": p["year"]
+                            }
+                            for p in pubs
+                        ],
+                        "expertise_areas": self._infer_expertise(pubs)
+                    })
+
+            return sorted(
+                experts,
+                key=lambda x: x["publication_count"],
+                reverse=True
+            )
+
+        except Exception as e:
+            return {
+                "error": f"Failed to identify experts: {str(e)}"
+            }
+
+    def _infer_expertise(self, publications: List[dict]) -> List[str]:
+        """Infer expertise areas from publication titles."""
+        # Simple keyword extraction - could use more sophisticated NLP
+        keywords = set()
+        for pub in publications:
+            title = pub["title"].lower()
+            # Extract key domain terms (simplified)
+            if "fibrosis" in title:
+                keywords.add("liver fibrosis")
+            if "crispr" in title:
+                keywords.add("gene editing")
+            # ... more patterns ...
+
+        return list(keywords)
+```
+
+### Integration with MetaReviewAgent
+
+```python
+class MetaReviewAgent:
+    """Meta-analysis agent with tool calling enhancement."""
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        literature_client: LiteratureClient,
+        tool_registry: ToolRegistry
+    ):
+        self.context = context_memory
+        self.lit_client = literature_client
+        self.tool_registry = tool_registry
+        self._register_tools()
+
+    def _register_tools(self):
+        """Register meta-review specific tools."""
+        self.tool_registry.register(
+            "get_review_statistics",
+            GetReviewStatisticsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_reviews_by_pattern",
+            GetReviewsByPatternTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_debate_key_arguments",
+            GetDebateKeyArgumentsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_top_hypotheses",
+            GetTopHypothesesTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_iteration_comparison",
+            GetIterationComparisonTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_agent_performance_metrics",
+            GetAgentPerformanceMetricsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_literature_citations",
+            GetLiteratureCitationsTool(self.context)
+        )
+        self.tool_registry.register(
+            "identify_domain_experts",
+            IdentifyDomainExpertsTool(self.lit_client)
+        )
+
+    async def generate_meta_review(
+        self,
+        iteration_number: int,
+        research_goal: str
+    ) -> MetaReview:
+        """Generate meta-review using tool-enhanced analysis."""
+        from baml_client import b
+
+        # LLM discovers patterns iteratively using tools
+        meta_review = await b.GenerateMetaReviewWithTools(
+            iteration_number=iteration_number,
+            research_goal=research_goal
+        )
+
+        return meta_review
+
+    async def generate_research_overview(
+        self,
+        research_goal: str,
+        target_format: str = "NIH_specific_aims"
+    ) -> ResearchOverview:
+        """Generate research overview using tool-enhanced synthesis."""
+        from baml_client import b
+
+        overview = await b.GenerateResearchOverviewWithTools(
+            research_goal=research_goal,
+            target_format=target_format
+        )
+
+        return overview
+```
+
+### Example Meta-Review Flow
+
+#### Efficient Pattern Discovery
+
+```
+Task: Generate meta-review for iteration 5 (45 hypotheses, 135 reviews, 180 debates)
+
+LLM reasoning (via tool calls):
+1. [Calls get_review_statistics(iteration_number=5, group_by="pattern")]
+   -> Gets: {
+        "pattern_frequencies": [
+          {"pattern": "blood-brain barrier", "count": 38, "percentage": 84.4},
+          {"pattern": "incomplete mechanism", "count": 28, "percentage": 62.2},
+          ...
+        ],
+        "average_scores": {"novelty": 0.72, "correctness": 0.68}
+      }
+   -> INSIGHT: BBB is major issue (84% frequency)
+
+2. [Calls get_reviews_by_pattern("blood-brain barrier", include_full_text=False)]
+   -> Gets: 38 review summaries confirming BBB concerns
+   -> PATTERN CONFIRMED: High-impact pattern requiring feedback
+
+3. [Calls get_debate_key_arguments(min_elo_threshold=1300, limit=15)]
+   -> Gets: Key arguments from top debates
+   -> INSIGHT: Top hypotheses focus on BBB-permeable compounds
+
+4. [Calls get_iteration_comparison(4, 5)]
+   -> Gets: {
+        "elo_distribution": {
+          "improvement": {"mean_change": +45, "top_10_change": +62}
+        }
+      }
+   -> INSIGHT: Significant improvement over iteration 4
+
+5. [Calls get_agent_performance_metrics("generation_agent", "quality")]
+   -> Gets: {"citation_coverage": 0.95, "avg_elo": 1285}
+   -> FEEDBACK: Strong citation usage, could improve hypothesis quality
+
+6. [Generates comprehensive meta-review with actionable feedback]
+
+Token savings: ~78%
+- Used statistics instead of loading all 135 reviews
+- Fetched summaries instead of full debate transcripts
+- Computed aggregates instead of passing raw data
+- Only deep-dived into high-frequency patterns
+```
+
+### Testing Strategy
+
+#### Unit Tests
+
+```python
+# tests/unit/test_meta_review_agent_tools.py
+
+@pytest.mark.asyncio
+async def test_get_review_statistics_tool():
+    """Test review statistics computation."""
+    context = MockContextMemory()
+    tool = GetReviewStatisticsTool(context)
+
+    result = await tool.execute({
+        "iteration_number": 5,
+        "group_by": "pattern"
+    })
+
+    assert result["total_reviews"] > 0
+    assert "pattern_frequencies" in result
+    assert "average_scores" in result
+
+@pytest.mark.asyncio
+async def test_get_iteration_comparison_tool():
+    """Test iteration comparison."""
+    context = MockContextMemory()
+    tool = GetIterationComparisonTool(context)
+
+    result = await tool.execute({
+        "iteration_1": 4,
+        "iteration_2": 5
+    })
+
+    assert "hypothesis_count" in result
+    assert "elo_distribution" in result
+    assert "improvement" in result["elo_distribution"]
+```
+
+#### Integration Tests
+
+```python
+# tests/integration/test_phase14_meta_review_real.py
+
+@pytest.mark.real_llm
+async def test_meta_review_with_tools():
+    """Test tool-enhanced meta-review generation."""
+    meta_agent = MetaReviewAgent(context, lit_client, tool_registry)
+
+    # Real LLM meta-review with tools
+    meta_review = await meta_agent.generate_meta_review(
+        iteration_number=5,
+        research_goal="liver fibrosis treatments"
+    )
+
+    # Verify comprehensive analysis
+    assert len(meta_review.common_patterns) >= 3
+    assert all(p.frequency >= 3 for p in meta_review.common_patterns)
+    assert "generation_agent" in meta_review.agent_specific_feedback
+    assert len(meta_review.iteration_improvements.next_iteration_priorities) > 0
+
+    # Verify tool efficiency
+    assert meta_review.tool_calls_made > 5  # Used multiple tools
+    assert "get_review_statistics" in meta_review.tools_used
+```
+
+### Performance Metrics
+
+#### Token Reduction
+
+```
+Without tools (BAML-only):
+- 45 hypotheses × 1000 tokens = 45,000 tokens
+- 135 reviews × 500 tokens = 67,500 tokens
+- 180 debates × 800 tokens = 144,000 tokens
+- Total context: ~256,000 tokens (exceeds limits!)
+
+With tools:
+- Statistics call: ~500 tokens
+- Pattern summaries: ~5,000 tokens
+- Key arguments: ~8,000 tokens
+- Iteration comparison: ~2,000 tokens
+- Agent metrics: ~3,000 tokens
+- Total context: ~18,500 tokens (-93% reduction!)
+```
+
+#### Quality Metrics
+
+```
+Success criteria:
+- Pattern detection accuracy: >90% vs manual analysis
+- Feedback actionability: >85% implementable recommendations
+- Overview coherence: >4.5/5 expert rating
+- Contact relevance: >85% appropriate suggestions
+```
+
+### Migration Plan
+
+#### Week 1-2: Statistical Tools
+- Implement review statistics and pattern detection tools
+- Implement iteration comparison tools
+- Write unit tests for statistical computations
+
+#### Week 3-4: Analysis Tools
+- Implement debate argument extraction
+- Implement agent performance metrics
+- Test with mocked data
+
+#### Week 5-6: Contact Identification
+- Implement literature citation tools
+- Implement domain expert identification
+- Integrate with literature APIs
+
+#### Week 7-8: BAML Integration & Testing
+- Implement GenerateMetaReviewWithTools BAML function
+- Implement GenerateResearchOverviewWithTools
+- Real LLM testing with full iteration data
+- Measure token reduction and quality
+
+#### Week 9-10: Production Deployment
+- Deploy tool-enhanced meta-review
+- Run side-by-side with BAML-only for validation
+- Monitor feedback quality
+- Full migration after validation
+
+### Success Metrics
+
+```yaml
+phase_14_success_criteria:
+  token_efficiency:
+    target: "70-90% reduction in context tokens"
+    measurement: "Average tokens for meta-review generation"
+
+  scalability:
+    target: "Handle 100+ hypotheses without context overflow"
+    measurement: "Maximum hypothesis count processable"
+
+  pattern_detection:
+    target: ">90% pattern detection accuracy"
+    measurement: "Agreement with expert manual analysis"
+
+  feedback_quality:
+    target: ">85% actionable recommendations"
+    measurement: "Expert review of feedback implementability"
+```
