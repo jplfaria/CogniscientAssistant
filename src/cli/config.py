@@ -49,7 +49,7 @@ class LLMConfig:
     """LLM provider configuration settings."""
 
     provider: str = "argo"
-    default_model: str = "o3"
+    default_model: str = "gpt5"  # Must match backend DEFAULT_MODEL (src/config/model_config.py)
     base_url: str = "http://localhost:8000/v1"  # For local development
 
 
@@ -180,7 +180,7 @@ class CLIConfig:
 
         llm = LLMConfig(
             provider=llm_dict.get("provider", "argo"),
-            default_model=llm_dict.get("default_model", "o3"),
+            default_model=llm_dict.get("default_model", "gpt5"),  # Must match backend default
             base_url=llm_dict.get("base_url", "http://localhost:8000/v1"),
         )
 

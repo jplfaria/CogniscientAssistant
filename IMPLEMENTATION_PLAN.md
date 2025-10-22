@@ -962,6 +962,18 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Add config validation
 - [x] Write tests/unit/test_cli_config.py
 
+#### Model Management Commands
+- [ ] Create src/cli/commands/models.py
+- [ ] Implement models list command
+- [ ] Implement models show command
+- [ ] Implement models set command
+- [ ] Implement models set-agent command
+- [ ] Implement models clear command
+- [ ] Implement models validate command
+- [ ] Add ModelDiscovery class to src/config/model_config.py
+- [ ] Write tests/unit/test_cli_models.py
+- [ ] Write tests/integration/test_models_cli.py
+
 ### Phase 16c: MCP Server (FastMCP)
 
 #### Dependencies and Structure
@@ -1552,6 +1564,17 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [ ] Implement scroll-to-end on new messages
 - [ ] Add loading indicators during processing
 - [ ] Test dual mode (terminal + web via textual serve)
+
+#### Settings Panel Widget (Model Selection)
+- [ ] Create src/chat/widgets/settings_panel.py
+- [ ] Implement SettingsPanel widget with model selection
+- [ ] Add Ctrl+S keyboard binding for settings
+- [ ] Integrate ModelDiscovery for dynamic model list
+- [ ] Implement model info panel with rich formatting
+- [ ] Add agent-specific model override UI
+- [ ] Implement settings persistence (config.yaml + .env)
+- [ ] Write tests/unit/test_chat_settings.py
+- [ ] Add settings command to chat interface (":settings")
 
 ### Phase 22e: CLI Integration
 
