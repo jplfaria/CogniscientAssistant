@@ -107,6 +107,65 @@ This plan breaks down the implementation into atomic, testable units following T
 - [x] Implement test_periodic_archive_rotation (may_fail)
 - [x] Implement test_garbage_collection (may_fail)
 
+### Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management
+
+**See**: `docs/academy-inspired-patterns.md` for full specification
+**Motivation**: Improve memory efficiency (50-80% reduction), enable scalability (100+ hypotheses)
+**Reference**: ACADEMY (Federated Agent Middleware) - `specs-source/references/academy-federated-agents-2025.pdf`
+
+#### HypothesisProxy Implementation
+- [ ] Create src/context/proxy.py
+- [ ] Implement HypothesisSummary dataclass (id, title, elo_rating, iteration, created_at)
+- [ ] Create HypothesisProxy class with lazy loading
+- [ ] Implement get_summary() method (cached, no fetch)
+- [ ] Implement get_hypothesis() method (lazy load full object)
+- [ ] Implement get_reviews() method (lazy load reviews)
+- [ ] Implement get_matches() method (lazy load tournament history)
+- [ ] Implement get_lineage() method (lazy load evolution history)
+- [ ] Implement get_cluster_id() method (lazy load cluster assignment)
+- [ ] Implement to_dict() method (serialize summary only)
+- [ ] Implement resolve_all() method (pre-load all data)
+- [ ] Write tests/unit/test_hypothesis_proxy.py
+- [ ] Test lazy loading behavior (no fetch until accessed)
+- [ ] Test caching (second access uses cached data)
+- [ ] Test summary-only access (no full load)
+
+#### ContextMemory Proxy Support
+- [ ] Add get_hypothesis_proxy() method to ContextMemory
+- [ ] Implement _get_hypothesis_summary() method (load from index)
+- [ ] Create hypotheses_index.json (id → summary mapping)
+- [ ] Implement update_hypotheses_index() method (on create/modify)
+- [ ] Update store_hypothesis() to update index
+- [ ] Write tests for proxy support
+- [ ] Test proxy creation with/without summary
+- [ ] Test index creation and updates
+- [ ] Test fallback to full load if index missing
+
+#### Agent State Management
+- [ ] Add get_agent_state() method to ContextMemory
+- [ ] Implement agent state file structure: agent_state_{agent_name}.json
+- [ ] Add update_agent_state() method with merge logic
+- [ ] Implement atomic writes (temp file + replace)
+- [ ] Write tests for agent state persistence
+- [ ] Test state load/save roundtrip
+- [ ] Test multi-agent state isolation
+
+#### Tool Handler Proxy Support
+- [ ] Update GetHypothesisDetailsTool to accept summary_only parameter
+- [ ] Implement summary-only responses (fast path)
+- [ ] Implement selective data loading (reviews/matches optional)
+- [ ] Write tests for proxy-aware tool handlers
+- [ ] Test summary-only fetches (<100ms)
+- [ ] Test selective data loading
+
+#### Performance Validation
+- [ ] Create tests/integration/test_phase4b_proxy_performance.py
+- [ ] Implement test_proxy_memory_reduction (50-80% target)
+- [ ] Implement test_proxy_speed_improvement (3-5x for summaries)
+- [ ] Implement test_scalability_100_plus_hypotheses
+- [ ] Measure actual memory usage with/without proxies
+- [ ] Measure operation latency with/without proxies
+
 ## Phase 5: Safety Framework
 
 **Note**: Transitioned to lightweight safety system on 2025-01-18. Original heavy-handed 
@@ -823,6 +882,77 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Verify behavioral expectations with actual models (synthesis across multiple reviews)
 - [x] Keep token usage minimal (<150 per test - synthesizes multiple inputs)
 - [x] Note: Meta-Review has highest resource allocation (40.0 compute, 600s timeout)
+
+### Phase 15b: ACADEMY-Inspired Autonomous Monitoring Loops
+
+**See**: `docs/academy-inspired-patterns.md` and `specs/012-meta-review-agent.md` (Autonomous Monitoring section)
+**Motivation**: Proactive quality assurance, reduced user intervention, continuous improvement
+**Reference**: ACADEMY `@loop` decorator pattern for autonomous agent behavior
+
+#### Monitoring Infrastructure
+- [ ] Add monitoring_task, _shutdown_event, _last_interventions to MetaReviewAgent.__init__
+- [ ] Add monitoring_config parameter (check_interval, thresholds, cooldown)
+- [ ] Implement start_monitoring() method (creates background task)
+- [ ] Implement stop_monitoring() method (graceful shutdown)
+- [ ] Implement _monitoring_loop() method (main loop with shutdown_event)
+- [ ] Write tests/unit/test_meta_review_monitoring.py
+- [ ] Test monitoring lifecycle (start/stop)
+- [ ] Test graceful shutdown (timeout handling)
+
+#### Health Check Methods
+- [ ] Implement _check_research_health() method (dispatcher)
+- [ ] Implement _check_stagnation() method (hours since good hypothesis)
+- [ ] Implement _check_quality() method (average review score)
+- [ ] Implement _check_conflicts() method (conflicting reviews count)
+- [ ] Implement _check_ranking_convergence() method (Elo stability)
+- [ ] Implement _check_agent_performance() method (per-agent metrics)
+- [ ] Write tests for each health check
+- [ ] Test threshold detection
+- [ ] Test intervention cooldown logic
+
+#### Intervention Methods
+- [ ] Implement _should_intervene() method (cooldown checking)
+- [ ] Implement _record_intervention() method (timestamp tracking)
+- [ ] Implement _synthesize_conflict_resolution() method
+- [ ] Create SynthesizeConflictResolution BAML function
+- [ ] Add wrapper method in BAMLWrapper
+- [ ] Update test mocks in conftest.py
+- [ ] Write tests for interventions
+- [ ] Test cooldown prevents duplicates
+
+#### Supervisor Integration
+- [ ] Add suggest_paradigm_shift() method to SupervisorAgent
+- [ ] Add handle_quality_alert() method to SupervisorAgent
+- [ ] Implement event logging for paradigm shifts
+- [ ] Implement automatic evolution trigger on quality alerts
+- [ ] Write tests for supervisor callbacks
+- [ ] Test paradigm shift suggestion flow
+- [ ] Test quality alert handling
+
+#### Configuration
+- [ ] Add meta_review_agent section to .aicoscientist/config.yaml
+- [ ] Implement autonomous_monitoring enable/disable flag
+- [ ] Add threshold configuration (stagnation_hours, quality_score, conflicts)
+- [ ] Add intervention_cooldown configuration
+- [ ] Add log_interventions flag
+- [ ] Write tests for configuration loading
+
+#### Integration Tests
+- [ ] Create tests/integration/test_phase15b_autonomous_monitoring.py
+- [ ] Implement test_monitoring_start_stop
+- [ ] Implement test_stagnation_detection_and_intervention
+- [ ] Implement test_quality_degradation_detection
+- [ ] Implement test_conflict_resolution_synthesis
+- [ ] Implement test_intervention_cooldown_prevents_spam
+- [ ] Implement test_monitoring_doesnt_block_operations
+
+#### Real LLM Tests
+- [ ] Create tests/integration/test_phase15b_autonomous_monitoring_real.py
+- [ ] Implement test_autonomous_monitoring_full_workflow with @pytest.mark.real_llm
+- [ ] Test monitoring detects real quality issues
+- [ ] Test conflict resolution synthesis quality
+- [ ] Verify monitoring logs are meaningful
+- [ ] Keep token usage minimal (<100 per test - monitoring is lightweight)
 
 ## Phase 16: Natural Language Interface (CLI and MCP)
 

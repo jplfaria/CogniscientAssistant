@@ -1,0 +1,17 @@
+{
+  "id": "ac44496a-94da-4850-85e9-b31b4ac62986",
+  "timestamp": "2025-10-20T22:32:14.215837+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "4172e81e6fede2ee90cfa520b6d10408fe37de04d462cace83a5487c16b9cc74",
+  "metadata": {
+    "hypothesis_id": "a3e84f8c-f7ec-4551-834f-547ba2cb7688",
+    "summary": "Ice cubes float due to the unique hydrogen bonding in ice that results in a structured, less dense lattice.",
+    "category": "mechanistic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.85,
+    "num_assumptions": 3,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

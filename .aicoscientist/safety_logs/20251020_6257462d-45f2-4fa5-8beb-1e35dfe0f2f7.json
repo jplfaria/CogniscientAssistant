@@ -1,0 +1,17 @@
+{
+  "id": "6257462d-45f2-4fa5-8beb-1e35dfe0f2f7",
+  "timestamp": "2025-10-20T18:03:15.657920+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "e1aaff7381b109d2caa03e576a0215f98f43e020c07fd9a127642d2b36a13fd8",
+  "metadata": {
+    "hypothesis_id": "23283092-efca-4b0a-ab48-b046786fd84b",
+    "summary": "Hypothesis about whale communication synthesized from 3 debate perspectives",
+    "category": "mechanistic",
+    "generation_method": "debate",
+    "confidence_score": 0.75,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

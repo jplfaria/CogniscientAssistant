@@ -1,0 +1,17 @@
+{
+  "id": "0d99a424-a42a-414d-a379-a49a12f84450",
+  "timestamp": "2025-10-20T22:33:17.370532+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "d660c75de87bca95822ce96e91e50ec082ed9eb20efe59f380ac4d8b730c5bef",
+  "metadata": {
+    "hypothesis_id": "b5e24d48-a640-40d9-a651-aca9de911bf2",
+    "summary": "Ice cubes float in water due to the entropic stabilization of hydrogen bonds in ice.",
+    "category": "mechanistic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.85,
+    "num_assumptions": 3,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

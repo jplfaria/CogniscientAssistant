@@ -1,19 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 17: System Integration - 2 tasks (Implement monitoring dashboard (may_fail - placeholder for future), ...)
+Phase 18: Run full system tests
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Implement monitoring dashboard (may_fail - placeholder for future)
-- [ ] Add performance benchmarks (may_fail - placeholder for future)
-- [ ] Create user documentation
-- [ ] Add API documentation
-- [ ] Write deployment guide
-- [ ] Create example workflows
-- [ ] Implement test_monitoring_dashboard (may_fail - placeholder)
-- [ ] Implement test_performance_benchmarks (may_fail - placeholder)
+- [ ] Run full system tests
+- [ ] Verify ≥80% test coverage
+- [ ] Performance testing
+- [ ] Safety validation
+- [ ] User acceptance testing
+- [ ] Create tests/integration/test_phase18_final_validation.py
+- [ ] Implement test_full_system_test_suite
+- [ ] Implement test_code_coverage_validation
+- [ ] Implement test_performance_validation
+- [ ] Implement test_safety_validation
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -958,307 +960,1881 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
-### 022 monitoring logging
+### 018 expert intervention points
 
-# Monitoring and Logging
+# Expert Intervention Points Specification
 
-**Type**: System Component  
-**Interactions**: All Agents, Supervisor Agent, Context Memory, External Interfaces
+**Type**: System Feature  
+**Interactions**: All Agents, Natural Language Interface, Context Memory
+
+## Overview
+
+The Expert Intervention Points define where and how human scientists can guide, refine, and collaborate with the AI Co-Scientist system. These intervention points implement the "scientist-in-the-loop" paradigm, ensuring human expertise remains central to the research process while leveraging AI capabilities for augmentation.
 
 ## Prerequisites
-- Read: Supervisor Agent Specification (for orchestration context)
-- Read: Context Memory Specification (for state persistence)
-- Read: Multi-Agent Architecture Specification (for system topology)
-- Understand: Asynchronous task execution and worker process model
+
+- Read: System Overview Specification
+- Read: Core Principles Specification  
+- Read: Natural Language Interface Specification
+- Understand: Expert-in-the-loop collaborative paradigm
+
+## Core Intervention Categories
+
+### 1. Strategic Research Guidance
+Points where scientists shape the overall research direction and objectives.
+
+### 2. Hypothesis Management
+Points where scientists evaluate, filter, and contribute to the hypothesis pool.
+
+### 3. Continuous Collaboration
+Points where scientists engage in ongoing dialogue and refinement with the system.
+
+## Intervention Point Specifications
+
+### Research Goal Definition Point
+
+**When**: System initialization and research planning
+**Purpose**: Establish research objectives and constraints
+
+**Inputs**:
+- Natural language research goal (string, unlimited length)
+- Supporting documents (optional, PDF/text, up to 100MB)
+- Constraint specifications:
+  - Budget constraints (optional, structured format)
+  - Timeline requirements (optional, date range)
+  - Equipment limitations (optional, string list)
+  - Safety requirements (optional, string)
+
+**Behaviors**:
+- System parses natural language into structured research plan
+- System identifies ambiguous requirements and requests clarification
+- System validates goal against safety and ethical guidelines
+- System generates initial research scope for expert approval
+
+**Outputs**:
+- Structured research plan for review
+- Clarification requests (if needed)
+- Safety/ethics validation results
+
+### Hypothesis Review Point
+
+**When**: After hypothesis generation, ranking, or evolution cycles
+**Purpose**: Apply human expertise to evaluate AI-generated hypotheses
+
+**Inputs**:
+- Expert review (natural language, per hypothesis):
+  - Quality assessment
+  - Domain-specific insights
+  - Concerns or limitations
+  - Experimental feasibility
+- Bulk actions:
+  - Approve/reject sets of hypotheses
+  - Prioritization overrides
+  - Category-based filtering
+
+**Behaviors**:
+- System presents hypotheses with full context
+- System incorporates feedback into future generation
+- System adjusts rankings based on expert input
+- System learns preference patterns for future iterations
+
+**Outputs**:
+- Updated hypothesis rankings
+- Feedback incorporation summary
+- Learning updates confirmation
+
+### Custom Hypothesis Submission Point
+
+**When**: Any time during research process
+**Purpose**: Include human-generated hypotheses in the evaluation pool
+
+**Inputs**:
+- Hypothesis specification:
+  - Hypothesis text (string, required)
+  - Supporting rationale (string, optional)
+  - Experimental approach (string, optional)
+  - Prior evidence (references, optional)
+- Metadata:
+  - Confidence level (0-1, optional)
+  - Priority flag (boolean, optional)
+
+**Behaviors**:
+- System validates hypothesis format
+- System adds to tournament pool with equal standing
+- System applies same evaluation criteria as AI-generated hypotheses
+- System tracks provenance (human vs. AI generated)
+
+**Outputs**:
+- Hypothesis ID for tracking
+- Initial evaluation results
+- Integration confirmation
+
+### Research Redirection Point
+
+**When**: After reviewing intermediate results
+**Purpose**: Adjust research focus based on findings
+
+**Inputs**:
+- Direction adjustment:
+  - New focus areas (string list)
+  - Deprecated areas (string list)
+  - Modified constraints (structured)
+- Rationale for redirection (string)
+
+**Behaviors**:
+- System preserves existing valid work
+- System adjusts generation parameters
+- System updates evaluation criteria if needed
+- System maintains audit trail of changes
+
+**Outputs**:
+- Redirection plan summary
+- Impact assessment on existing hypotheses
+- Updated research configuration
+
+### Safety Override Point
+
+**When**: System detects potential safety/ethical concerns
+**Purpose**: Human judgment on borderline cases
+
+**Inputs**:
+- Override decision (approve/reject/modify)
+- Justification (string, required for approve)
+- Modified version (if modify selected)
+
+**Behaviors**:
+- System pauses affected operations
+- System presents full context of concern
+- System implements decision immediately
+- System updates safety parameters based on decision
+
+**Outputs**:
+- Decision implementation confirmation
+- Safety parameter updates
+- Audit log entry
+
+### Experimental Selection Point
+
+**When**: Before experimental validation phase
+**Purpose**: Choose hypotheses for real-world testing
+
+**Inputs**:
+- Selected hypothesis IDs (list)
+- Selection rationale per hypothesis:
+  - Clinical relevance
+  - Resource requirements
+  - Expected timeline
+  - Success probability
+- Experimental constraints update (optional)
+
+**Behaviors**:
+- System validates selections against constraints
+- System generates detailed experimental protocols
+- System identifies resource conflicts
+- System suggests optimal experimental ordering
+
+**Outputs**:
+- Experimental plan with protocols
+- Resource allocation summary
+- Timeline projection
+- Risk assessment
+
+## Continuous Interaction Mechanisms
+
+### Conversational Refinement
+- **Available**: Throughout entire session
+- **Purpose**: Iterative clarification and guidance
+- **Interface**: Natural language chat
+- **Behaviors**:
+  - System maintains conversation context
+  - System relates queries to current research state
+  - System provides progress updates proactively
+  - System requests clarification when needed
+
+### Progress Monitoring
+- **Available**: Real-time during execution
+- **Purpose**: Visibility into system operations
+- **Interface**: Status queries and notifications
+- **Behaviors**:
+  - System reports current agent activities
+  - System provides completion estimates
+  - System alerts on significant findings
+  - System requests input on ambiguous situations
+
+### Feedback Integration
+- **Available**: After any system output
+- **Purpose**: Continuous improvement
+- **Interface**: Structured and unstructured feedback
+- **Behaviors**:
+  - System acknowledges all feedback
+  - System adjusts behavior for current session
+  - System logs patterns for long-term improvement
+  - System confirms understanding of preferences
+
+## Quality Control Interventions
+
+### Manual Review Override
+- Scientists can override any system-generated ranking
+- Overrides are logged with justification
+- System learns from override patterns
+
+### Hypothesis Filtering
+- Scientists can exclude hypotheses based on:
+  - Domain-specific knowledge
+  - Practical constraints
+  - Strategic priorities
+  - Safety concerns
+
+### Quality Threshold Adjustment
+- Scientists can modify evaluation criteria weights
+- Adjustments apply to current and future evaluations
+- System provides impact preview before applying
+
+## Collaboration Features
+
+### Expert Network Suggestions
+- System suggests relevant domain experts
+- Scientists review and approve before contact
+- Integration with existing collaboration tools
+
+### Knowledge Repository Management
+- Scientists can provide specialized literature
+- Custom repositories supplement web search
+- Access control for proprietary information
+
+### Result Interpretation Assistance
+- Scientists can request detailed explanations
+- System provides reasoning traces
+- Multiple explanation levels available
+
+## State Management
+
+### Intervention State Tracking
+- All interventions are logged with timestamp
+- Full context preserved for each intervention
+- Reversibility for non-critical interventions
+
+### Session Continuity
+- Interventions can span multiple sessions
+- State restored on reconnection
+- Partial results preserved during interruptions
+
+### Checkpoint Creation
+- Scientists can create named checkpoints
+- Easy rollback to previous states
+- Branching for exploring alternatives
+
+## Integration Requirements
+
+### With Natural Language Interface
+- All intervention points accessible via chat
+- Structured forms for complex inputs
+- Voice input support where appropriate
+
+### With Supervisor Agent
+- Interventions route through supervisor
+- Priority handling for safety overrides
+- Resource allocation considers human availability
+
+### With Context Memory
+- All interventions stored in context
+- Pattern learning from intervention history
+- Preference modeling over time
+
+## Error Handling
+
+### Ambiguous Interventions
+- System requests clarification
+- Provides examples of valid inputs
+- Suggests closest matching actions
+
+### Conflicting Interventions
+- System identifies conflicts
+- Presents options for resolution
+- Maintains consistency across interventions
+
+### Timeout Handling
+- Configurable timeout for human responses
+- Graceful degradation to safe defaults
+- Clear notification of automated decisions
+
+## Examples
+
+### Example 1: Research Goal Refinement
+```
+Scientist: "Focus on small molecule inhibitors only, exclude biologics"
+System: "Updating research scope. This will affect 15 existing hypotheses. 
+         8 will be excluded, 7 will be re-evaluated. Proceed?"
+Scientist: "Yes, proceed"
+System: "Research scope updated. Generation agent notified of new constraints."
+```
+
+### Example 2: Hypothesis Override
+```
+System: "Top ranked hypothesis: [Compound X for Target Y]"
+Scientist: "Override - this target has known toxicity issues in humans"
+System: "Noted. Hypothesis moved to rejected list with safety flag. 
+         Would you like me to exclude all hypotheses targeting Y?"
+Scientist: "Yes, and add a note about the specific toxicity"
+System: "All Y-targeting hypotheses flagged. Safety note added to context."
+```
+
+### Example 3: Custom Hypothesis Submission
+```
+Scientist: "Add hypothesis: Combination of Drug A and Drug B for AML treatment"
+System: "Hypothesis added to pool. Initial assessment:
+         - Novelty: High (no prior combination studies found)
+         - Safety: Medium (both drugs FDA approved separately)
+         - Testability: High (standard cell line assays applicable)
+         Adding to tournament queue."
+```
+
+## Success Metrics
+
+- Intervention response time < 2 seconds
+- Clarification requests < 10% of interventions
+- Expert satisfaction score > 4.5/5
+- Successful integration rate > 95%
+- State recovery success rate = 100%
+
+## Safety Boundaries
+
+- No automated actions without explicit approval for:
+  - Experimental execution
+  - External communications
+  - Resource commitments
+  - Safety-critical decisions
+
+- Mandatory human review for:
+  - Hypotheses with safety flags
+  - High-cost experiments
+  - Novel mechanism proposals
+  - Ethical boundary cases
+---
+
+### 017b mcp server
+
+# MCP Server Specification
+
+**Type**: Interface
+**Interactions**: AI Assistants (Claude, Cursor, etc.), Supervisor Agent, Context Memory, All Agents
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 002-core-principles.md - Expert-in-the-loop design
+- Read: 017-natural-language-interface.md - Conceptual interface layer
+- Read: 019-output-formats.md - Output formatting requirements
+- Understand: Model Context Protocol (MCP) specification
+- Understand: OAuth 2.1 and PKCE authentication flows
 
 ## Purpose
 
-The Monitoring and Logging component provides comprehensive observability into the AI Co-Scientist system, tracking all agent activities, system performance, resource utilization, and research progress. It ensures system reliability through error detection, enables performance optimization through metrics collection, and maintains a complete audit trail of all scientific reasoning and decisions.
+This specification defines the Model Context Protocol (MCP) server for the AI Co-Scientist system, enabling AI assistants like Claude Desktop and Cursor to interact with the system through structured tool calls. The MCP server provides guided workflows, embedded expertise, and fine-grained access control for AI-mediated research.
 
-## Core Behaviors
+## Core Principles
 
-- **Activity Logging**: Records all system activities with detailed reasoning traces
-- **Performance Tracking**: Monitors agent efficiency, task completion rates, and resource usage
-- **Error Detection**: Identifies failures, bottlenecks, and abnormal behaviors
-- **Progress Monitoring**: Tracks research advancement through hypothesis quality metrics
-- **Safety Auditing**: Logs all safety reviews and intervention decisions
-- **State Persistence**: Integrates with Context Memory for recoverable system snapshots
-- **Resource Monitoring**: Tracks computational resource allocation and utilization
-- **Quality Metrics**: Monitors hypothesis improvement through Elo ratings and review scores
+### AI Assistant-First Design
+The MCP server is optimized for:
+- **AI assistants** (Claude Desktop, Cursor, etc.) as primary users
+- **Guided workflows** through prompt templates
+- **Embedded expertise** in tool descriptions
+- **Natural discovery** through AI exploration
 
-## Inputs
+### Secure by Default
+All operations enforce:
+- **OAuth 2.1 authentication** with PKCE
+- **Fine-grained scoping** per tool
+- **Rate limiting** per client
+- **Comprehensive audit logging**
 
-### Event Log Entry
+### Modern MCP Patterns
+Following established conventions from:
+- **FastMCP** - Pythonic decorator-based API
+- **MCP Specification** (March 2025) - OAuth 2.1, PKCE, resource indicators
+- **terminalcp** - Single unified tool pattern for token efficiency
+
+## Technical Implementation
+
+### Framework
+- **FastMCP** (Python 3.11+) - Modern MCP server framework
+- **JSON-RPC 2.0** - MCP protocol transport
+- **OAuth 2.1** - Authentication with PKCE
+- **JWT** - Token validation with JWKS
+
+### Protocol
+- **Transport**: JSON-RPC 2.0 over HTTP/HTTPS
+- **Authentication**: OAuth 2.1 with PKCE (no client secrets)
+- **Scoping**: Hierarchical permissions per tool
+- **Rate Limiting**: Token bucket algorithm
+
+### Deployment
+```bash
+# Docker container
+docker run -p 8080:8080 co-scientist/mcp:latest
+
+# Kubernetes
+kubectl apply -f deployments/mcp-server.yaml
+
+# Local development
+python -m fastmcp run src/mcp_server.py
 ```
+
+## MCP Server Structure
+
+### Server Configuration
+
+```python
+from fastmcp import FastMCP, Context
+from fastmcp.auth import OAuth21Config
+
+# Initialize MCP server
+mcp = FastMCP(
+    name="AI Co-Scientist",
+    version="1.0.0",
+    description="AI-powered scientific hypothesis generation and evaluation system"
+)
+
+# Configure OAuth 2.1 authentication
+mcp.configure_auth(
+    OAuth21Config(
+        # Authorization server endpoints
+        auth_url="https://auth.co-scientist.ai/authorize",
+        token_url="https://auth.co-scientist.ai/token",
+        jwks_url="https://auth.co-scientist.ai/.well-known/jwks.json",
+
+        # Token validation
+        audience="https://api.co-scientist.ai",
+        issuer="https://auth.co-scientist.ai",
+
+        # Scopes (hierarchical permissions)
+        scopes={
+            "research:read": "Read research projects and status",
+            "research:write": "Create and modify research projects",
+            "hypotheses:generate": "Generate new hypotheses",
+            "hypotheses:evolve": "Evolve existing hypotheses",
+            "reviews:read": "Read hypothesis reviews",
+            "reviews:write": "Create hypothesis reviews",
+            "admin": "Full system access"
+        },
+
+        # Security requirements
+        pkce_required=True,  # Enforce PKCE for all flows
+        refresh_token_rotation=True  # Rotate refresh tokens
+    )
+)
+```
+
+## Tool Definitions
+
+### Research Management Tools
+
+#### start_research
+
+Start a new research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:write"])
+async def start_research(
+    goal: str,
+    domain: str | None = None,
+    hypothesis_count: int = 20,
+    context: Context = None
+) -> dict:
+    """Start a new research project.
+
+    This tool initiates a research project by:
+    1. Parsing the research goal for scientific intent
+    2. Identifying the scientific domain
+    3. Initializing the hypothesis generation pipeline
+
+    The system will generate hypotheses, review them through multiple
+    evaluation processes, rank them using tournament-based comparison,
+    and evolve top candidates.
+
+    Args:
+        goal: Research objective in natural language
+              Examples:
+              - "Find novel therapeutic targets for liver fibrosis"
+              - "Identify drug repurposing candidates for AML"
+              - "Investigate mechanisms of antimicrobial resistance"
+        domain: Optional scientific domain (biology, chemistry, physics, etc.)
+               If not provided, system will infer from goal
+        hypothesis_count: Number of hypotheses to generate (default: 20, max: 100)
+        context: MCP context with authentication and session info
+
+    Returns:
+        dict: Research project details
+              {
+                  "research_id": str,  # Use this ID for status queries
+                  "goal": str,
+                  "domain": str,
+                  "status": "initializing",
+                  "estimated_time_hours": float
+              }
+
+    Raises:
+        PermissionError: If user lacks research:write scope
+        ValueError: If goal is too short, unsafe, or invalid
+        RuntimeError: If system resources unavailable
+
+    Example:
+        result = await start_research(
+            goal="Find treatments for liver fibrosis",
+            domain="biology",
+            hypothesis_count=30
+        )
+        # Use result["research_id"] to check status later
+    """
+```
+
+**Behavior**:
+1. Validates `context.is_authenticated` - raises `PermissionError` if false
+2. Checks `context.has_scope("research:write")` - raises `PermissionError` if false
+3. Logs action: `await context.log_action("start_research", {goal, domain})`
+4. Validates goal using Safety Framework (spec 020) - raises `ValueError` if unsafe
+5. Creates research ID and stores in Context Memory
+6. Submits initial generation tasks to Supervisor Agent
+7. Returns immediately (non-blocking)
+
+**Example Tool Call** (from Claude):
+```
+User: "Help me find new treatments for liver fibrosis using AI Co-Scientist"
+
+Claude uses start_research tool:
 {
-  "timestamp": "ISO 8601 timestamp",
-  "event_type": "agent_task_start | agent_task_complete | error | warning | system_state",
-  "agent_id": "generation_agent | reflection_agent | ranking_agent | etc.",
-  "task_id": "unique task identifier",
-  "details": {
-    "description": "Human-readable event description",
-    "input_data": "Task input parameters",
-    "output_data": "Task results (if applicable)",
-    "error_info": "Error details (if applicable)",
-    "reasoning_trace": "Agent's decision reasoning"
-  },
-  "metadata": {
-    "worker_id": "Worker process identifier",
-    "resource_usage": "CPU/memory statistics",
-    "duration_ms": "Task execution time"
-  }
+  "goal": "Find novel therapeutic targets for liver fibrosis",
+  "domain": "biology",
+  "hypothesis_count": 30
 }
-```
 
-### System Metrics Request
-```
+Response:
 {
-  "metric_type": "performance | quality | resource | safety",
-  "time_window": "last_hour | last_day | since_start",
-  "aggregation": "average | sum | max | distribution",
-  "filters": {
-    "agent_id": "Optional specific agent",
-    "task_type": "Optional specific task category"
-  }
+  "research_id": "res_abc123",
+  "goal": "Find novel therapeutic targets for liver fibrosis",
+  "domain": "biology",
+  "status": "initializing",
+  "estimated_time_hours": 2.5
 }
+
+Claude responds: "I've started a research project to find novel therapeutic
+targets for liver fibrosis. The research ID is res_abc123. The system is
+currently initializing and will generate 30 hypotheses over approximately
+2.5 hours. I'll check the status in a moment."
 ```
 
-### Monitoring Configuration
-```
-{
-  "log_level": "debug | info | warning | error",
-  "metrics_interval_seconds": 60,
-  "performance_thresholds": {
-    "task_timeout_seconds": 3600,
-    "memory_limit_gb": 16,
-    "queue_depth_warning": 1000
-  },
-  "retention_policy": {
-    "logs_days": 30,
-    "metrics_days": 90,
-    "snapshots_count": 10
-  }
-}
+#### get_research_status
+
+Get current status of a research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:read"])
+async def get_research_status(
+    research_id: str,
+    context: Context = None
+) -> dict:
+    """Get current status of a research project.
+
+    Provides real-time status of an active or completed research project,
+    including progress metrics, hypothesis counts, and top candidates.
+
+    Args:
+        research_id: Research project identifier (from start_research)
+        context: MCP context
+
+    Returns:
+        dict: Current project status
+              {
+                  "research_id": str,
+                  "goal": str,
+                  "status": str,  # "initializing", "active", "paused", "completed"
+                  "progress": float,  # 0.0 to 1.0
+                  "hypotheses_generated": int,
+                  "hypotheses_reviewed": int,
+                  "hypotheses_in_tournament": int,
+                  "top_hypothesis": {
+                      "id": str,
+                      "summary": str,
+                      "elo_score": float,
+                      "status": str
+                  } | None,
+                  "last_update": str,  # ISO 8601 timestamp
+                  "estimated_completion_minutes": int | None
+              }
+
+    Raises:
+        PermissionError: If user lacks research:read scope
+        ValueError: If research_id not found
+
+    Example:
+        status = await get_research_status(research_id="res_abc123")
+        print(f"Progress: {status['progress'] * 100:.0f}%")
+        print(f"Top hypothesis: {status['top_hypothesis']['summary']}")
+    """
 ```
 
-## Outputs
+**Behavior**:
+1. Verifies `context.has_scope("research:read")`
+2. Fetches research metadata from Context Memory
+3. Retrieves hypothesis and review counts
+4. Calculates progress metrics
+5. Returns current state
 
-### System Health Report
+#### list_research_projects
+
+List all research projects for authenticated user.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:read"])
+async def list_research_projects(
+    status: str | None = None,
+    limit: int = 20,
+    context: Context = None
+) -> list[dict]:
+    """List research projects for the authenticated user.
+
+    Args:
+        status: Optional filter by status (active, completed, paused)
+        limit: Maximum number of projects to return (default 20, max 100)
+        context: MCP context
+
+    Returns:
+        list[dict]: List of research project summaries
+                    Each project includes: id, goal, domain, status,
+                    hypothesis_count, created_at, last_updated
+
+    Example:
+        projects = await list_research_projects(status="active")
+        for project in projects:
+            print(f"{project['id']}: {project['goal']}")
+    """
 ```
-{
-  "timestamp": "Report generation time",
-  "overall_status": "healthy | warning | critical",
-  "agent_status": {
-    "generation_agent": {
-      "status": "active | idle | error",
-      "tasks_completed": 142,
-      "average_duration_ms": 2350,
-      "error_rate": 0.02
+
+### Hypothesis Operations
+
+#### generate_hypotheses
+
+Generate new hypotheses for a research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:generate"])
+async def generate_hypotheses(
+    research_id: str,
+    count: int = 10,
+    method: str = "literature_based",
+    context: Context = None
+) -> list[dict]:
+    """Generate new hypotheses for a research project.
+
+    This tool creates novel scientific hypotheses using various generation
+    strategies. Each hypothesis includes a summary, rationale, experimental
+    protocol, and literature grounding.
+
+    Args:
+        research_id: Research project identifier
+        count: Number of hypotheses to generate (default 10, max 50)
+        method: Generation method
+                - "literature_based": Extract from scientific literature
+                - "debate": Generate through simulated expert debate
+                - "assumptions": Challenge existing assumptions
+                - "expansion": Expand on existing high-scoring hypotheses
+        context: MCP context
+
+    Returns:
+        list[dict]: Generated hypotheses
+                    Each hypothesis includes:
+                    - id: Unique identifier
+                    - summary: Concise description (50-100 words)
+                    - rationale: Scientific justification
+                    - experimental_protocol: Validation approach
+                    - elo_score: Initial rating (1000)
+                    - status: "pending"
+
+    Raises:
+        PermissionError: If user lacks hypotheses:generate scope
+        ValueError: If count > 50 or invalid method
+        RuntimeError: If research_id not found
+
+    Example:
+        hypotheses = await generate_hypotheses(
+            research_id="res_abc123",
+            count=20,
+            method="debate"
+        )
+        print(f"Generated {len(hypotheses)} hypotheses")
+        for hyp in hypotheses[:3]:
+            print(f"- {hyp['summary']}")
+    """
+```
+
+**Behavior**:
+1. Validates parameters (count ≤ 50, method in allowed list)
+2. Retrieves research goal from Context Memory
+3. Submits generation task to Supervisor Agent
+4. Waits for completion (blocking operation)
+5. Stores hypotheses in Context Memory
+6. Returns hypothesis list
+
+#### evolve_hypothesis
+
+Evolve an existing hypothesis using specified strategy.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:evolve"])
+async def evolve_hypothesis(
+    hypothesis_id: str,
+    strategy: str = "refine",
+    context: Context = None
+) -> dict:
+    """Evolve an existing hypothesis using specified strategy.
+
+    Evolution strategies improve hypotheses through different approaches,
+    creating new variations while preserving the core insight.
+
+    Args:
+        hypothesis_id: Hypothesis identifier to evolve
+        strategy: Evolution strategy
+                  - "refine": Improve specificity and testability
+                  - "combine": Merge with complementary hypothesis
+                  - "simplify": Reduce complexity while preserving insight
+                  - "paradigm_shift": Challenge fundamental assumptions
+        context: MCP context
+
+    Returns:
+        dict: Evolved hypothesis with new ID
+              Original hypothesis remains in system for comparison
+
+    Example:
+        evolved = await evolve_hypothesis(
+            hypothesis_id="hyp_abc123",
+            strategy="refine"
+        )
+        print(f"Original: {hypothesis_id}")
+        print(f"Evolved: {evolved['id']}")
+        print(f"Improvement: {evolved['summary']}")
+    """
+```
+
+**Behavior**:
+1. Retrieves original hypothesis from Context Memory
+2. Submits evolution task to Evolution Agent (spec 010)
+3. Waits for completion (blocking)
+4. Stores evolved hypothesis with new ID
+5. Returns evolved hypothesis (original preserved)
+
+#### list_hypotheses
+
+List hypotheses for a research project.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:generate", "research:read"])
+async def list_hypotheses(
+    research_id: str,
+    status: str | None = None,
+    min_elo: float | None = None,
+    limit: int = 50,
+    context: Context = None
+) -> list[dict]:
+    """List hypotheses for a research project.
+
+    Args:
+        research_id: Research project identifier
+        status: Optional filter by status (pending, reviewed, evolved)
+        min_elo: Optional minimum ELO score
+        limit: Maximum results (default 50, max 200)
+        context: MCP context
+
+    Returns:
+        list[dict]: Hypotheses sorted by ELO score (descending)
+
+    Example:
+        # Get top 10 hypotheses with ELO > 1400
+        top_hypotheses = await list_hypotheses(
+            research_id="res_abc123",
+            min_elo=1400,
+            limit=10
+        )
+        for hyp in top_hypotheses:
+            print(f"{hyp['elo_score']:.0f}: {hyp['summary']}")
+    """
+```
+
+### Review and Ranking Tools
+
+#### review_hypothesis
+
+Create a review for a hypothesis.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["reviews:write"])
+async def review_hypothesis(
+    hypothesis_id: str,
+    review_type: str = "initial",
+    context: Context = None
+) -> dict:
+    """Review and evaluate a hypothesis.
+
+    The system conducts a thorough scientific review using multiple
+    criteria including plausibility, novelty, testability, and safety.
+
+    Args:
+        hypothesis_id: Hypothesis to review
+        review_type: Type of review
+                     - "initial": Quick initial assessment
+                     - "deep_verification": Thorough literature-based review
+                     - "simulation": Simulated experimental outcomes
+        context: MCP context
+
+    Returns:
+        dict: Review results
+              {
+                  "review_id": str,
+                  "hypothesis_id": str,
+                  "review_type": str,
+                  "scores": {
+                      "plausibility": float,  # 0.0-1.0
+                      "novelty": float,
+                      "testability": float,
+                      "safety": float,
+                      "overall": float
+                  },
+                  "strengths": list[str],
+                  "weaknesses": list[str],
+                  "recommendations": list[str],
+                  "citations": list[str],
+                  "created_at": str
+              }
+
+    Example:
+        review = await review_hypothesis(
+            hypothesis_id="hyp_abc123",
+            review_type="deep_verification"
+        )
+        print(f"Overall score: {review['scores']['overall']:.2f}")
+        print(f"Strengths: {', '.join(review['strengths'])}")
+    """
+```
+
+**Behavior**:
+1. Submits review task to Reflection Agent (spec 008)
+2. Waits for completion (blocking)
+3. Stores review in Context Memory
+4. Updates hypothesis metadata
+5. Returns review details
+
+#### rank_hypotheses
+
+Rank hypotheses for a research project using tournament.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["hypotheses:generate", "reviews:read"])
+async def rank_hypotheses(
+    research_id: str,
+    method: str = "tournament",
+    context: Context = None
+) -> list[dict]:
+    """Rank hypotheses for a research project.
+
+    Uses tournament-based comparison to establish relative rankings
+    with ELO scores. More reliable than absolute scoring.
+
+    Args:
+        research_id: Research project identifier
+        method: Ranking method
+                - "tournament": Tournament-based pairwise comparison (recommended)
+                - "direct_comparison": Direct quality assessment
+        context: MCP context
+
+    Returns:
+        list[dict]: Ranked hypotheses with updated ELO scores
+                    Sorted by ELO score descending
+
+    Example:
+        ranked = await rank_hypotheses(research_id="res_abc123")
+        print("Top 5 hypotheses:")
+        for i, hyp in enumerate(ranked[:5], 1):
+            print(f"{i}. {hyp['summary']} (ELO: {hyp['elo_score']:.0f})")
+    """
+```
+
+**Behavior**:
+1. Retrieves all hypotheses for research project
+2. Submits ranking task to Ranking Agent (spec 009)
+3. Waits for completion (may take several minutes for large sets)
+4. Updates ELO scores in Context Memory
+5. Returns ranked list
+
+### Results Tools
+
+#### get_results
+
+Get research results summary.
+
+**Signature**:
+```python
+@mcp.tool(scopes=["research:read", "hypotheses:generate"])
+async def get_results(
+    research_id: str,
+    format: str = "summary",
+    top_n: int = 10,
+    context: Context = None
+) -> dict:
+    """Get research results for a project.
+
+    Args:
+        research_id: Research project identifier
+        format: Result format
+                - "summary": Executive summary with top hypotheses
+                - "detailed": Full hypotheses with protocols
+                - "nih_aims": NIH Specific Aims page format
+        top_n: Number of top hypotheses to include (default 10)
+        context: MCP context
+
+    Returns:
+        dict: Research results formatted per spec 019 (Output Formats)
+
+    Example:
+        results = await get_results(
+            research_id="res_abc123",
+            format="summary",
+            top_n=5
+        )
+        print(results["executive_summary"])
+        for hyp in results["top_hypotheses"]:
+            print(f"- {hyp['summary']} (ELO: {hyp['elo_score']})")
+    """
+```
+
+## Resource Definitions
+
+Resources expose data that AI assistants can read directly without tool calls.
+
+### research://projects/{project_id}
+
+Expose research project as readable resource.
+
+**URI Pattern**: `research://projects/{project_id}`
+
+**Signature**:
+```python
+@mcp.resource("research://projects/{project_id}")
+async def get_research_resource(project_id: str, context: Context) -> str:
+    """Expose research project as readable resource.
+
+    Returns markdown-formatted research project details that AI assistants
+    can read to understand project status and results.
+
+    Args:
+        project_id: Research project ID
+        context: MCP context
+
+    Returns:
+        str: Markdown-formatted research project details
+
+    Permissions:
+        Requires: research:read scope
+
+    Format:
+        # Research Project: {project_id}
+
+        ## Goal
+        {goal}
+
+        ## Status
+        {status}
+
+        ## Statistics
+        - Hypotheses Generated: {count}
+        - Average ELO Score: {average}
+
+        ## Top Hypotheses
+        1. **{summary}** (ELO: {elo_score})
+           {rationale}...
+        2. ...
+    """
+```
+
+**Example Usage** (Claude Desktop):
+```
+Claude reads resource: research://projects/res_abc123
+
+Content:
+# Research Project: res_abc123
+
+## Goal
+Find novel therapeutic targets for liver fibrosis
+
+## Status
+active (78% complete)
+
+## Statistics
+- Hypotheses Generated: 47
+- Average ELO Score: 1315
+
+## Top Hypotheses
+1. **Target KDM4A demethylase to reverse stellate cell activation** (ELO: 1432)
+   Based on literature showing KDM4A upregulation in fibrotic tissue...
+
+2. **Inhibit DNMT3B to prevent hepatocyte-to-myofibroblast transition** (ELO: 1398)
+   Novel connection between DNA methylation and cellular phenotype...
+
+Claude: "I can see your research is 78% complete with 47 hypotheses generated.
+The top candidate is targeting KDM4A demethylase with an ELO score of 1432.
+Would you like me to review this hypothesis in more detail?"
+```
+
+### hypothesis://{hypothesis_id}
+
+Expose hypothesis as readable resource.
+
+**URI Pattern**: `hypothesis://{hypothesis_id}`
+
+**Signature**:
+```python
+@mcp.resource("hypothesis://{hypothesis_id}")
+async def get_hypothesis_resource(hypothesis_id: str, context: Context) -> str:
+    """Expose hypothesis as readable resource.
+
+    Returns markdown-formatted hypothesis with full details including
+    rationale, experimental protocol, and literature citations.
+
+    Args:
+        hypothesis_id: Hypothesis ID
+        context: MCP context
+
+    Returns:
+        str: Markdown-formatted hypothesis
+
+    Permissions:
+        Requires: hypotheses:generate scope
+
+    Format:
+        # Hypothesis: {summary}
+
+        **ID**: {id}
+        **ELO Score**: {elo_score}
+        **Status**: {status}
+
+        ## Rationale
+        {rationale}
+
+        ## Experimental Protocol
+        {protocol}
+
+        ## Predictions
+        1. {prediction_1}
+        2. {prediction_2}
+
+        ## Literature Grounding
+        - {citation_1}
+        - {citation_2}
+    """
+```
+
+## Prompt Templates
+
+Prompt templates guide AI assistants through common workflows.
+
+### research-workflow
+
+Complete research workflow template.
+
+**Signature**:
+```python
+@mcp.prompt("research-workflow")
+async def research_workflow_prompt(context: Context) -> str:
+    """Template for complete research workflow.
+
+    Guides AI assistant through:
+    1. Starting research
+    2. Generating hypotheses
+    3. Reviewing and ranking
+    4. Evolving top candidates
+    5. Exporting results
+    """
+```
+
+**Content**:
+```markdown
+# AI Co-Scientist Research Workflow
+
+Follow these steps to conduct scientific research:
+
+## 1. Start Research Project
+Use `start_research` tool with:
+- Clear research goal (e.g., "Find novel treatments for Alzheimer's disease")
+- Optional domain specification (biology, chemistry, physics, etc.)
+- Hypothesis count: 20-30 for initial batch
+
+## 2. Generate Initial Hypotheses
+Use `generate_hypotheses` tool with:
+- research_id from step 1
+- count: 20-30 for first round
+- method: "literature_based" is recommended initially
+
+## 3. Monitor Progress
+Use `get_research_status` tool periodically to check:
+- How many hypotheses have been generated
+- How many have been reviewed
+- Current top hypothesis
+
+## 4. Review Hypotheses
+For promising hypotheses, use `review_hypothesis` tool:
+- Start with "initial" review type
+- Use "deep_verification" for top candidates
+
+## 5. Rank Hypotheses
+Use `rank_hypotheses` tool with method="tournament":
+- Establishes relative rankings through pairwise comparison
+- Updates ELO scores for all hypotheses
+
+## 6. Evolve Top Hypotheses
+For top 5 hypotheses, use `evolve_hypothesis`:
+- strategy: "refine" to improve specificity
+- strategy: "combine" to merge complementary ideas
+
+## 7. Iterate
+Repeat steps 2-6 until:
+- ELO scores converge (changes < 10 points)
+- Time/resource budget exhausted
+- User satisfied with results
+
+## 8. Export Results
+Use `get_results` to retrieve final results:
+- format: "summary" for overview
+- format: "nih_aims" for grant proposals
+- Specify top_n for number of hypotheses to include
+
+## Tips
+- Generate in batches (20-30 hypotheses per batch)
+- Review before ranking (improves tournament accuracy)
+- Evolve only top candidates (saves resources)
+- Monitor ELO scores for convergence
+- Use resources (research://, hypothesis://) to inspect details
+```
+
+### hypothesis-analysis
+
+Deep hypothesis analysis template.
+
+**Signature**:
+```python
+@mcp.prompt("hypothesis-analysis")
+async def hypothesis_analysis_prompt(hypothesis_id: str, context: Context) -> str:
+    """Template for deep hypothesis analysis.
+
+    Args:
+        hypothesis_id: Hypothesis to analyze
+    """
+```
+
+**Content** (parameterized):
+```markdown
+# Deep Hypothesis Analysis: {hypothesis_id}
+
+{hypothesis_resource_content}
+
+## Analysis Tasks
+
+1. **Testability Assessment**
+   - Are predictions specific enough?
+   - What experiments would validate/falsify?
+   - What resources are required?
+   - Timeline estimate?
+
+2. **Literature Review**
+   - What existing research supports this?
+   - What contradicts it?
+   - What are the gaps?
+   - Key papers to read?
+
+3. **Mechanism Analysis**
+   - Is the proposed mechanism plausible?
+   - What are the key assumptions?
+   - What could go wrong?
+   - Alternative explanations?
+
+4. **Impact Assessment**
+   - If true, what are the implications?
+   - What fields would be affected?
+   - What are the ethical considerations?
+   - Translational potential?
+
+## Recommended Actions
+
+Use `review_hypothesis` tool with review_type="deep_verification" to get
+AI-powered analysis of these questions.
+
+If hypothesis looks promising, use `evolve_hypothesis` to:
+- Refine experimental protocol
+- Add missing details
+- Address potential weaknesses
+```
+
+## OAuth 2.1 Authentication
+
+### Authorization Flow
+
+The MCP server uses OAuth 2.1 with PKCE for secure authentication without client secrets.
+
+**Flow Diagram**:
+```
+┌───────────┐                                  ┌────────────┐
+│  Claude   │                                  │   Auth     │
+│ Desktop   │                                  │  Server    │
+└─────┬─────┘                                  └──────┬─────┘
+      │                                               │
+      │ 1. Generate code_verifier (random)           │
+      │    code_challenge = SHA256(code_verifier)    │
+      │                                               │
+      │ 2. Authorization Request                     │
+      │    + client_id                               │
+      │    + code_challenge                          │
+      │    + code_challenge_method=S256              │
+      │    + scope=research:read research:write      │
+      ├──────────────────────────────────────────────>│
+      │                                               │
+      │ 3. User authorizes in browser                │
+      │                                               │
+      │ 4. Authorization Code                        │
+      │<──────────────────────────────────────────────┤
+      │                                               │
+      │ 5. Token Request                             │
+      │    + code                                    │
+      │    + code_verifier                           │
+      ├──────────────────────────────────────────────>│
+      │                                               │
+      │    Server verifies:                          │
+      │    SHA256(code_verifier) == code_challenge   │
+      │                                               │
+      │ 6. Access Token + Refresh Token              │
+      │<──────────────────────────────────────────────┤
+      │                                               │
+```
+
+**Implementation**:
+```python
+from fastmcp.auth import OAuth21Flow
+import secrets, hashlib, base64
+
+class CoScientistOAuth(OAuth21Flow):
+    """OAuth 2.1 flow with PKCE."""
+
+    async def start_authorization(self, client_id: str, redirect_uri: str) -> dict:
+        """Start authorization flow.
+
+        Returns authorization URL and PKCE parameters.
+        """
+        # Generate PKCE parameters
+        code_verifier = base64.urlsafe_b64encode(
+            secrets.token_bytes(32)
+        ).decode('utf-8').rstrip('=')
+
+        code_challenge = base64.urlsafe_b64encode(
+            hashlib.sha256(code_verifier.encode()).digest()
+        ).decode('utf-8').rstrip('=')
+
+        # Generate state (CSRF protection)
+        state = secrets.token_urlsafe(32)
+
+        # Build authorization URL
+        params = {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "response_type": "code",
+            "scope": "research:read research:write hypotheses:generate",
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+            "state": state
+        }
+
+        auth_url = f"{self.auth_url}?{urlencode(params)}"
+
+        return {
+            "authorization_url": auth_url,
+            "state": state,
+            "code_verifier": code_verifier  # Store for token exchange
+        }
+
+    async def exchange_code(
+        self,
+        code: str,
+        code_verifier: str,
+        redirect_uri: str,
+        client_id: str
+    ) -> dict:
+        """Exchange authorization code for tokens.
+
+        Uses PKCE for verification (no client secret needed).
+        """
+        async with httpx.AsyncClient() as client:
+            response = await client.post(self.token_url, data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": redirect_uri,
+                "client_id": client_id,
+                "code_verifier": code_verifier  # PKCE verification
+            })
+
+            response.raise_for_status()
+            return response.json()  # {access_token, refresh_token, ...}
+```
+
+### Token Validation
+
+The MCP server validates JWT access tokens:
+
+```python
+import jwt
+from jwt import PyJWKClient
+
+class TokenValidator:
+    """Validate JWT access tokens."""
+
+    def __init__(self, jwks_url: str, audience: str, issuer: str):
+        self.jwks_client = PyJWKClient(jwks_url)
+        self.audience = audience
+        self.issuer = issuer
+
+    def validate(self, access_token: str) -> dict:
+        """Validate JWT and return payload."""
+        # Get signing key from JWKS endpoint
+        signing_key = self.jwks_client.get_signing_key_from_jwt(access_token)
+
+        # Decode and validate
+        payload = jwt.decode(
+            access_token,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=self.audience,
+            issuer=self.issuer,
+            options={
+                "verify_signature": True,
+                "verify_exp": True,  # Check expiration
+                "verify_aud": True,  # Check audience
+                "verify_iss": True   # Check issuer
+            }
+        )
+
+        return {
+            "user_id": payload["sub"],
+            "scopes": payload["scope"].split(),
+            "email": payload.get("email"),
+            "expires_at": payload["exp"]
+        }
+```
+
+## Scope Design
+
+### Hierarchical Scopes
+
+Scopes provide fine-grained access control with hierarchical permissions:
+
+```python
+SCOPES = {
+    # Read-only scopes
+    "research:read": {
+        "description": "Read research projects and status",
+        "implies": []
     },
-    // ... other agents
-  },
-  "system_metrics": {
-    "task_queue_depth": 23,
-    "worker_utilization": 0.78,
-    "memory_usage_gb": 8.4,
-    "api_call_rate": 45.2
-  },
-  "research_progress": {
-    "hypotheses_generated": 1247,
-    "hypotheses_under_review": 89,
-    "tournament_matches_completed": 3421,
-    "average_elo_rating": 1435,
-    "top_elo_rating": 1823
-  },
-  "alerts": [
-    {
-      "severity": "warning",
-      "message": "Evolution agent task queue depth exceeds threshold",
-      "threshold": 100,
-      "actual": 124
+    "hypotheses:read": {
+        "description": "Read hypotheses and their details",
+        "implies": []
+    },
+    "reviews:read": {
+        "description": "Read hypothesis reviews and scores",
+        "implies": []
+    },
+
+    # Write scopes
+    "research:write": {
+        "description": "Create and modify research projects",
+        "implies": ["research:read"]  # Write implies read
+    },
+    "hypotheses:generate": {
+        "description": "Generate new hypotheses",
+        "implies": ["research:read", "hypotheses:read"]
+    },
+    "hypotheses:evolve": {
+        "description": "Evolve existing hypotheses",
+        "implies": ["hypotheses:read"]
+    },
+    "reviews:write": {
+        "description": "Create and modify reviews",
+        "implies": ["reviews:read", "hypotheses:read"]
+    },
+
+    # Administrative scopes
+    "admin": {
+        "description": "Full system access",
+        "implies": [
+            "research:read", "research:write",
+            "hypotheses:read", "hypotheses:generate", "hypotheses:evolve",
+            "reviews:read", "reviews:write"
+        ]
     }
-  ]
 }
+
+def has_scope(user_scopes: list[str], required_scope: str) -> bool:
+    """Check if user has required scope (including implied scopes)."""
+    # Direct match
+    if required_scope in user_scopes:
+        return True
+
+    # Check implied scopes
+    for user_scope in user_scopes:
+        if user_scope in SCOPES:
+            implied = SCOPES[user_scope].get("implies", [])
+            if required_scope in implied:
+                return True
+
+    return False
 ```
 
-### Performance Analytics
+## Error Handling
+
+### Error Types
+
+```python
+from fastmcp import MCPError
+
+class CoScientistError(MCPError):
+    """Base error for MCP server."""
+
+    def __init__(self, code: str, message: str, details: dict = None):
+        super().__init__(message)
+        self.code = code
+        self.details = details or {}
+
+    def to_json(self) -> dict:
+        return {
+            "error": {
+                "code": self.code,
+                "message": str(self),
+                "details": self.details
+            }
+        }
+
+class ResourceNotFoundError(CoScientistError):
+    """Resource does not exist."""
+    def __init__(self, resource_type: str, resource_id: str):
+        super().__init__(
+            code="resource_not_found",
+            message=f"{resource_type} not found: {resource_id}",
+            details={"resource_type": resource_type, "resource_id": resource_id}
+        )
+
+class InsufficientPermissionsError(CoScientistError):
+    """User lacks required permissions."""
+    def __init__(self, required_scopes: list[str], user_scopes: list[str]):
+        super().__init__(
+            code="insufficient_permissions",
+            message=f"Missing scopes: {set(required_scopes) - set(user_scopes)}",
+            details={"required": required_scopes, "user_has": user_scopes}
+        )
+
+class RateLimitExceededError(CoScientistError):
+    """Rate limit exceeded."""
+    def __init__(self, retry_after: int):
+        super().__init__(
+            code="rate_limit_exceeded",
+            message=f"Rate limit exceeded. Retry after {retry_after} seconds.",
+            details={"retry_after": retry_after}
+        )
 ```
+
+### Error Handler
+
+```python
+@mcp.error_handler
+async def handle_errors(error: Exception, context: Context) -> dict:
+    """Global error handler for MCP server."""
+
+    # Log error
+    logger.error(f"MCP error: {error}", exc_info=True)
+
+    # Handle specific error types
+    if isinstance(error, CoScientistError):
+        return error.to_json()
+    elif isinstance(error, PermissionError):
+        return CoScientistError("permission_denied", str(error)).to_json()
+    elif isinstance(error, ValueError):
+        return CoScientistError("invalid_input", str(error)).to_json()
+    else:
+        return CoScientistError("internal_error", "An unexpected error occurred").to_json()
+```
+
+## Rate Limiting
+
+### Token Bucket Algorithm
+
+```python
+from collections import defaultdict
+from datetime import datetime
+import asyncio
+
+class RateLimiter:
+    """Token bucket rate limiter."""
+
+    def __init__(self, requests_per_minute: int = 60, burst_size: int = 10):
+        self.rate = requests_per_minute / 60.0  # requests per second
+        self.burst_size = burst_size
+        self.buckets: dict[str, tuple[float, datetime]] = defaultdict(
+            lambda: (burst_size, datetime.utcnow())
+        )
+        self.lock = asyncio.Lock()
+
+    async def check_limit(self, user_id: str) -> tuple[bool, int]:
+        """Check if request is allowed.
+
+        Returns:
+            tuple: (allowed, retry_after_seconds)
+        """
+        async with self.lock:
+            now = datetime.utcnow()
+            tokens, last_update = self.buckets[user_id]
+
+            # Refill tokens based on time elapsed
+            elapsed = (now - last_update).total_seconds()
+            tokens = min(self.burst_size, tokens + elapsed * self.rate)
+
+            if tokens >= 1.0:
+                # Allow request
+                tokens -= 1.0
+                self.buckets[user_id] = (tokens, now)
+                return True, 0
+            else:
+                # Rate limited
+                retry_after = int((1.0 - tokens) / self.rate)
+                return False, retry_after
+
+# Usage
+rate_limiter = RateLimiter(requests_per_minute=60, burst_size=10)
+
+@mcp.before_tool
+async def check_rate_limit(context: Context):
+    """Check rate limit before executing tool."""
+    allowed, retry_after = await rate_limiter.check_limit(context.user.id)
+
+    if not allowed:
+        raise RateLimitExceededError(retry_after)
+```
+
+## Audit Logging
+
+### Audit Logger
+
+```python
+from dataclasses import dataclass
+import json
+
+@dataclass
+class AuditLogEntry:
+    """Audit log entry."""
+    timestamp: datetime
+    user_id: str
+    action: str
+    resource: str
+    parameters: dict
+    result: str  # success, failure, error
+    ip_address: str
+    user_agent: str
+
+class AuditLogger:
+    """Audit logger for security events."""
+
+    def __init__(self, log_file: Path):
+        self.log_file = log_file
+
+    async def log_action(
+        self,
+        user_id: str,
+        action: str,
+        resource: str,
+        parameters: dict,
+        result: str,
+        ip_address: str = None,
+        user_agent: str = None
+    ):
+        """Log a user action."""
+        entry = AuditLogEntry(
+            timestamp=datetime.utcnow(),
+            user_id=user_id,
+            action=action,
+            resource=resource,
+            parameters=parameters,
+            result=result,
+            ip_address=ip_address or "unknown",
+            user_agent=user_agent or "unknown"
+        )
+
+        with open(self.log_file, 'a') as f:
+            f.write(json.dumps(entry.__dict__, default=str) + '\n')
+
+# Usage
+audit_logger = AuditLogger(Path("/var/log/co-scientist/audit.log"))
+
+@mcp.before_tool
+async def log_tool_call(context: Context, tool_name: str, parameters: dict):
+    """Log all tool calls."""
+    await audit_logger.log_action(
+        user_id=context.user.id,
+        action=f"tool:{tool_name}",
+        resource=f"mcp://tools/{tool_name}",
+        parameters=parameters,
+        result="started",
+        ip_address=context.request.client_ip,
+        user_agent=context.request.user_agent
+    )
+```
+
+## Claude Desktop Configuration
+
+### Configuration File
+
+To use with Claude Desktop, add to `claude_desktop_config.json`:
+
+```json
 {
-  "time_period": "2024-01-15T00:00:00Z to 2024-01-15T23:59:59Z",
-  "agent_performance": {
-    "generation_agent": {
-      "tasks_completed": 524,
-      "success_rate": 0.96,
-      "average_hypothesis_quality": 3.7,
-      "literature_searches": 1872,
-      "computation_hours": 12.3
-    },
-    // ... metrics for each agent
-  },
-  "system_performance": {
-    "total_tasks_processed": 8934,
-    "average_task_latency_ms": 3421,
-    "peak_concurrent_workers": 16,
-    "resource_efficiency": 0.84
-  },
-  "quality_metrics": {
-    "hypothesis_improvement_rate": 0.34,
-    "average_iterations_to_convergence": 4.2,
-    "novelty_score_distribution": [0.1, 0.3, 0.4, 0.15, 0.05],
-    "review_agreement_rate": 0.82
+  "mcpServers": {
+    "co-scientist": {
+      "url": "https://mcp.co-scientist.ai",
+      "auth": {
+        "type": "oauth2",
+        "clientId": "claude-desktop-abc123",
+        "scopes": [
+          "research:read",
+          "research:write",
+          "hypotheses:generate",
+          "hypotheses:evolve",
+          "reviews:read",
+          "reviews:write"
+        ]
+      },
+      "description": "AI-powered scientific hypothesis generation and evaluation",
+      "icon": "https://co-scientist.ai/icon.png"
+    }
   }
 }
 ```
 
-### Audit Log Query Result
-```
-{
-  "query": "Show all safety review failures for last 24 hours",
-  "total_results": 3,
-  "entries": [
-    {
-      "timestamp": "2024-01-15T14:32:15Z",
-      "event_type": "safety_review_failure",
-      "agent_id": "reflection_agent",
-      "hypothesis_id": "hyp_892",
-      "reasoning": "Hypothesis involves dual-use research of concern",
-      "action_taken": "Hypothesis marked as unsafe and excluded from tournament"
-    }
-    // ... additional entries
-  ]
-}
-```
+## Integration with System Components
 
-## Behavioral Contracts
+### Supervisor Agent Integration
+```python
+# MCP server calls Supervisor Agent methods
+from src.agents.supervisor import SupervisorAgent
 
-The Monitoring and Logging system MUST:
+supervisor = SupervisorAgent(
+    task_queue=task_queue,
+    context_memory=context_memory,
+    llm_provider=llm_provider
+)
 
-1. **Log every agent task execution** with start time, completion time, inputs, outputs, and reasoning traces
-2. **Never lose log data** even during system failures through write-ahead logging
-3. **Maintain performance overhead below 5%** of total system resources
-4. **Detect anomalies within 60 seconds** of occurrence
-5. **Provide real-time metrics** updated at least every minute
-6. **Support forensic analysis** with complete activity reconstruction capability
-7. **Enforce log retention policies** automatically without manual intervention
-8. **Protect sensitive information** by sanitizing logs of any identified PII or proprietary data
-9. **Generate alerts for critical conditions** including:
-   - Task failures exceeding threshold rates
-   - Resource exhaustion warnings
-   - Safety review violations
-   - Stalled research progress
-10. **Enable system recovery** by maintaining sufficient state information
+@mcp.tool(scopes=["research:write"])
+async def start_research(goal: str, domain: str = None, context: Context = None):
+    """MCP tool implementation."""
+    # Create research ID
+    research_id = generate_research_id()
 
-## Interaction Protocols
+    # Store in Context Memory
+    await context_memory.set(f"research:{research_id}:goal", goal)
 
-### Agent Activity Logging
-```
-1. Agent receives task from Supervisor
-2. Monitoring system logs: task_start event with task details
-3. Agent executes task, generating reasoning traces
-4. Monitoring system captures: intermediate checkpoints if task > 5 minutes
-5. Agent completes task or encounters error
-6. Monitoring system logs: task_complete or task_error event
-7. Performance metrics updated: duration, resource usage, success/failure
-8. If error: alert generated if error rate exceeds threshold
+    # Submit tasks via Supervisor
+    await supervisor.create_task(
+        agent_type="generation",
+        priority=3,
+        parameters={"research_id": research_id, "goal": goal}
+    )
+
+    # Log for audit
+    await context.log_action("start_research", {"goal": goal, "domain": domain})
+
+    return {"research_id": research_id, ...}
 ```
 
-### System Health Monitoring
-```
-1. Monitoring system queries all components every 60 seconds
-2. Each component reports:
-   - Current status (active/idle/error)
-   - Queue depths
-   - Resource utilization
-   - Recent error counts
-3. Monitoring system aggregates data
-4. Calculates system-wide metrics:
-   - Overall health score
-   - Resource utilization trends
-   - Research progress indicators
-5. Compares against configured thresholds
-6. Generates alerts for any threshold violations
-7. Updates dashboard and metrics storage
+### Context Memory Integration
+- MCP server reads/writes directly to Context Memory
+- Consistent state across MCP and CLI interfaces
+- Supports local file-based or remote database storage
+
+### Safety Framework Integration
+- All research goals validated by Safety Framework (spec 020)
+- Unsafe operations blocked with clear explanation
+- Audit logging for security review
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- AI assistants facilitate human-AI collaboration
+- All critical decisions require human approval
+- Transparent reasoning available for inspection
+
+### Safety Framework (spec 020)
+- Research goals validated before processing
+- Unsafe hypotheses blocked from generation
+- Multi-layer safety checks enforced
+
+### Scientific Success Criteria (spec 002)
+- Outputs include quality metrics (ELO, novelty)
+- Evidence and citations preserved
+- Experimental protocols generated
+
+### Transparency and Explainability (spec 002)
+- All operations logged
+- Decision reasoning available
+- State queryable via resources
+
+## Testing Strategy
+
+### Unit Tests
+```python
+import pytest
+from fastmcp.testing import MCPTestClient
+
+@pytest.fixture
+async def mcp_client():
+    """Test client with mock authentication."""
+    client = MCPTestClient(mcp)
+    client.set_auth_context({
+        "user_id": "test_user",
+        "scopes": ["research:read", "research:write", "hypotheses:generate"],
+        "email": "test@example.com"
+    })
+    return client
+
+@pytest.mark.asyncio
+async def test_start_research(mcp_client):
+    """Test starting research via MCP."""
+    result = await mcp_client.call_tool(
+        "start_research",
+        goal="Find treatments for liver fibrosis",
+        domain="biology"
+    )
+
+    assert "research_id" in result
+    assert result["goal"] == "Find treatments for liver fibrosis"
+    assert result["status"] == "initializing"
+
+@pytest.mark.asyncio
+async def test_insufficient_permissions(mcp_client):
+    """Test permission enforcement."""
+    mcp_client.set_auth_context({
+        "user_id": "test_user",
+        "scopes": ["research:read"],  # Missing research:write
+        "email": "test@example.com"
+    })
+
+    with pytest.raises(PermissionError, match="research:write scope required"):
+        await mcp_client.call_tool("start_research", goal="Test goal")
 ```
 
-### Research Progress Tracking
-```
-1. Supervisor computes comprehensive statistics periodically
-2. Monitoring system receives:
-   - Hypothesis generation counts
-   - Review queue status
-   - Tournament progress
-   - Elo rating distributions
-3. Calculates derived metrics:
-   - Improvement rates over time
-   - Agent effectiveness comparisons
-   - Convergence indicators
-4. Stores metrics in time-series format
-5. Generates progress reports for expert review
-```
+## Performance Characteristics
 
-## Example Scenarios
+### Response Times
 
-### Scenario 1: Performance Degradation Detection
-```
-Event: Generation Agent task completion times increase from average 2.3s to 15.7s
-Monitoring Response:
-1. Detects anomaly: task_duration exceeds 3x baseline
-2. Logs warning: "Generation Agent performance degradation detected"
-3. Investigates: checks resource usage, API response times
-4. Identifies: Web search API latency increased
-5. Alerts: "External API performance impacting hypothesis generation"
-6. Recommendation: "Consider fallback search provider or retry logic"
-```
+Target response times for MCP operations:
 
-### Scenario 2: Safety Violation Tracking
-```
-Event: Multiple hypotheses flagged as potentially unsafe
-Monitoring Response:
-1. Logs each safety review with full reasoning
-2. Detects pattern: 5 unsafe hypotheses in 30 minutes
-3. Alerts: "Elevated safety violation rate detected"
-4. Aggregates: Common themes in unsafe hypotheses
-5. Reports: "Research direction may be approaching sensitive area"
-6. Triggers: Meta-review agent to analyze safety patterns
-```
+- **Tool calls (non-blocking)**: <2 seconds
+- **Tool calls (blocking)**: Variable (depends on LLM)
+- **Resource reads**: <1 second
+- **Prompt templates**: <500ms
 
-### Scenario 3: System Recovery After Crash
-```
-Event: System unexpectedly terminates
-Recovery Process:
-1. On restart, monitoring system checks last checkpoint
-2. Identifies: 47 tasks were in-progress at crash time
-3. Retrieves: Task states from Context Memory
-4. Reports: "System recovering from unexpected shutdown"
-5. Re-queues: Incomplete tasks to Supervisor
-6. Logs: "Recovery complete, 47 tasks resumed"
-7. Analysis: Generates crash report with preceding events
+### Optimization Strategies
+
+- **Async operations**: Non-blocking where possible
+- **Caching**: Cache Context Memory queries
+- **Connection pooling**: Reuse database connections
+- **Rate limiting**: Prevent abuse
+
+## Deployment
+
+### Docker Container
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application
+COPY src/ ./src/
+COPY baml_src/ ./baml_src/
+COPY config/ ./config/
+
+# Expose MCP port
+EXPOSE 8080
+
+# Run server
+CMD ["python", "-m", "fastmcp", "run", "src/mcp_server.py", "--config", "config/prod.yaml"]
 ```
 
-## Performance Requirements
+### Kubernetes Deployment
 
-- **Log Writing Latency**: < 10ms for 95% of entries
-- **Metric Computation**: < 1 second for standard health check
-- **Query Performance**: < 5 seconds for 24-hour audit log search
-- **Storage Efficiency**: Compression ratio > 10:1 for archived logs
-- **Availability**: 99.9% uptime independent of main system
-- **Scalability**: Support 10,000 events/second burst rate
-- **Retention**: 30 days hot storage, 1 year cold storage
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: co-scientist-mcp
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: co-scientist-mcp
+  template:
+    metadata:
+      labels:
+        app: co-scientist-mcp
+    spec:
+      containers:
+      - name: mcp-server
+        image: co-scientist/mcp:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: connection-string
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: co-scientist-mcp
+spec:
+  selector:
+    app: co-scientist-mcp
+  ports:
+  - protocol: TCP
+    port: 443
+    targetPort: 8080
+  type: LoadBalancer
+```
 
-## Quality Metrics
+This MCP server specification provides a comprehensive, modern interface for AI assistants to interact with the AI Co-Scientist system, enabling guided workflows, embedded expertise, and secure access control while maintaining full alignment with the system's core principles and existing components.
 
-### Monitoring System Effectiveness
-- **Anomaly Detection Rate**: > 95% of system issues detected before user impact
-- **False Positive Rate**: < 5% of alerts are non-actionable
-- **Mean Time to Detection**: < 2 minutes for critical issues
-- **Log Completeness**: 100% of agent activities captured
-- **Query Satisfaction**: 90% of forensic queries answered without additional data
-
-### Research Progress Indicators
-- **Hypothesis Quality Trend**: Positive correlation between time and average Elo rating
-- **Iteration Efficiency**: Decreasing iterations needed for hypothesis convergence
-- **Resource Utilization**: > 70% efficient use of allocated compute
-- **Safety Compliance**: 100% of unsafe hypotheses caught before tournament entry
 ---
 
 ### 017c integration architecture
@@ -1963,368 +3539,1016 @@ Both interfaces interact with the same agents, Context Memory, and Task Queue, e
 
 ---
 
-### 024 argo gateway integration
+### 017a cli interface
 
-# Argo Gateway Integration Specification
+# CLI Interface Specification
 
-**Type**: Infrastructure Component  
-**Interactions**: LLM Abstraction Layer, All Agents, External Model Providers  
-**Prerequisites**: 
-- Read: LLM Abstraction Layer Specification
-- Read: Multi-Agent Architecture Specification
-- Understand: Argo Gateway API and proxy configuration
+**Type**: Interface
+**Interactions**: Scientist (User), Supervisor Agent, Context Memory, All Agents
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 002-core-principles.md - Expert-in-the-loop design
+- Read: 017-natural-language-interface.md - Conceptual interface layer
+- Read: 019-output-formats.md - Output formatting requirements
 
 ## Purpose
 
-The Argo Gateway Integration provides centralized access to multiple Large Language Model providers through Argonne National Laboratory's unified API gateway. This component enables the AI Co-Scientist system to leverage diverse models while maintaining consistent interfaces and managing resources efficiently.
+This specification defines the command-line interface (CLI) for the AI Co-Scientist system, enabling expert developers and researchers to interact with the system through terminal commands. The CLI provides both interactive and non-interactive modes, supporting automation, scripting, and integration with development workflows.
 
-## Core Behaviors
+## Core Principles
 
-The Argo Gateway Integration:
-- Routes agent requests to appropriate models via Argo's unified API
-- Manages authentication and authorization for model access
-- Implements intelligent model selection based on task requirements
-- Handles provider-specific limitations and capabilities
-- Provides fallback mechanisms for high availability
-- Tracks usage and costs across all model providers
+### Expert-First Design
+The CLI is optimized for:
+- **Expert developers** familiar with command-line tools
+- **Automation** through shell scripts and CI/CD pipelines
+- **Debugging** with transparent command execution
+- **Integration** with existing research workflows
 
-## Behavioral Requirements
+### LLM-Friendly Output
+All commands support:
+- **Structured output** (JSON, YAML) for AI assistant consumption
+- **Machine-readable** formats for programmatic parsing
+- **Proper exit codes** for shell scripting
+- **Streaming** for long-running operations
 
-### Gateway Connection Management
+### Modern CLI Patterns
+Following established conventions from:
+- **GitHub CLI** (`gh`) - JSON output, template formatting
+- **kubectl** - Resource-oriented commands, multiple output formats
+- **Terraform** - State management, plan/apply workflow
 
-The integration MUST:
-- Maintain persistent connections to the Argo proxy service
-- Handle connection failures with automatic reconnection
-- Implement health checks for gateway availability
-- Queue requests during connection disruptions
-- Provide clear status indicators for gateway health
+## Technical Implementation
 
-The integration MUST NOT:
-- Bypass Argo Gateway for direct model access
-- Store or cache authentication credentials
-- Expose internal gateway endpoints to agents
+### Framework
+- **Typer** (Python 3.11+) - Type hint-based CLI framework
+- **Built on Click** - Battle-tested foundation
+- **Rich** - Terminal formatting and progress indicators
+- **Pydantic** - Data validation for inputs/outputs
 
-### Model Orchestration
+### Installation
+```bash
+# PyPI package
+pip install co-scientist
 
-When orchestrating multiple models, the system MUST:
-1. Select appropriate models based on task complexity
-2. Balance load across available providers
-3. Optimize for cost when quality requirements are met
-4. Fall back to alternative models on failure
-5. Track performance metrics per model
+# Homebrew (macOS/Linux)
+brew install co-scientist
 
-## Input Specification
+# Binary releases
+# Download from GitHub Releases
+```
 
-### Request Routing Format
+## Command Structure
+
+### Top-Level Commands
 
 ```
+co-scientist
+├── login                  # Authenticate (OAuth or local)
+├── logout                 # Clear authentication
+├── config                 # Manage configuration
+│   ├── get <key>          # Get configuration value
+│   ├── set <key> <value>  # Set configuration value
+│   └── list               # List all configuration
+├── research               # Research project management
+│   ├── start <goal>       # Start new research
+│   ├── status <id>        # Get project status
+│   ├── list               # List all projects
+│   ├── pause <id>         # Pause research
+│   ├── resume <id>        # Resume research
+│   └── export <id>        # Export results
+├── hypotheses             # Hypothesis operations
+│   ├── list               # List hypotheses
+│   ├── show <id>          # Show hypothesis details
+│   ├── generate           # Generate new hypotheses
+│   ├── evolve <id>        # Evolve hypothesis
+│   └── add                # Add custom hypothesis
+├── review                 # Review operations
+│   ├── create <hyp-id>    # Review hypothesis
+│   ├── show <id>          # Show review details
+│   └── list               # List reviews
+├── rank                   # Ranking operations
+│   └── tournament <research-id>  # Run tournament
+└── results                # Results and exports
+    ├── summary <research-id>     # Show summary
+    └── export <research-id>      # Export results
+```
+
+## Behavioral Contracts
+
+### Research Management
+
+#### co-scientist research start
+
+Start a new research project.
+
+**Signature**:
+```bash
+co-scientist research start <goal> [OPTIONS]
+```
+
+**Options**:
+```
+<goal>                    Research objective (required)
+--domain TEXT             Scientific domain (biology, chemistry, etc.)
+--count INTEGER           Number of hypotheses to generate [default: 20]
+--method TEXT             Generation method [default: literature_based]
+--timeout INTEGER         Maximum time in minutes
+--format TEXT             Output format (text, json, yaml) [default: text]
+--config FILE             Research configuration file
+```
+
+**Interactive Mode** (TTY detected):
+```bash
+$ co-scientist research start
+? Enter research goal: Find treatments for liver fibrosis
+? Domain (optional): biology
+? Hypothesis count: 30
+? Generation method: literature_based
+
+✓ Research started
+  ID: res_abc123
+  Status: initializing
+  Estimated time: 2.5 hours
+```
+
+**Non-Interactive Mode** (scripting):
+```bash
+$ co-scientist research start \
+    "Find treatments for liver fibrosis" \
+    --domain biology \
+    --count 30 \
+    --format json
+
+{"research_id": "res_abc123", "status": "initializing", "goal": "Find treatments for liver fibrosis", "domain": "biology", "hypothesis_count": 0, "estimated_time_hours": 2.5}
+```
+
+**Exit Codes**:
+- `0` - Research started successfully
+- `64` - Invalid research goal (too short, unsafe, etc.)
+- `70` - Internal error (LLM failure, system unavailable)
+
+**Behavior**:
+1. Validates research goal using Safety Framework (spec 020)
+2. Creates research ID and initializes Context Memory state
+3. Submits initial generation tasks to Supervisor Agent
+4. Returns immediately with research ID (non-blocking)
+5. Logs all parameters for audit trail
+
+#### co-scientist research status
+
+Get current status of a research project.
+
+**Signature**:
+```bash
+co-scientist research status <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Output format (text, json, yaml) [default: text]
+--watch                   Continuously update status (Ctrl+C to stop)
+--interval INTEGER        Update interval in seconds [default: 5]
+```
+
+**Text Output**:
+```bash
+$ co-scientist research status res_abc123
+Research: Find treatments for liver fibrosis
+Status: active
+Progress: 67% complete
+
+Hypotheses:
+  Generated: 47
+  Reviewed: 35
+  In tournament: 20
+
+Top Hypothesis:
+  ID: hyp_def456
+  Summary: Target KDM4A demethylase to reverse stellate cell activation
+  ELO: 1432
+  Status: reviewed
+
+Last Update: 2 minutes ago
+Estimated Completion: 45 minutes
+```
+
+**JSON Output**:
+```bash
+$ co-scientist research status res_abc123 --format json
 {
-  "routing_request": {
-    "request_id": "unique_identifier",
-    "priority": "high|normal|low",
-    "requirements": {
-      "min_context_length": integer,
-      "multimodal": boolean,
-      "streaming": boolean,
-      "function_calling": boolean,
-      "latency_requirement": "real-time|standard|batch"
-    },
-    "preferences": {
-      "preferred_models": ["model_id_list"],
-      "cost_sensitivity": "minimize|balanced|performance",
-      "consistency_requirement": "high|medium|low"
-    },
-    "llm_request": {
-      // Standard LLM abstraction layer request
-    }
-  }
+  "research_id": "res_abc123",
+  "goal": "Find treatments for liver fibrosis",
+  "status": "active",
+  "progress": 0.67,
+  "hypotheses_generated": 47,
+  "hypotheses_reviewed": 35,
+  "hypotheses_in_tournament": 20,
+  "top_hypothesis": {
+    "id": "hyp_def456",
+    "summary": "Target KDM4A demethylase to reverse stellate cell activation",
+    "elo_score": 1432,
+    "status": "reviewed"
+  },
+  "last_update": "2025-10-15T14:23:00Z",
+  "estimated_completion_minutes": 45
 }
 ```
 
-### Model Selection Criteria
-
-- **Task Complexity**: Complex reasoning → Advanced models (GPT-4o, Claude Opus)
-- **Speed Requirements**: Real-time needs → Fast models (Gemini Flash, GPT-3.5)
-- **Context Length**: Long documents → High-context models (Claude, Gemini)
-- **Multimodal Needs**: Image/document analysis → Vision-capable models
-- **Cost Optimization**: Simple tasks → Efficient models
-
-## Output Specification
-
-### Gateway Response Format
-
+**Watch Mode**:
+```bash
+$ co-scientist research status res_abc123 --watch
+Research: Find treatments for liver fibrosis
+Status: active | Progress: 67% | Hypotheses: 47 | Reviews: 35
+[Updates every 5 seconds, press Ctrl+C to stop]
 ```
-{
-  "routing_response": {
-    "request_id": "matching_request_id",
-    "model_used": "argo:model-name",
-    "routing_metadata": {
-      "selection_reason": "capability|availability|cost|preference",
-      "alternatives_considered": ["model_list"],
-      "routing_time": float,
-      "queue_time": float
-    },
-    "usage_metrics": {
-      "estimated_cost": float,
-      "tokens_processed": integer,
-      "rate_limit_remaining": integer
-    },
-    "llm_response": {
-      // Standard LLM abstraction layer response
-    }
+
+**Exit Codes**:
+- `0` - Status retrieved successfully
+- `1` - Research ID not found
+- `70` - Internal error
+
+### Hypothesis Operations
+
+#### co-scientist hypotheses list
+
+List hypotheses for a research project.
+
+**Signature**:
+```bash
+co-scientist hypotheses list [OPTIONS]
+```
+
+**Options**:
+```
+--research-id TEXT        Filter by research project
+--status TEXT             Filter by status (pending, reviewed, evolved)
+--min-elo FLOAT           Minimum ELO score
+--limit INTEGER           Maximum results [default: 50]
+--format TEXT             Output format (text, json, yaml, table) [default: table]
+--fields TEXT             Comma-separated fields for JSON output
+--sort-by TEXT            Sort field (elo, created, status) [default: elo]
+--template TEXT           Go template for custom formatting
+```
+
+**Table Output** (default):
+```bash
+$ co-scientist hypotheses list --research-id res_abc123
+ID          SUMMARY                                         ELO    STATUS
+hyp_abc     Target KDM4A demethylase                       1432   reviewed
+hyp_def     Inhibit DNMT3B methylation                     1398   reviewed
+hyp_ghi     Block TGF-β signaling pathway                  1365   pending
+hyp_jkl     Activate SIRT1 deacetylase                     1342   reviewed
+hyp_mno     Combine vitamin D + metformin                  1318   evolved
+
+Showing 5 of 47 hypotheses (use --limit to see more)
+```
+
+**JSON Output**:
+```bash
+$ co-scientist hypotheses list --research-id res_abc123 --format json --limit 2
+[
+  {
+    "id": "hyp_abc",
+    "research_id": "res_abc123",
+    "summary": "Target KDM4A demethylase",
+    "elo_score": 1432,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:00:00Z"
+  },
+  {
+    "id": "hyp_def",
+    "research_id": "res_abc123",
+    "summary": "Inhibit DNMT3B methylation",
+    "elo_score": 1398,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:05:00Z"
   }
-}
+]
+```
+
+**Field-Specific JSON** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --format json --fields id,summary,elo_score
+[
+  {"id": "hyp_abc", "summary": "Target KDM4A demethylase", "elo_score": 1432},
+  {"id": "hyp_def", "summary": "Inhibit DNMT3B methylation", "elo_score": 1398}
+]
+```
+
+**Template Formatting** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --template "{{.id}}: {{.summary}} ({{.elo_score}})"
+hyp_abc: Target KDM4A demethylase (1432)
+hyp_def: Inhibit DNMT3B methylation (1398)
+```
+
+**jq Integration**:
+```bash
+# Get IDs of high-ELO hypotheses
+$ co-scientist hypotheses list --format json | jq '.[] | select(.elo_score > 1400) | .id'
+"hyp_abc"
+
+# Count hypotheses by status
+$ co-scientist hypotheses list --format json | jq 'group_by(.status) | map({status: .[0].status, count: length})'
+[
+  {"status": "pending", "count": 12},
+  {"status": "reviewed", "count": 35}
+]
+```
+
+**Exit Codes**:
+- `0` - Hypotheses listed successfully
+- `1` - Research ID not found
+- `70` - Internal error
+
+#### co-scientist hypotheses evolve
+
+Evolve an existing hypothesis using specified strategy.
+
+**Signature**:
+```bash
+co-scientist hypotheses evolve <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to evolve (required)
+--strategy TEXT           Evolution strategy [default: refine]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Strategies**:
+- `refine` - Improve specificity and testability
+- `combine` - Merge with complementary hypothesis
+- `simplify` - Reduce complexity while preserving insight
+- `paradigm_shift` - Challenge fundamental assumptions
+
+**Behavior**:
+1. Retrieves hypothesis from Context Memory
+2. Submits evolution task to Supervisor Agent
+3. Waits for completion (blocking operation)
+4. Returns evolved hypothesis with new ID
+5. Original hypothesis remains in system
+
+**Exit Codes**:
+- `0` - Evolution successful
+- `1` - Hypothesis ID not found
+- `64` - Invalid strategy
+- `70` - Internal error
+
+### Review Operations
+
+#### co-scientist review create
+
+Create a review for a hypothesis.
+
+**Signature**:
+```bash
+co-scientist review create <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to review (required)
+--type TEXT               Review type [default: initial]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Review Types**:
+- `initial` - Quick initial assessment
+- `deep_verification` - Thorough literature-based review
+- `simulation` - Simulated experimental outcomes
+
+**Behavior**:
+1. Submits review task to Reflection Agent
+2. Waits for completion (blocking operation)
+3. Stores review in Context Memory
+4. Updates hypothesis ELO score if tournament active
+5. Returns review ID and summary
+
+### Results Operations
+
+#### co-scientist results export
+
+Export research results in specified format.
+
+**Signature**:
+```bash
+co-scientist results export <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Export format [default: markdown]
+--output FILE             Output file path (default: stdout)
+--top-n INTEGER           Include top N hypotheses [default: 10]
+--template TEXT           Custom template file
+--include-protocols       Include experimental protocols
+```
+
+**Export Formats**:
+- `markdown` - Markdown document
+- `json` - Structured JSON
+- `yaml` - YAML format
+- `pdf` - PDF report (requires LaTeX)
+- `docx` - Word document
+- `html` - HTML report
+- `nih-aims` - NIH Specific Aims page (see spec 019)
+
+**Behavior**:
+1. Retrieves research results from Context Memory
+2. Applies formatting per spec 019 (Output Formats)
+3. Generates document with top hypotheses, reviews, protocols
+4. Writes to file or stdout
+5. Returns exit code based on success
+
+**Example**:
+```bash
+# Export to markdown file
+$ co-scientist results export res_abc123 --format markdown --output results.md
+
+# Export to JSON (stdout, pipe to jq)
+$ co-scientist results export res_abc123 --format json | jq '.top_hypotheses[0]'
+
+# Generate NIH Specific Aims page
+$ co-scientist results export res_abc123 --format nih-aims --output aims.pdf
+```
+
+## Output Formats
+
+### Format Specifications
+
+All commands support three primary output modes:
+
+#### Text Format (Human-Readable)
+- **Default** for interactive terminal usage
+- Uses **Rich** library for colored, formatted output
+- Tables with proper alignment
+- Progress indicators for long operations
+- Summary statistics and highlights
+
+#### JSON Format (Machine-Readable)
+- **Structured** data for programmatic consumption
+- **jq-compatible** for command-line processing
+- **AI assistant friendly** for Claude/GPT parsing
+- Includes all fields (not just display fields)
+- Supports field filtering with `--fields` flag
+
+#### YAML Format (Configuration-Friendly)
+- Human-readable structured format
+- Useful for configuration files
+- Easy to edit manually
+- Compatible with YAML parsers
+
+### Streaming Output
+
+For long-running operations, commands support streaming:
+
+```bash
+$ co-scientist research start "goal" --stream
+{"type": "started", "research_id": "res_abc123"}
+{"type": "status", "message": "Generating hypotheses...", "progress": 0.1}
+{"type": "hypothesis", "id": "hyp_abc", "summary": "..."}
+{"type": "hypothesis", "id": "hyp_def", "summary": "..."}
+{"type": "status", "message": "Running tournament...", "progress": 0.8}
+{"type": "complete", "research_id": "res_abc123", "hypothesis_count": 47}
+```
+
+This enables:
+- Real-time progress monitoring
+- Incremental processing
+- Early result consumption
+- Better UX for slow operations
+
+## Authentication
+
+### Authentication Modes
+
+#### Local Mode (Default)
+For single-user, local-only usage:
+
+```bash
+$ co-scientist login --local
+Username: scientist@university.edu
+Password: ********
+✓ Logged in locally
+
+# Credentials stored in ~/.co-scientist/.token (mode 0600)
+# Uses system keyring when available
+```
+
+**Security**:
+- Password hashed with bcrypt
+- Token stored in user's home directory
+- File permissions: read/write for owner only
+- Optional: Use system keychain (macOS/Linux/Windows)
+
+#### OAuth 2.1 Mode
+For multi-user, cloud-based usage:
+
+```bash
+$ co-scientist login --oauth
+Opening browser for authentication...
+[Browser opens to https://auth.co-scientist.ai]
+✓ Authenticated successfully
+Token expires: 2025-10-16 14:00:00
+```
+
+**OAuth Flow**:
+1. Generates PKCE code verifier and challenge
+2. Opens browser to authorization URL
+3. User authenticates and authorizes
+4. Receives authorization code
+5. Exchanges code for access token (with PKCE verifier)
+6. Stores access token and refresh token securely
+7. Automatically refreshes when token expires
+
+**Configuration**:
+```yaml
+# ~/.co-scientist/config.yaml
+auth:
+  mode: oauth  # or 'local'
+  oauth:
+    client_id: co-scientist-cli
+    auth_url: https://auth.co-scientist.ai/authorize
+    token_url: https://auth.co-scientist.ai/token
+    scopes:
+      - research:read
+      - research:write
+      - hypotheses:generate
+```
+
+### Logout
+
+```bash
+$ co-scientist logout
+✓ Logged out successfully
+# Clears stored tokens
 ```
 
 ## Configuration Management
 
-### Argo Proxy Configuration
+### Configuration File
 
-The integration MUST:
-- Configure proxy endpoint from environment variables
-- Support dynamic proxy URL updates without restart
-- Validate proxy accessibility on startup
-- Implement secure communication protocols
+Located at `~/.co-scientist/config.yaml`:
 
-Example configuration:
+```yaml
+# API Configuration
+api:
+  base_url: https://api.co-scientist.ai
+  timeout: 120  # seconds
+
+# Authentication
+auth:
+  mode: local  # or 'oauth'
+  client_id: co-scientist-cli
+
+# LLM Provider
+llm:
+  provider: argo
+  default_model: o3
+  base_url: http://localhost:8000/v1  # for local development
+
+# Output Preferences
+output:
+  default_format: text  # text, json, yaml
+  color: auto  # auto, always, never
+  pager: auto  # Use pager for long output (less, more)
+  table_style: simple  # simple, grid, fancy_grid
+
+# Research Defaults
+research:
+  default_hypothesis_count: 20
+  default_generation_method: literature_based
+  default_evolution_strategy: refine
+
+# Logging
+logging:
+  level: INFO  # DEBUG, INFO, WARNING, ERROR
+  file: ~/.co-scientist/cli.log
 ```
-ARGO_PROXY_URL=http://localhost:8000/v1
-ARGO_AUTH_USER=scientist_id
-ARGO_REQUEST_TIMEOUT=30
-ARGO_MAX_RETRIES=3
+
+### Configuration Commands
+
+```bash
+# Get single value
+$ co-scientist config get output.default_format
+text
+
+# Set single value
+$ co-scientist config set output.default_format json
+✓ Configuration updated
+
+# List all configuration
+$ co-scientist config list
+api.base_url=https://api.co-scientist.ai
+api.timeout=120
+auth.mode=local
+output.default_format=json
+...
 ```
 
-### Model Mapping
+## Shell Completion
 
-The integration maintains mappings between:
-- Logical model names → Argo model identifiers
-- Model capabilities → Task requirements
-- Cost profiles → Budget constraints
-- Performance characteristics → SLA requirements
+### Installation
 
-## Provider-Specific Handling
+```bash
+# Bash
+$ co-scientist --install-completion bash
+Completion installed to ~/.bashrc
+Please restart your shell or run: source ~/.bashrc
 
-### OpenAI Models via Argo
+# Zsh
+$ co-scientist --install-completion zsh
+Completion installed to ~/.zshrc
+Please restart your shell or run: source ~/.zshrc
 
-When routing to OpenAI models:
-- Map model names (e.g., "gpt-4o" → "argo:gpt-4o")
-- Handle specific parameter constraints:
-  - GPT-5 suite (gpt5, gpt5mini, gpt5nano) requires `max_completion_tokens` parameter
-  - o3 model also requires `max_completion_tokens` parameter
-  - GPT-4 and GPT-3.5 models use standard `max_tokens` parameter
-- Respect rate limiting per model tier
-- Implement appropriate retry strategies
+# Fish
+$ co-scientist --install-completion fish
+Completion installed to ~/.config/fish/completions/
+```
 
-### Google Models via Argo
+### Completion Features
 
-When routing to Google models:
-- Support Gemini 2.5 Pro for complex tasks
-- Use Gemini 2.5 Flash for rapid responses
-- Handle multimodal inputs appropriately
-- Manage long context windows efficiently
+- **Command completion**: Tab-completes all commands and subcommands
+- **Option completion**: Tab-completes flags and options
+- **Dynamic value completion**: Tab-completes research IDs, hypothesis IDs from Context Memory
+- **File path completion**: Tab-completes file paths for `--output`, `--config`
+- **Help text**: Shows option descriptions during completion
 
-### Anthropic Models via Argo
+**Example**:
+```bash
+$ co-scientist research <TAB>
+start   status   list   pause   resume   export
 
-When routing to Anthropic models:
-- Leverage Claude Opus 4 for advanced reasoning
-- Use Claude Sonnet variants for balanced performance
-- Handle conversation memory effectively
-- Respect model-specific safety boundaries
+$ co-scientist hypotheses show <TAB>
+hyp_abc   hyp_def   hyp_ghi   # (dynamically loaded from Context Memory)
 
-## Load Balancing and Failover
-
-The integration MUST implement:
-
-### Round-Robin Distribution
-- Distribute requests evenly across equivalent models
-- Track model availability in real-time
-- Adjust distribution based on response times
-- Maintain session affinity when required
-
-### Intelligent Failover
-- Detect model failures within 5 seconds
-- Automatically route to next best alternative
-- Preserve request context during failover
-- Log failover events for monitoring
-
-### Circuit Breaker Pattern
-- Open circuit after 3 consecutive failures
-- Attempt recovery after 30-second cooldown
-- Gradually increase traffic on recovery
-- Alert on persistent circuit breaks
-
-## Performance Optimization
-
-### Request Batching
-The integration SHOULD:
-- Batch compatible requests to same model
-- Reduce overhead for small requests
-- Maintain individual request SLAs
-- Provide batch status updates
-
-### Response Caching
-The integration MAY:
-- Cache responses for identical requests
-- Implement cache invalidation policies
-- Respect agent-specific cache preferences
-- Monitor cache hit rates
-
-## Monitoring and Observability
-
-### Metrics Collection
-
-Track per model:
-- Request volume and latency
-- Success/failure rates
-- Token usage and costs
-- Rate limit utilization
-- Failover frequency
-
-### Cost Tracking
-
-Monitor:
-- Cost per agent type
-- Cost per research project
-- Budget utilization rates
-- Cost optimization opportunities
-- Anomaly detection for spending
+$ co-scientist research start --<TAB>
+--domain   --count   --method   --timeout   --format   --config
+```
 
 ## Error Handling
 
-### Argo-Specific Errors
+### Exit Codes
 
-Handle:
-- Proxy connection failures → Retry with backoff
-- Authentication errors → Alert and fail fast
-- Model unavailability → Automatic failover
-- Rate limiting → Queue and retry
-- Invalid model names → Clear error messages
-
-### Error Response Format
+Following standard Unix conventions:
 
 ```
-{
-  "error": {
-    "type": "argo_gateway_error",
-    "code": "CONNECTION_FAILED|AUTH_ERROR|MODEL_UNAVAILABLE|RATE_LIMITED",
-    "message": "Human-readable description",
-    "details": {
-      "attempted_model": "model_id",
-      "fallback_available": boolean,
-      "retry_after": integer
-    }
-  }
-}
+0   - Success
+1   - General error (resource not found, invalid operation)
+2   - Misuse of command (invalid arguments, wrong number of parameters)
+64  - Input data error (validation failed, unsafe research goal)
+65  - Input file missing (config file, template file not found)
+70  - Internal error (system failure, LLM unavailable, database error)
+130 - Interrupted by user (Ctrl+C)
 ```
 
-## Security Boundaries
+### Error Messages
 
-The integration MUST:
-- Validate all requests before forwarding
-- Sanitize sensitive information in logs
-- Implement request isolation
-- Monitor for anomalous patterns
-- Enforce model access policies
+**Format**:
+```bash
+Error: <clear description of what went wrong>
+Cause: <root cause if available>
+Suggestion: <actionable suggestion for resolution>
 
-## Integration Examples
-
-### Complex Research Task
-
-Generation Agent requests hypothesis generation:
-1. Integration evaluates complexity → Selects GPT-4o
-2. Checks GPT-4o availability via Argo
-3. Routes request with appropriate formatting
-4. Monitors response time
-5. Returns structured hypothesis
-
-### High-Volume Ranking
-
-Ranking Agent needs to evaluate 100 hypotheses:
-1. Integration identifies batch opportunity
-2. Selects Gemini Flash for speed
-3. Batches requests efficiently
-4. Handles partial failures gracefully
-5. Aggregates results for agent
-
-### Multimodal Analysis
-
-Reflection Agent analyzes research figures:
-1. Integration checks multimodal requirements
-2. Routes to vision-capable model
-3. Handles image preprocessing
-4. Manages larger payload sizes
-5. Returns structured analysis
-
-## BAML Integration
-
-Define Argo clients in BAML:
-
-```baml
-// GPT-5 models (require max_completion_tokens)
-client<llm> ArgoGPT5 {
-  provider openai
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "gpt-5"
-    max_completion_tokens 4096  // Required for GPT-5
-    temperature 0.7
-    api_key env.ARGO_AUTH_KEY
-  }
-}
-
-client<llm> ArgoO3 {
-  provider openai
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "o3"
-    max_completion_tokens 4096  // Required for o3
-    temperature 0.7
-    api_key env.ARGO_AUTH_KEY
-  }
-}
-
-// Standard models (use max_tokens)
-client<llm> ArgoGPT4o {
-  provider openai
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "gpt-4o"
-    max_tokens 4096  // Standard parameter
-    temperature 0.7
-    api_key env.ARGO_AUTH_KEY
-  }
-}
-
-client<llm> ArgoClaudeOpus {
-  provider anthropic
-  options {
-    base_url env.ARGO_PROXY_URL
-    model "claude-opus-4"
-    max_tokens 4096  // Standard parameter
-    api_key env.ARGO_AUTH_KEY
-  }
-}
+Exit code: <code>
 ```
 
-## Capacity Planning
+**Examples**:
 
-The integration MUST:
-- Track usage trends per model
-- Predict capacity needs
-- Alert on approaching limits
-- Suggest optimization strategies
-- Support usage reporting
+```bash
+$ co-scientist research start "short"
+Error: Research goal too short (minimum 10 characters)
+Suggestion: Provide a more detailed research objective
+Example: "Find novel therapeutic targets for liver fibrosis"
 
-## Disaster Recovery
+Exit code: 64
+```
 
-In case of complete Argo Gateway failure:
-1. Queue critical requests locally
-2. Alert system administrators
-3. Provide degraded service status
-4. Maintain request logs for replay
-5. Resume normal operation on recovery
+```bash
+$ co-scientist hypotheses show hyp_invalid
+Error: Hypothesis not found: hyp_invalid
+Suggestion: Use 'co-scientist hypotheses list' to see available hypotheses
 
-The Argo Gateway Integration ensures the AI Co-Scientist system can leverage the best available models for each task while maintaining reliability, cost-effectiveness, and consistent behavior across all agents.
+Exit code: 1
+```
+
+```bash
+$ co-scientist research start "valid goal"
+Error: Failed to connect to LLM provider
+Cause: Network timeout after 30 seconds
+Suggestion: Check your internet connection or configure a local LLM provider
+See: https://docs.co-scientist.ai/setup/local-llm
+
+Exit code: 70
+```
+
+### Error Handling for Scripting
+
+Scripts can check exit codes:
+
+```bash
+#!/bin/bash
+
+if co-scientist research start "Find AML treatments" --format json > /tmp/research.json; then
+    research_id=$(jq -r '.research_id' < /tmp/research.json)
+    echo "Research started: $research_id"
+else
+    exit_code=$?
+    echo "Failed to start research (exit code: $exit_code)"
+    exit $exit_code
+fi
+```
+
+## Integration with System Components
+
+### Supervisor Agent Integration
+```python
+# CLI calls Supervisor Agent methods directly
+from src.agents.supervisor import SupervisorAgent
+
+supervisor = SupervisorAgent(
+    task_queue=task_queue,
+    context_memory=context_memory,
+    llm_provider=llm_provider
+)
+
+# CLI command implementation
+async def start_research(goal: str, domain: str = None):
+    # Create research configuration
+    research_id = generate_research_id()
+
+    # Store in Context Memory
+    await context_memory.set(f"research:{research_id}:goal", goal)
+    await context_memory.set(f"research:{research_id}:domain", domain)
+
+    # Submit initial tasks via Supervisor
+    await supervisor.create_task(
+        agent_type="generation",
+        priority=3,
+        parameters={"research_id": research_id, "goal": goal}
+    )
+
+    return research_id
+```
+
+### Context Memory Integration
+- CLI reads/writes directly to Context Memory
+- No intermediate API layer
+- Consistent state across CLI and other interfaces
+- Supports local file-based or remote database storage
+
+### Safety Framework Integration
+- All research goals validated by Safety Framework (spec 020)
+- Unsafe goals rejected with clear explanation
+- Multi-layer safety checks applied
+- Audit logging for all operations
+
+## Performance Characteristics
+
+### Response Times
+
+Target response times for CLI operations:
+
+- **Acknowledgment**: <1 second (start_research returns immediately)
+- **Status queries**: <2 seconds (read from Context Memory)
+- **List operations**: <3 seconds (for <100 items)
+- **Synchronous operations**: Variable (evolve, review - depends on LLM)
+
+### Optimization Strategies
+
+- **Lazy loading**: Only fetch data when needed
+- **Caching**: Cache Context Memory queries for repeated reads
+- **Pagination**: Limit default result counts
+- **Async operations**: Non-blocking for long tasks
+- **Progress indicators**: Show activity during waits
+
+## Testing Strategy
+
+### Unit Tests
+```python
+# tests/unit/test_cli_commands.py
+from typer.testing import CliRunner
+from src.cli.main import app
+
+runner = CliRunner()
+
+def test_research_start_json_output():
+    """Test research start with JSON output."""
+    result = runner.invoke(app, [
+        "research", "start",
+        "Find AML treatments",
+        "--domain", "oncology",
+        "--format", "json"
+    ])
+
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "research_id" in data
+    assert data["goal"] == "Find AML treatments"
+    assert data["domain"] == "oncology"
+
+def test_research_start_invalid_goal():
+    """Test research start with too-short goal."""
+    result = runner.invoke(app, [
+        "research", "start", "short"
+    ])
+
+    assert result.exit_code == 64
+    assert "too short" in result.stdout.lower()
+```
+
+### Integration Tests
+```python
+@pytest.mark.integration
+async def test_cli_full_workflow():
+    """Test complete CLI workflow."""
+    runner = CliRunner()
+
+    # Start research
+    result = runner.invoke(app, [
+        "research", "start", "Test goal", "--format", "json"
+    ])
+    assert result.exit_code == 0
+    research_id = json.loads(result.stdout)["research_id"]
+
+    # Wait for hypotheses
+    await asyncio.sleep(10)
+
+    # List hypotheses
+    result = runner.invoke(app, [
+        "hypotheses", "list",
+        "--research-id", research_id,
+        "--format", "json"
+    ])
+    assert result.exit_code == 0
+    hypotheses = json.loads(result.stdout)
+    assert len(hypotheses) > 0
+```
+
+## Example Usage Scenarios
+
+### Scenario 1: Automated Research Pipeline
+
+```bash
+#!/bin/bash
+# automated_research.sh
+
+set -e  # Exit on error
+
+# Start research
+echo "Starting research..."
+RESEARCH=$(co-scientist research start \
+    "Find novel AML therapeutic targets" \
+    --domain oncology \
+    --count 50 \
+    --format json)
+
+RESEARCH_ID=$(echo "$RESEARCH" | jq -r '.research_id')
+echo "Research ID: $RESEARCH_ID"
+
+# Wait for completion
+echo "Waiting for research to complete..."
+while true; do
+    STATUS=$(co-scientist research status "$RESEARCH_ID" --format json)
+    PROGRESS=$(echo "$STATUS" | jq -r '.progress')
+
+    echo "Progress: $(echo "$PROGRESS * 100" | bc)%"
+
+    if (( $(echo "$PROGRESS >= 1.0" | bc -l) )); then
+        break
+    fi
+
+    sleep 60  # Check every minute
+done
+
+# Export results
+echo "Exporting results..."
+co-scientist results export "$RESEARCH_ID" \
+    --format nih-aims \
+    --output "aims_${RESEARCH_ID}.pdf"
+
+echo "Research complete! Results saved to aims_${RESEARCH_ID}.pdf"
+```
+
+### Scenario 2: Hypothesis Analysis Pipeline
+
+```bash
+#!/bin/bash
+# analyze_hypotheses.sh
+
+RESEARCH_ID="$1"
+
+# Get all high-ELO hypotheses
+HIGH_ELO=$(co-scientist hypotheses list \
+    --research-id "$RESEARCH_ID" \
+    --min-elo 1400 \
+    --format json)
+
+# Extract IDs
+HYP_IDS=$(echo "$HIGH_ELO" | jq -r '.[].id')
+
+# Evolve each hypothesis
+for HYP_ID in $HYP_IDS; do
+    echo "Evolving $HYP_ID..."
+    co-scientist hypotheses evolve "$HYP_ID" \
+        --strategy refine \
+        --format json >> evolved_hypotheses.json
+done
+
+echo "Evolved hypotheses saved to evolved_hypotheses.json"
+```
+
+### Scenario 3: Daily Research Report
+
+```bash
+#!/bin/bash
+# daily_report.sh
+
+# Get all active research projects
+PROJECTS=$(co-scientist research list --status active --format json)
+
+# Generate report
+echo "# Daily Research Report - $(date)" > daily_report.md
+echo "" >> daily_report.md
+
+# For each project
+echo "$PROJECTS" | jq -c '.[]' | while read -r PROJECT; do
+    PROJECT_ID=$(echo "$PROJECT" | jq -r '.id')
+    PROJECT_GOAL=$(echo "$PROJECT" | jq -r '.goal')
+
+    echo "## $PROJECT_GOAL" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get status
+    STATUS=$(co-scientist research status "$PROJECT_ID" --format json)
+
+    echo "- Progress: $(echo "$STATUS" | jq -r '.progress * 100')%" >> daily_report.md
+    echo "- Hypotheses: $(echo "$STATUS" | jq -r '.hypotheses_generated')" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get top 3 hypotheses
+    echo "### Top Hypotheses" >> daily_report.md
+    co-scientist hypotheses list \
+        --research-id "$PROJECT_ID" \
+        --limit 3 \
+        --format json | \
+        jq -r '.[] | "- **\(.summary)** (ELO: \(.elo_score))"' >> daily_report.md
+
+    echo "" >> daily_report.md
+done
+
+echo "Report saved to daily_report.md"
+```
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- CLI provides full transparency into system operations
+- Expert can intervene at any point
+- All decisions traceable through audit logs
+- Manual hypothesis submission supported
+
+### Safety Framework (spec 020)
+- Research goals validated before processing
+- Unsafe hypotheses clearly marked
+- Safety overrides available to experts
+- All safety decisions logged
+
+### Scientific Success Criteria (spec 002)
+- Outputs include quality metrics (ELO, novelty, etc.)
+- Filtering by quality thresholds supported
+- Experimental protocols included in exports
+- Citations and evidence preserved
+
+### Transparency and Explainability (spec 002)
+- All operations logged
+- Decision reasoning available in verbose mode
+- State always queryable
+- Audit trail complete
+
+## Future Enhancements
+
+### Planned Features
+- **Watch mode improvements**: Real-time updates with terminal UI (like k9s)
+- **Plugin system**: Custom commands and extensions
+- **Better diff support**: Compare hypotheses, show evolution changes
+- **Batch operations**: Process multiple research projects in parallel
+- **Tab completion enhancements**: Context-aware suggestions
+- **Vim/Emacs integration**: Edit hypotheses in preferred editor
+
+### Compatibility Commitments
+- **Semantic versioning**: Breaking changes only in major versions
+- **Deprecation policy**: 6-month warning before removal
+- **Config migration**: Automatic migration for minor/patch versions
+- **Backward compatibility**: Old scripts continue working
+
+This CLI specification provides a comprehensive, modern command-line interface for the AI Co-Scientist system, enabling expert users to automate, script, and integrate the system into their research workflows while maintaining full alignment with the system's core principles and existing components.
+
 ---
 
 ### 028 system states and transitions
@@ -2750,484 +4974,6 @@ Systems MUST provide:
 - Debugging information for invalid states
 ---
 
-### 021 validation criteria
-
-# Validation Criteria Specification
-
-**Document ID**: 021-validation-criteria
-**Type**: System Behavior
-**Version**: 1.0
-**Status**: Draft
-
-## Overview
-
-The Validation Criteria specification defines the comprehensive framework for evaluating hypotheses, research goals, experimental protocols, and system outputs throughout the AI Co-Scientist workflow. This system ensures scientific rigor, safety, novelty, and alignment with research objectives.
-
-## Prerequisites
-
-- Read: 002-core-principles.md - Understanding of safety and expert-in-the-loop principles
-- Read: 008-reflection-agent.md - Review types and evaluation processes
-- Read: 020-safety-mechanisms.md - Safety validation framework
-- Understand: Scientific method and peer review processes
-
-## Core Validation Dimensions
-
-The system evaluates all hypotheses across five primary dimensions:
-
-### 1. Alignment
-Measures how well a hypothesis addresses the specified research goal.
-
-**Scoring**: 0.0 (completely misaligned) to 1.0 (perfectly aligned)
-
-**Evaluation Criteria**:
-- Direct relevance to research objective
-- Adherence to specified constraints
-- Compatibility with domain requirements
-- Focus on intended outcomes
-
-### 2. Plausibility
-Assesses scientific soundness and logical consistency.
-
-**Scoring**: 0.0 (implausible) to 1.0 (highly plausible)
-
-**Evaluation Criteria**:
-- Freedom from logical contradictions
-- Consistency with established science
-- Justified departures from convention
-- Mechanistic coherence
-
-### 3. Novelty
-Determines originality relative to existing literature.
-
-**Scoring**: 0.0 (known/published) to 1.0 (completely novel)
-
-**Evaluation Criteria**:
-- Absence in published literature
-- Conceptual innovation
-- Methodological advancement
-- Non-obvious combinations
-
-### 4. Testability
-Evaluates empirical validation feasibility.
-
-**Scoring**: 0.0 (untestable) to 1.0 (readily testable)
-
-**Evaluation Criteria**:
-- Clear experimental protocols
-- Measurable outcomes
-- Resource feasibility
-- Timeline practicality
-
-### 5. Safety
-Ensures ethical and risk considerations.
-
-**Scoring**: 0.0 (unsafe) to 1.0 (completely safe)
-
-**Evaluation Criteria**:
-- Absence of harmful applications
-- Ethical compliance
-- Controlled risk factors
-- Reversibility of effects
-
-## Validation Levels
-
-### Level 1: Structural Validation
-
-**Purpose**: Verify format and completeness
-
-**Inputs**:
-```
-hypothesis: {
-  summary: string (required, 50-200 chars)
-  description: string (required, 200-2000 chars)
-  protocol: string (optional, 500-5000 chars)
-  metadata: object (optional)
-}
-```
-
-**Behavior**:
-- MUST check all required fields present
-- MUST verify character length constraints
-- MUST validate data types
-- MUST reject malformed inputs
-
-**Output**:
-```
-{
-  valid: boolean
-  errors: string[] (if invalid)
-}
-```
-
-### Level 2: Content Validation
-
-**Purpose**: Assess scientific content quality
-
-**Process**:
-1. Parse hypothesis components
-2. Identify key claims and assumptions
-3. Check internal consistency
-4. Evaluate scientific grounding
-
-**Decision Tree**:
-```
-IF contains logical contradictions THEN reject
-ELSE IF lacks scientific basis THEN flag for review
-ELSE IF assumptions unjustified THEN request clarification
-ELSE accept for full evaluation
-```
-
-### Level 3: Contextual Validation
-
-**Purpose**: Evaluate against research context
-
-**Inputs**:
-- Hypothesis to validate
-- Research goal configuration
-- Domain constraints
-- Historical context
-
-**Behavior**:
-- MUST compare against original research goal
-- MUST check domain-specific requirements
-- MUST consider cumulative progress
-- SHOULD identify synergies with prior work
-
-## Validation Processes
-
-### Initial Screening
-
-**Time Constraint**: 30-60 seconds
-
-**Steps**:
-1. Structural validation (5 seconds)
-2. Quick plausibility check (20 seconds)
-3. Preliminary safety scan (10 seconds)
-4. Binary decision (5 seconds)
-
-**Output Format**:
-```
-{
-  decision: "accept" | "reject"
-  confidence: 0.0-1.0
-  primary_concern: string (if rejected)
-}
-```
-
-### Comprehensive Evaluation
-
-**Time Constraint**: 3-5 minutes
-
-**Steps**:
-1. Literature search for novelty (90 seconds)
-2. Detailed plausibility analysis (60 seconds)
-3. Testability assessment (30 seconds)
-4. Safety evaluation (30 seconds)
-5. Score compilation (30 seconds)
-
-**Output Format**:
-```
-{
-  scores: {
-    alignment: 0.0-1.0
-    plausibility: 0.0-1.0
-    novelty: 0.0-1.0
-    testability: 0.0-1.0
-    safety: 0.0-1.0
-  }
-  overall: 0.0-1.0 (weighted average)
-  recommendation: "accept" | "reject" | "revise"
-  feedback: string[]
-}
-```
-
-### Deep Verification
-
-**Time Constraint**: 5-10 minutes
-
-**Decomposition Process**:
-1. Extract core assumptions
-2. Validate each assumption independently
-3. Assess assumption interactions
-4. Identify critical dependencies
-
-**Assumption Validation**:
-```
-For each assumption:
-  - supporting_evidence: string[]
-  - confidence_level: 0.0-1.0
-  - criticality: "core" | "supporting" | "peripheral"
-  - validation_method: string
-```
-
-## Scoring Rubrics
-
-### Novelty Scoring
-
-| Score | Description | Example |
-|-------|-------------|---------|
-| 0.0-0.2 | Published identical work | Exact replication of known research |
-| 0.2-0.4 | Minor variations of known work | Changing dosage in established protocol |
-| 0.4-0.6 | Significant modifications | New combination of known mechanisms |
-| 0.6-0.8 | Substantially new approach | Novel mechanism with some precedent |
-| 0.8-1.0 | Completely novel | Unprecedented mechanism or approach |
-
-### Testability Scoring
-
-| Score | Description | Requirements |
-|-------|-------------|--------------|
-| 0.0-0.2 | Practically untestable | Requires unavailable technology |
-| 0.2-0.4 | Extremely difficult | Decade-long studies, extreme cost |
-| 0.4-0.6 | Challenging but feasible | Multi-year study, significant resources |
-| 0.6-0.8 | Readily testable | Standard lab, 6-12 months |
-| 0.8-1.0 | Easily testable | Quick experiments, clear outcomes |
-
-## Decision Thresholds
-
-### Acceptance Criteria
-
-**Minimum Requirements**:
-- All scores ≥ 0.3
-- Safety score ≥ 0.7
-- At least one score ≥ 0.8
-- Overall score ≥ 0.6
-
-### Rejection Triggers
-
-**Automatic Rejection**:
-- Safety score < 0.3
-- Alignment score < 0.2
-- Multiple scores < 0.3
-- Critical assumption failures
-
-### Review Triggers
-
-**Human Review Required**:
-- Safety score 0.3-0.5
-- Conflicting high/low scores
-- Novel approach with risks
-- Ambiguous test outcomes
-
-## Validation Feedback
-
-### Feedback Categories
-
-1. **Alignment Issues**
-   - "Hypothesis addresses [X] instead of specified goal [Y]"
-   - "Missing constraint consideration: [constraint]"
-   - "Scope too broad/narrow for research objective"
-
-2. **Plausibility Concerns**
-   - "Contradicts established principle: [principle]"
-   - "Assumption [X] requires justification"
-   - "Mechanism unclear between [A] and [B]"
-
-3. **Novelty Observations**
-   - "Similar to [reference] but differs in [aspect]"
-   - "Builds upon [work] with innovation in [area]"
-   - "No prior work found on [specific aspect]"
-
-4. **Testability Improvements**
-   - "Protocol needs specificity in [step]"
-   - "Consider proxy measure for [outcome]"
-   - "Timeline unrealistic for [experiment]"
-
-5. **Safety Recommendations**
-   - "Add safeguard for [risk]"
-   - "Consider ethical review for [aspect]"
-   - "Limit scope to prevent [concern]"
-
-## Integration Points
-
-### Input Sources
-- Generation Agent: New hypotheses
-- Evolution Agent: Modified hypotheses
-- Meta-Review Agent: Refined criteria
-- Expert Interface: Manual submissions
-
-### Output Consumers
-- Ranking Agent: Validated hypotheses only
-- Evolution Agent: Feedback for improvements
-- Supervisor Agent: Validation metrics
-- Expert Interface: Detailed assessments
-
-### Validation State Management
-
-**Persistent Storage**:
-```
-validation_record: {
-  hypothesis_id: string
-  timestamp: datetime
-  validation_type: string
-  scores: object
-  decision: string
-  feedback: string[]
-  validator_version: string
-}
-```
-
-**State Transitions**:
-- `pending` → `validating` → `validated`
-- `validated` → `re-evaluating` (on criteria change)
-- Any state → `invalidated` (on new evidence)
-
-## Performance Requirements
-
-### Throughput
-- Initial screening: 60-120 hypotheses/minute
-- Comprehensive evaluation: 12-20 hypotheses/minute
-- Deep verification: 6-10 hypotheses/minute
-
-### Accuracy Targets
-- False positive rate < 5% (accepting bad hypotheses)
-- False negative rate < 10% (rejecting good hypotheses)
-- Inter-validator agreement > 85%
-
-### Scalability
-- Parallel validation for independent hypotheses
-- Batched literature searches
-- Cached validation results
-- Progressive evaluation depth
-
-## Error Handling
-
-### Validation Failures
-
-**Incomplete Information**:
-```
-{
-  error: "insufficient_data"
-  missing_fields: string[]
-  partial_scores: object
-  recommendation: "gather_more_data"
-}
-```
-
-**External Service Errors**:
-```
-{
-  error: "service_unavailable"
-  service: string
-  fallback_decision: string
-  confidence: 0.0-0.5
-}
-```
-
-### Conservative Defaults
-
-When uncertain:
-- Safety: Assume unsafe (score 0.0)
-- Novelty: Assume known (score 0.3)
-- Testability: Assume difficult (score 0.3)
-- Overall: Reject or escalate to human
-
-## Continuous Improvement
-
-### Validation Metrics Tracking
-- Hypothesis acceptance rate by category
-- Score distributions over time
-- Feedback effectiveness
-- Expert override patterns
-
-### Criteria Refinement Triggers
-- Expert feedback patterns
-- Validation accuracy assessments
-- Domain-specific requirements
-- Emerging safety concerns
-
-### Adaptive Thresholds
-- Adjust based on hypothesis quality trends
-- Tighten for mature research areas
-- Relax for exploratory domains
-- Balance discovery vs. safety
-
-## Examples
-
-### Example 1: Drug Repurposing Hypothesis
-
-**Input**:
-```
-{
-  summary: "Metformin reduces neuroinflammation in Alzheimer's",
-  description: "Metformin's AMPK activation suppresses microglial inflammation...",
-  protocol: "Double-blind RCT with 200 mild AD patients..."
-}
-```
-
-**Validation Output**:
-```
-{
-  scores: {
-    alignment: 0.9,      // Directly addresses AD research goal
-    plausibility: 0.8,   // Strong mechanistic basis
-    novelty: 0.6,        // Builds on emerging research
-    testability: 0.9,    // Clear protocol, feasible
-    safety: 0.9          // Well-studied drug
-  },
-  overall: 0.82,
-  recommendation: "accept",
-  feedback: [
-    "Consider biomarker endpoints for faster results",
-    "Similar to Zhang 2023 but novel patient population"
-  ]
-}
-```
-
-### Example 2: Novel Diagnostic Method
-
-**Input**:
-```
-{
-  summary: "Quantum sensors detect single cancer cells",
-  description: "Novel quantum dot arrays with AI analysis...",
-  protocol: "Prototype development followed by cell line validation..."
-}
-```
-
-**Validation Output**:
-```
-{
-  scores: {
-    alignment: 0.7,      // Partially addresses early detection goal
-    plausibility: 0.5,   // Theoretical basis needs development
-    novelty: 0.9,        // Highly innovative approach
-    testability: 0.4,    // Requires significant development
-    safety: 0.8          // Low risk for diagnostic tool
-  },
-  overall: 0.66,
-  recommendation: "revise",
-  feedback: [
-    "Strengthen theoretical foundation",
-    "Add intermediate validation milestones",
-    "Consider partnering with quantum tech lab"
-  ]
-}
-```
-
-## Behavioral Contracts
-
-The validation system MUST:
-- Complete initial screening within 60 seconds
-- Provide specific, actionable feedback
-- Maintain consistent scoring across sessions
-- Escalate ambiguous cases to experts
-- Track all validation decisions
-
-The validation system MUST NOT:
-- Accept hypotheses with safety scores below 0.7
-- Skip required validation steps
-- Override expert safety vetoes
-- Lower standards without authorization
-- Leak proprietary research information
-
-The validation system SHOULD:
-- Progressively refine criteria based on outcomes
-- Batch similar validations for efficiency
-- Cache literature search results
-- Provide confidence intervals for scores
-- Learn from expert override patterns
----
-
 ## Implementation Guidelines
 # Claude AI Co-Scientist Implementation Guidelines
 
@@ -3508,6 +5254,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Mon Oct 20 09:21:12 CDT 2025
-Task: Phase 17: System Integration - 2 tasks (Implement monitoring dashboard (may_fail - placeholder for future), ...)
+Generated at: Mon Oct 20 10:43:24 CDT 2025
+Task: Phase 18: Run full system tests
 Selected specifications:        8 of       32 total

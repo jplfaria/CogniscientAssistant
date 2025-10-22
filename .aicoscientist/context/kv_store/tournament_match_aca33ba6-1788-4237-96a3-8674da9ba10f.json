@@ -1,0 +1,10 @@
+{
+  "match_id": "aca33ba6-1788-4237-96a3-8674da9ba10f",
+  "hypothesis1_id": "fc167723-cdfd-40d5-96ba-97f31679cbf8",
+  "hypothesis2_id": "629ebb29-29ed-4d0d-987c-cec083c64f9f",
+  "winner_id": "fc167723-cdfd-40d5-96ba-97f31679cbf8",
+  "decision_rationale": "Hypothesis 1 is judged superior because its allele-specific CRISPR/Cas9 strategy directly eliminates the pathogenic huntingtin allele, offering a potentially disease-modifying or curative intervention with high scientific merit and exceptional novelty. Although delivery and safety remain challenging, the mechanistic precision and transformational impact outweigh the better feasibility but lower originality and impact of the HDAC3-inhibitor approach. Current literature supports proof-of-concept for allele-specific CRISPR in vitro and in animal models, giving it adequate testability, while the HDAC inhibitor idea, though easier to implement, builds on well-trodden territory with incremental benefits.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-20T21:35:32.602700+00:00"
+}

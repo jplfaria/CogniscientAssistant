@@ -1,0 +1,10 @@
+{
+  "match_id": "77770b79-f07f-4e43-8497-5f56d07454ff",
+  "hypothesis1_id": "e6d54701-d244-47a6-bad5-60b9108bb954",
+  "hypothesis2_id": "407db487-373f-47cc-ba7a-4a3315003bd3",
+  "winner_id": "e6d54701-d244-47a6-bad5-60b9108bb954",
+  "decision_rationale": "Hypothesis 1 was chosen due to its cutting-edge approach using CRISPR/Cas9 technology, which offers precise targeting of mutant alleles in Huntington's disease. This approach has a strong scientific foundation and potential for significant impact by directly addressing the genetic cause of the disease. The methodology is novel and scientifically rigorous, with a clear path for experimental validation. While there are challenges related to gene editing safety, the specificity of CRISPR/Cas9 provides a promising advantage over broader approaches like HDAC inhibition.",
+  "debate_summary": null,
+  "debate_rounds": [],
+  "timestamp": "2025-10-20T21:26:17.703891+00:00"
+}

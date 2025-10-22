@@ -1,0 +1,17 @@
+{
+  "id": "018a3868-c10b-4941-8826-89d05e0dd38b",
+  "timestamp": "2025-10-20T22:32:30.881418+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "6c8cfb2d9094340e7ac68d03cf869cdb03d37e03290810ddcee1cbf66f85ff7b",
+  "metadata": {
+    "hypothesis_id": "8b257cc2-2da3-48d9-9494-25901d5aa726",
+    "summary": "Ice cubes float in water due to a unique hydrogen bonding network that alters density dynamics.",
+    "category": "mechanistic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.85,
+    "num_assumptions": 3,
+    "has_citations": true
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

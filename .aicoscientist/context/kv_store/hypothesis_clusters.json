@@ -1,25 +1,25 @@
 [
   {
-    "cluster_id": "cluster_399889b7",
+    "cluster_id": "cluster_b20793fb",
     "member_hypotheses": [
-      "fe2861f4-be09-4b19-90ab-290078d33a0c",
-      "bec2eddf-796c-40bb-8f96-c96f6265756a",
-      "d9baf2dd-9d6f-4e3a-b62b-be71834b7a73"
+      "cdff1c07-03a5-4367-959e-7a1232e5bcb8",
+      "daf49a98-3640-4ce3-a885-ca8c65e6602c",
+      "3252f434-01e2-4d63-829a-4fb4a57b7184"
     ],
-    "cluster_theme": "Precision\u2010targeted therapeutics that directly neutralize or bypass antibiotic-resistance mechanisms in pathogenic bacteria.",
-    "representative_hypothesis": "bec2eddf-796c-40bb-8f96-c96f6265756a",
-    "internal_similarity": 0.75,
+    "cluster_theme": "Precision-targeted therapeutics aimed at overcoming antimicrobial resistance by directly attacking resistant bacteria or disabling their resistance determinants.",
+    "representative_hypothesis": "daf49a98-3640-4ce3-a885-ca8c65e6602c",
+    "internal_similarity": 0.78,
     "shared_concepts": [
-      "Combating antimicrobial resistance",
-      "Targeted disruption of bacterial resistance mechanisms",
-      "Adjunct or alternative therapies to conventional antibiotics",
-      "Requirement for effective delivery to infection site",
-      "Personalization/strain-specific therapeutic design"
+      "Targeting antibiotic-resistant pathogens",
+      "Precision or selective antimicrobial strategies",
+      "Disruption or circumvention of resistance mechanisms",
+      "Need for effective delivery to bacterial cells",
+      "Adjunct or alternative approaches to traditional antibiotics"
     ],
     "distinguishing_features": [
-      "Therapeutic modality differs: bacteriophages vs CRISPR constructs vs small-molecule adjuvants",
-      "Primary mechanism of action varies: bacterial lysis, gene editing of resistance loci, enzymatic inhibition of resistance factors",
-      "Delivery approaches range from phage matching, genetic vectors, to co-formulated drug combinations"
+      "Different therapeutic modalities: bacteriophages, CRISPR gene editors, and small-molecule adjuvants",
+      "Mechanistic focus varies (bacterial lysis vs. gene disruption vs. enzyme efflux/pump inhibition)",
+      "Dependence on co-administered antibiotics (required for adjuvants but optional for phage and CRISPR approaches)"
     ]
   }
 ]

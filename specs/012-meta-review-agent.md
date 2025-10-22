@@ -1274,3 +1274,509 @@ phase_14_success_criteria:
     target: ">85% actionable recommendations"
     measurement: "Expert review of feedback implementability"
 ```
+
+## Autonomous Monitoring Loops (ACADEMY-Inspired Pattern)
+
+### Overview
+
+The Meta-Review Agent can optionally run in **autonomous monitoring mode**, continuously watching research progress and proactively intervening when issues are detected. This pattern is inspired by ACADEMY's `@loop` decorator for autonomous agent behavior.
+
+### Motivation
+
+**Current (Reactive)**: Meta-Review Agent generates reports only when explicitly requested by Supervisor
+- Supervisor must detect issues manually
+- Feedback only provided after iteration completes
+- No proactive quality assurance
+
+**Enhanced (Autonomous)**: Meta-Review Agent continuously monitors research health
+- Detects stagnation, quality degradation, conflicting patterns automatically
+- Triggers interventions without waiting for Supervisor
+- Provides real-time quality assurance
+- Reduces user intervention requirements
+
+### Behavioral Contract
+
+**Autonomous Monitoring Mode**:
+- MUST run in background without blocking other agent operations
+- MUST check research health at configurable intervals (default: 10 minutes)
+- MUST gracefully shutdown when requested
+- SHOULD log all detected issues and interventions
+- SHOULD avoid duplicate interventions (track recent actions)
+
+**Intervention Triggers**:
+- Research stagnation: No high-quality hypotheses in >4 hours
+- Quality degradation: Average review score <0.3
+- Conflicting evidence: >5 hypotheses with contradictory reviews
+- Ranking convergence failure: Elo ratings not stabilizing
+- Agent performance decline: Metrics drop below thresholds
+
+### Implementation
+
+#### Agent Class Structure
+
+```python
+class MetaReviewAgent:
+    """Meta-analysis agent with autonomous monitoring."""
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        supervisor_agent: Optional['SupervisorAgent'] = None,
+        literature_client: Optional[LiteratureClient] = None,
+        tool_registry: Optional[ToolRegistry] = None,
+        monitoring_config: Optional[dict] = None
+    ):
+        self.context = context_memory
+        self.supervisor = supervisor_agent
+        self.lit_client = literature_client
+        self.tool_registry = tool_registry
+
+        # Autonomous monitoring state
+        self.monitoring_task: Optional[asyncio.Task] = None
+        self._shutdown_event = asyncio.Event()
+        self._last_interventions: dict[str, float] = {}  # Track recent actions
+
+        # Configuration
+        self.config = monitoring_config or {
+            'check_interval': 600,  # 10 minutes
+            'stagnation_threshold_hours': 4,
+            'quality_threshold': 0.3,
+            'conflict_threshold': 5,
+            'intervention_cooldown': 3600  # 1 hour between same intervention
+        }
+
+    async def start_monitoring(self):
+        """Start autonomous research health monitoring loop.
+
+        This enables proactive quality assurance and intervention.
+        The monitoring loop runs in the background without blocking
+        other agent operations.
+
+        Raises:
+            RuntimeError: If monitoring is already running
+        """
+        if self.monitoring_task is not None:
+            raise RuntimeError("Monitoring loop is already running")
+
+        logger.info("Starting autonomous monitoring loop")
+        self.monitoring_task = asyncio.create_task(self._monitoring_loop())
+
+    async def stop_monitoring(self):
+        """Gracefully stop autonomous monitoring loop.
+
+        Waits for current monitoring cycle to complete before stopping.
+        """
+        if self.monitoring_task is None:
+            logger.warning("Monitoring loop not running")
+            return
+
+        logger.info("Stopping autonomous monitoring loop")
+        self._shutdown_event.set()
+
+        try:
+            await asyncio.wait_for(self.monitoring_task, timeout=30.0)
+        except asyncio.TimeoutError:
+            logger.error("Monitoring loop did not stop gracefully, cancelling")
+            self.monitoring_task.cancel()
+
+        self.monitoring_task = None
+        self._shutdown_event.clear()
+
+    async def _monitoring_loop(self):
+        """Main autonomous monitoring loop (inspired by ACADEMY @loop pattern).
+
+        Continuously monitors research health and triggers interventions
+        when issues are detected. Runs until shutdown_event is set.
+        """
+        while not self._shutdown_event.is_set():
+            try:
+                await self._check_research_health()
+            except Exception as e:
+                logger.error(f"Error in monitoring loop: {e}", exc_info=True)
+
+            # Wait for next check interval or shutdown
+            try:
+                await asyncio.wait_for(
+                    self._shutdown_event.wait(),
+                    timeout=self.config['check_interval']
+                )
+            except asyncio.TimeoutError:
+                pass  # Normal - time to check again
+
+    async def _check_research_health(self):
+        """Check research health and trigger interventions if needed.
+
+        Monitors multiple dimensions:
+        - Hypothesis quality and generation rate
+        - Review consistency and scores
+        - Ranking convergence
+        - Agent performance metrics
+
+        Triggers interventions when thresholds are exceeded.
+        """
+        logger.debug("Checking research health...")
+
+        # Get current research statistics
+        stats = await self.context.get_review_statistics()
+
+        # Check for stagnation
+        await self._check_stagnation(stats)
+
+        # Check for quality issues
+        await self._check_quality(stats)
+
+        # Check for conflicting evidence
+        await self._check_conflicts(stats)
+
+        # Check for ranking convergence
+        await self._check_ranking_convergence()
+
+        # Check agent performance
+        await self._check_agent_performance()
+
+    async def _check_stagnation(self, stats: dict):
+        """Detect research stagnation and trigger paradigm shift if needed.
+
+        Args:
+            stats: Current research statistics
+        """
+        hours_since_good_hyp = stats.get('hours_since_last_good_hypothesis', 0)
+        threshold = self.config['stagnation_threshold_hours']
+
+        if hours_since_good_hyp > threshold:
+            # Check intervention cooldown
+            if self._should_intervene('stagnation'):
+                logger.warning(
+                    f"Research stagnation detected: "
+                    f"{hours_since_good_hyp:.1f} hours since last good hypothesis"
+                )
+
+                if self.supervisor:
+                    await self.supervisor.suggest_paradigm_shift(
+                        reason="Stagnation detected by autonomous monitoring"
+                    )
+
+                self._record_intervention('stagnation')
+
+    async def _check_quality(self, stats: dict):
+        """Detect quality degradation and trigger mass evolution if needed.
+
+        Args:
+            stats: Current research statistics
+        """
+        avg_score = stats.get('avg_review_score', 1.0)
+        threshold = self.config['quality_threshold']
+
+        if avg_score < threshold:
+            if self._should_intervene('quality'):
+                logger.warning(
+                    f"Low hypothesis quality detected: "
+                    f"avg_score={avg_score:.2f} (threshold={threshold})"
+                )
+
+                # Trigger meta-review to identify specific issues
+                meta_review = await self.generate_meta_review(
+                    iteration_number=stats.get('current_iteration', 0),
+                    research_goal=stats.get('research_goal', 'unknown')
+                )
+
+                # Share findings with supervisor for evolution trigger
+                if self.supervisor:
+                    await self.supervisor.handle_quality_alert(
+                        meta_review=meta_review,
+                        avg_score=avg_score
+                    )
+
+                self._record_intervention('quality')
+
+    async def _check_conflicts(self, stats: dict):
+        """Detect conflicting reviews and synthesize resolution.
+
+        Args:
+            stats: Current research statistics
+        """
+        conflicts = stats.get('conflicting_reviews_count', 0)
+        threshold = self.config['conflict_threshold']
+
+        if conflicts > threshold:
+            if self._should_intervene('conflicts'):
+                logger.info(
+                    f"Found {conflicts} conflicting reviews, "
+                    f"synthesizing conflict resolution"
+                )
+
+                # Generate conflict resolution analysis
+                await self._synthesize_conflict_resolution()
+
+                self._record_intervention('conflicts')
+
+    async def _check_ranking_convergence(self):
+        """Monitor ranking convergence and detect issues."""
+        try:
+            # Get Elo rating stability metrics
+            convergence = await self.context.get_ranking_convergence_metrics()
+
+            if not convergence.get('is_converging', True):
+                logger.warning(
+                    f"Ranking not converging: "
+                    f"variance={convergence.get('variance', 0):.2f}"
+                )
+
+                # Could trigger additional ranking rounds or analysis
+
+        except Exception as e:
+            logger.error(f"Error checking ranking convergence: {e}")
+
+    async def _check_agent_performance(self):
+        """Monitor individual agent performance metrics."""
+        try:
+            for agent_name in ['generation', 'reflection', 'ranking', 'evolution']:
+                metrics = await self.context.get_agent_state(f'{agent_name}_agent')
+
+                # Check for performance degradation
+                if metrics.get('recent_quality_score', 1.0) < 0.5:
+                    logger.warning(
+                        f"{agent_name} agent performance degraded: "
+                        f"score={metrics.get('recent_quality_score', 0):.2f}"
+                    )
+
+        except Exception as e:
+            logger.error(f"Error checking agent performance: {e}")
+
+    async def _synthesize_conflict_resolution(self):
+        """Synthesize resolution for conflicting reviews.
+
+        Analyzes conflicting reviews and generates meta-analysis
+        to help resolve contradictions.
+        """
+        # Get conflicting reviews
+        conflicts = await self.context.get_conflicting_reviews()
+
+        # Generate synthesis using BAML
+        from baml_client import b
+
+        resolution = await b.SynthesizeConflictResolution(
+            conflicts=conflicts
+        )
+
+        # Store resolution for supervisor/user review
+        await self.context.store_conflict_resolution(resolution)
+
+        logger.info(f"Synthesized resolution for {len(conflicts)} conflicts")
+
+    def _should_intervene(self, intervention_type: str) -> bool:
+        """Check if intervention should be triggered (respects cooldown).
+
+        Args:
+            intervention_type: Type of intervention (stagnation, quality, conflicts)
+
+        Returns:
+            bool: True if intervention should proceed
+        """
+        import time
+
+        last_time = self._last_interventions.get(intervention_type, 0)
+        cooldown = self.config['intervention_cooldown']
+
+        return (time.time() - last_time) > cooldown
+
+    def _record_intervention(self, intervention_type: str):
+        """Record intervention timestamp to prevent duplicate actions.
+
+        Args:
+            intervention_type: Type of intervention performed
+        """
+        import time
+        self._last_interventions[intervention_type] = time.time()
+```
+
+#### BAML Function for Conflict Resolution
+
+```baml
+// baml_src/meta_review.baml
+
+function SynthesizeConflictResolution(
+    conflicts: ConflictingReviewSet[]
+) -> ConflictResolution {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are an expert at resolving contradictions in scientific reviews.
+
+        {{ _.role("user") }}
+        Analyze these conflicting reviews and synthesize a resolution:
+
+        {% for conflict in conflicts %}
+        Hypothesis: {{ conflict.hypothesis_id }}
+        Review 1: {{ conflict.review_1_summary }}
+        Review 2: {{ conflict.review_2_summary }}
+        Contradiction: {{ conflict.conflict_description }}
+        {% endfor %}
+
+        Provide:
+        1. Root cause of each conflict
+        2. Which review is more scientifically sound (if determinable)
+        3. Synthesis that resolves the contradiction
+        4. Recommended action (revise hypothesis, get expert review, etc.)
+    "#
+}
+```
+
+#### Supervisor Integration
+
+```python
+class SupervisorAgent:
+    """Supervisor with autonomous monitoring support."""
+
+    async def suggest_paradigm_shift(self, reason: str):
+        """Triggered by meta-review autonomous monitoring.
+
+        Args:
+            reason: Explanation of why paradigm shift is needed
+        """
+        logger.info(f"Paradigm shift suggested: {reason}")
+
+        # Log event for user
+        await self.context.log_event({
+            'type': 'paradigm_shift_suggestion',
+            'reason': reason,
+            'timestamp': datetime.now()
+        })
+
+        # Could automatically trigger new generation strategy
+        # or notify user for decision
+
+    async def handle_quality_alert(
+        self,
+        meta_review: MetaReview,
+        avg_score: float
+    ):
+        """Handle quality degradation alert from autonomous monitoring.
+
+        Args:
+            meta_review: Detailed analysis of quality issues
+            avg_score: Current average quality score
+        """
+        logger.warning(f"Quality alert: avg_score={avg_score:.2f}")
+
+        # Extract actionable recommendations
+        recommendations = meta_review.agent_specific_feedback.get(
+            'evolution_agent',
+            {}
+        ).get('specific_recommendations', [])
+
+        if recommendations:
+            # Trigger evolution with specific improvements
+            await self.evolution_agent.trigger_mass_evolution(
+                focus_areas=recommendations
+            )
+```
+
+### Configuration
+
+```yaml
+# .aicoscientist/config.yaml
+
+meta_review_agent:
+  autonomous_monitoring:
+    enabled: true  # Enable/disable autonomous monitoring
+    check_interval: 600  # Check every 10 minutes
+
+    thresholds:
+      stagnation_hours: 4  # Trigger if no good hyp in 4 hours
+      quality_score: 0.3   # Trigger if avg score < 0.3
+      conflicts: 5         # Trigger if >5 conflicting reviews
+
+    intervention_cooldown: 3600  # 1 hour between same intervention
+
+    log_interventions: true  # Log all interventions to file
+```
+
+### Testing
+
+```python
+# tests/unit/test_meta_review_monitoring.py
+
+@pytest.mark.asyncio
+async def test_autonomous_monitoring_start_stop():
+    """Test monitoring loop lifecycle."""
+    agent = MetaReviewAgent(mock_context)
+
+    # Start monitoring
+    await agent.start_monitoring()
+    assert agent.monitoring_task is not None
+
+    # Stop monitoring
+    await agent.stop_monitoring()
+    assert agent.monitoring_task is None
+
+@pytest.mark.asyncio
+async def test_stagnation_detection():
+    """Test stagnation detection and intervention."""
+    agent = MetaReviewAgent(mock_context, mock_supervisor)
+
+    # Mock stagnant research
+    mock_context.set_stats({'hours_since_last_good_hypothesis': 5})
+
+    await agent._check_stagnation(mock_context.stats)
+
+    # Verify intervention triggered
+    assert mock_supervisor.suggest_paradigm_shift.called
+
+@pytest.mark.asyncio
+async def test_intervention_cooldown():
+    """Test intervention cooldown prevents duplicates."""
+    agent = MetaReviewAgent(mock_context)
+
+    # First intervention should proceed
+    assert agent._should_intervene('stagnation') == True
+    agent._record_intervention('stagnation')
+
+    # Second intervention should be blocked (cooldown)
+    assert agent._should_intervene('stagnation') == False
+
+# tests/integration/test_phase15_autonomous_monitoring_real.py
+
+@pytest.mark.real_llm
+async def test_autonomous_monitoring_real_workflow():
+    """Test autonomous monitoring with real research data."""
+    agent = MetaReviewAgent(context, supervisor, lit_client, tool_registry)
+
+    # Start monitoring
+    await agent.start_monitoring()
+
+    # Simulate research workflow
+    # ... generate hypotheses, reviews, etc ...
+
+    # Wait for monitoring to detect issues (if any)
+    await asyncio.sleep(15)  # Wait for one monitoring cycle
+
+    # Stop monitoring
+    await agent.stop_monitoring()
+
+    # Verify monitoring logged health checks
+    events = await context.get_logged_events(type='monitoring_check')
+    assert len(events) > 0
+```
+
+### Benefits
+
+1. **Proactive Quality Assurance**: Detects issues before user notices
+2. **Reduced User Intervention**: System self-corrects quality problems
+3. **Continuous Improvement**: Always monitoring for optimization opportunities
+4. **Early Warning System**: Alerts before research goes off-track
+5. **Scalable**: Works in background without blocking other operations
+
+### Migration Path
+
+**Phase 15a (Initial)**: Implement reactive meta-review (current spec)
+**Phase 15b (Enhancement)**: Add autonomous monitoring loops
+- Default disabled, opt-in via config
+- Simple interventions (logging only)
+- Gradually add Supervisor integration
+
+**Phase 16+**: Full autonomous mode
+- Enabled by default
+- Sophisticated interventions
+- Machine learning for threshold tuning
