@@ -407,6 +407,33 @@
     "notes": "Meta-Review Agent synthesizes findings across multiple hypotheses and reviews. Supervisor allocates highest compute resources (40.0) with longest timeout (600s) reflecting complexity of synthesizing multiple reviews. Tool calling enhancement (Phase 7.6) enables 70-93% token reduction through aggregate-first approach - statistics and summaries replace full context loading. Scales to 100+ hypotheses without context overflow.",
     "description": "Meta-review synthesis and pattern extraction must function, with optional tool calling for massive token reduction"
   },
+  "phase_15b": {
+    "name": "ACADEMY-Inspired Autonomous Monitoring Loops",
+    "must_pass": [
+      "test_monitoring_loop_initialization",
+      "test_research_health_checks",
+      "test_stagnation_detection",
+      "test_quality_decline_detection",
+      "test_monitoring_shutdown"
+    ],
+    "may_fail": [
+      "test_autonomous_intervention",
+      "test_intervention_cooldown",
+      "test_parallel_research_monitoring",
+      "test_monitoring_loop_resilience"
+    ],
+    "real_llm_tests": [
+      "test_stagnation_paradigm_shift_real",
+      "test_quality_intervention_real",
+      "test_autonomous_research_guidance_real"
+    ],
+    "must_use_baml": [
+      "generate_paradigm_shift_suggestion",
+      "generate_quality_improvement_guidance"
+    ],
+    "notes": "ACADEMY-inspired autonomous monitoring loops (see specs/012-meta-review-agent.md lines 1278-1782 and docs/academy-inspired-patterns.md). MetaReviewAgent runs background monitoring every 10 minutes checking for stagnation, quality decline, and convergence issues. Proactive interventions trigger paradigm shifts or quality guidance. NO new phase dependencies - extends Phase 15 MetaReviewAgent with asyncio background tasks.",
+    "description": "Autonomous monitoring loops for proactive quality assurance and stagnation detection, inspired by ACADEMY @loop pattern"
+  },
   "phase_16": {
     "name": "Natural Language Interface (CLI and MCP)",
     "must_pass": [

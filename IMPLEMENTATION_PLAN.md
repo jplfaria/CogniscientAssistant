@@ -114,21 +114,21 @@ This plan breaks down the implementation into atomic, testable units following T
 **Reference**: ACADEMY (Federated Agent Middleware) - `specs-source/references/academy-federated-agents-2025.pdf`
 
 #### HypothesisProxy Implementation
-- [ ] Create src/context/proxy.py
-- [ ] Implement HypothesisSummary dataclass (id, title, elo_rating, iteration, created_at)
-- [ ] Create HypothesisProxy class with lazy loading
-- [ ] Implement get_summary() method (cached, no fetch)
-- [ ] Implement get_hypothesis() method (lazy load full object)
-- [ ] Implement get_reviews() method (lazy load reviews)
-- [ ] Implement get_matches() method (lazy load tournament history)
-- [ ] Implement get_lineage() method (lazy load evolution history)
-- [ ] Implement get_cluster_id() method (lazy load cluster assignment)
-- [ ] Implement to_dict() method (serialize summary only)
-- [ ] Implement resolve_all() method (pre-load all data)
-- [ ] Write tests/unit/test_hypothesis_proxy.py
-- [ ] Test lazy loading behavior (no fetch until accessed)
-- [ ] Test caching (second access uses cached data)
-- [ ] Test summary-only access (no full load)
+- [x] Write tests/unit/test_hypothesis_proxy.py (TDD: tests first)
+- [x] Test lazy loading behavior (no fetch until accessed)
+- [x] Test caching (second access uses cached data)
+- [x] Test summary-only access (no full load)
+- [x] Create src/context/proxy.py
+- [x] Implement HypothesisSummary dataclass (id, title, elo_rating, iteration, created_at)
+- [x] Create HypothesisProxy class with lazy loading
+- [x] Implement get_summary() method (cached, no fetch)
+- [x] Implement get_hypothesis() method (lazy load full object)
+- [x] Implement get_reviews() method (lazy load reviews)
+- [x] Implement get_matches() method (lazy load tournament history)
+- [x] Implement get_lineage() method (lazy load evolution history)
+- [x] Implement get_cluster_id() method (lazy load cluster assignment)
+- [x] Implement to_dict() method (serialize summary only)
+- [x] Implement resolve_all() method (pre-load all data)
 
 #### ContextMemory Proxy Support
 - [ ] Add get_hypothesis_proxy() method to ContextMemory
