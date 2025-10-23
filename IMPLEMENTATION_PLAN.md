@@ -369,18 +369,18 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 - [x] Write tests for ranking tools
 
 #### Phase 12: Evolution Agent Tools (50-70% token reduction)
-- [ ] Create src/tools/evolution/ directory
-- [ ] Implement get_hypothesis_weaknesses tool
-- [ ] Implement search_improvement_evidence tool
-- [ ] Implement get_complementary_hypotheses tool
-- [ ] Implement validate_evolved_hypothesis tool
-- [ ] Implement get_evolution_precedents tool
-- [ ] Write tests for evolution tools
+- [x] Create src/tools/evolution/ directory
+- [x] Implement get_hypothesis_weaknesses tool
+- [x] Implement search_improvement_evidence tool
+- [x] Implement get_complementary_hypotheses tool
+- [x] Implement validate_evolved_hypothesis tool
+- [x] Implement get_evolution_precedents tool
+- [x] Write tests for evolution tools
 
 #### Phase 14: Meta-Review Agent Tools (70-90% token reduction)
-- [ ] Create src/tools/meta_review/ directory
-- [ ] Implement get_review_statistics tool
-- [ ] Implement get_reviews_by_pattern tool
+- [x] Create src/tools/meta_review/ directory
+- [x] Implement get_review_statistics tool
+- [x] Implement get_reviews_by_pattern tool
 - [ ] Implement get_debate_key_arguments tool
 - [ ] Implement get_iteration_comparison tool
 - [ ] Implement get_agent_performance_metrics tool
