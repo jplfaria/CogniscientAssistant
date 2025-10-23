@@ -359,14 +359,14 @@ specification archived due to API safety filter issues. See ADR-001 for details.
 ### Phase-Specific Tool Implementations
 
 #### Phase 11: Ranking Agent Tools (40-60% token reduction)
-- [ ] Create src/tools/ranking/ directory
-- [ ] Implement get_hypothesis_details tool
-- [ ] Implement get_hypothesis_reviews tool
-- [ ] Implement get_similar_hypotheses tool
-- [ ] Implement get_match_history tool
-- [ ] Implement update_elo_rating tool
-- [ ] Implement record_match_result tool
-- [ ] Write tests for ranking tools
+- [x] Create src/tools/ranking/ directory
+- [x] Implement get_hypothesis_details tool
+- [x] Implement get_hypothesis_reviews tool
+- [x] Implement get_similar_hypotheses tool
+- [x] Implement get_match_history tool
+- [x] Implement update_elo_rating tool
+- [x] Implement record_match_result tool
+- [x] Write tests for ranking tools
 
 #### Phase 12: Evolution Agent Tools (50-70% token reduction)
 - [ ] Create src/tools/evolution/ directory

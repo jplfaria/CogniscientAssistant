@@ -1,0 +1,34 @@
+{
+  "id": "0d2a40f8-16c3-443f-93c8-62545160fac3",
+  "summary": "Scalability Test Hypothesis 0",
+  "category": "other",
+  "full_description": "Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0Description 0",
+  "novelty_claim": "Novel 0",
+  "assumptions": [
+    "Assumption 0"
+  ],
+  "experimental_protocol": {
+    "objective": "Scalability objective 0",
+    "methodology": "Scalability methodology 0",
+    "required_resources": [
+      "Resource 0"
+    ],
+    "timeline": "0 weeks",
+    "success_metrics": [
+      "Metric 0"
+    ],
+    "potential_challenges": [
+      "Challenge 0"
+    ],
+    "safety_considerations": [
+      "Safety 0"
+    ]
+  },
+  "supporting_evidence": [],
+  "confidence_score": 0.8,
+  "generation_method": "test",
+  "created_at": "2025-10-23T00:51:11.887177",
+  "elo_rating": 1200.0,
+  "review_count": 0,
+  "evolution_count": 0
+}

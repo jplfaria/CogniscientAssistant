@@ -1,0 +1,17 @@
+{
+  "id": "8746793e-2a32-4453-9ec7-519c50a9081b",
+  "timestamp": "2025-10-23T05:37:46.270002+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "18e5291940e02578398a769dea9566ccc5f52047eb8a0f1af7db3ec0d0dfbd68",
+  "metadata": {
+    "hypothesis_id": "5e41e8bb-db1e-48a3-963d-a3908cb18414",
+    "summary": "Non-histone lysine lactylation rewires RNA-binding protein networks to modulate stress granule dynamics under hypoxia, thereby tuning proteostasis.",
+    "category": "mechanistic",
+    "generation_method": "expansion",
+    "confidence_score": 0.62,
+    "num_assumptions": 5,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

@@ -35,7 +35,6 @@ def hypothesis_summary(hypothesis_id):
         id=hypothesis_id,
         title="Test Hypothesis",
         elo_rating=1200.0,
-        generation_iteration=1,
         created_at=datetime.now(timezone.utc).isoformat()
     )
 

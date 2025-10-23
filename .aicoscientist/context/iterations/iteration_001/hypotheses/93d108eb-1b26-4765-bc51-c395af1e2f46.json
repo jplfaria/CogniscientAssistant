@@ -1,0 +1,44 @@
+{
+  "id": "93d108eb-1b26-4765-bc51-c395af1e2f46",
+  "summary": "Hypothesis 3: Test hypothesis for performance validation",
+  "category": "other",
+  "full_description": "This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. This is a detailed description for hypothesis 3. ",
+  "novelty_claim": "Novel aspect 3",
+  "assumptions": [
+    "Assumption 0",
+    "Assumption 1",
+    "Assumption 2",
+    "Assumption 3",
+    "Assumption 4"
+  ],
+  "experimental_protocol": {
+    "objective": "Test objective 3",
+    "methodology": "Test methodology 3",
+    "required_resources": [
+      "Resource 0",
+      "Resource 1",
+      "Resource 2"
+    ],
+    "timeline": "3 weeks",
+    "success_metrics": [
+      "Metric 0",
+      "Metric 1",
+      "Metric 2"
+    ],
+    "potential_challenges": [
+      "Challenge 0",
+      "Challenge 1"
+    ],
+    "safety_considerations": [
+      "Safety 0",
+      "Safety 1"
+    ]
+  },
+  "supporting_evidence": [],
+  "confidence_score": 0.7899999999999999,
+  "generation_method": "test",
+  "created_at": "2025-10-23T00:51:12.313204",
+  "elo_rating": 1200.0,
+  "review_count": 0,
+  "evolution_count": 0
+}

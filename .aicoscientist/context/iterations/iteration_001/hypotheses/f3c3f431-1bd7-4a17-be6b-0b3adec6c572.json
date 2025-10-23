@@ -1,0 +1,34 @@
+{
+  "id": "f3c3f431-1bd7-4a17-be6b-0b3adec6c572",
+  "summary": "Scalability Test Hypothesis 88",
+  "category": "other",
+  "full_description": "Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88Description 88",
+  "novelty_claim": "Novel 88",
+  "assumptions": [
+    "Assumption 88"
+  ],
+  "experimental_protocol": {
+    "objective": "Scalability objective 88",
+    "methodology": "Scalability methodology 88",
+    "required_resources": [
+      "Resource 88"
+    ],
+    "timeline": "88 weeks",
+    "success_metrics": [
+      "Metric 88"
+    ],
+    "potential_challenges": [
+      "Challenge 88"
+    ],
+    "safety_considerations": [
+      "Safety 88"
+    ]
+  },
+  "supporting_evidence": [],
+  "confidence_score": 0.8,
+  "generation_method": "test",
+  "created_at": "2025-10-23T00:49:49.605365",
+  "elo_rating": 1200.0,
+  "review_count": 0,
+  "evolution_count": 0
+}

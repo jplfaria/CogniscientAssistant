@@ -1,0 +1,17 @@
+{
+  "id": "30577392-ece7-44d3-ad9c-aa1d6439e2c6",
+  "timestamp": "2025-10-23T05:23:51.475170+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "b7288a96f03470341e52d281daf949c459bae224f2680bf90acb23d780377176",
+  "metadata": {
+    "hypothesis_id": "89cd829a-7085-44e4-ac35-71fdd4b64dfd",
+    "summary": "Stress-induced micropeptides transiently modulate edges in proteostasis protein networks, rewiring connectivity to buffer aggregation and enhance degradation efficiency.",
+    "category": "mechanistic",
+    "generation_method": "expansion",
+    "confidence_score": 0.62,
+    "num_assumptions": 4,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

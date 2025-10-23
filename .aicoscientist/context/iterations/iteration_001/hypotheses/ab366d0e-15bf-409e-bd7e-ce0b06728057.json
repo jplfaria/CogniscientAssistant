@@ -1,0 +1,34 @@
+{
+  "id": "ab366d0e-15bf-409e-bd7e-ce0b06728057",
+  "summary": "Scalability Test Hypothesis 50",
+  "category": "other",
+  "full_description": "Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50Description 50",
+  "novelty_claim": "Novel 50",
+  "assumptions": [
+    "Assumption 50"
+  ],
+  "experimental_protocol": {
+    "objective": "Scalability objective 50",
+    "methodology": "Scalability methodology 50",
+    "required_resources": [
+      "Resource 50"
+    ],
+    "timeline": "50 weeks",
+    "success_metrics": [
+      "Metric 50"
+    ],
+    "potential_challenges": [
+      "Challenge 50"
+    ],
+    "safety_considerations": [
+      "Safety 50"
+    ]
+  },
+  "supporting_evidence": [],
+  "confidence_score": 0.8,
+  "generation_method": "test",
+  "created_at": "2025-10-23T00:49:49.570370",
+  "elo_rating": 1200.0,
+  "review_count": 0,
+  "evolution_count": 0
+}

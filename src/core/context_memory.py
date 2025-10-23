@@ -2260,7 +2260,6 @@ class ContextMemory:
                     id=summary_data["id"],
                     title=summary_data["title"],
                     elo_rating=summary_data["elo_rating"],
-                    generation_iteration=summary_data["generation_iteration"],
                     created_at=summary_data["created_at"]
                 )
 
@@ -2298,7 +2297,6 @@ class ContextMemory:
                 "id": hypothesis_id,
                 "title": hypothesis_data.get("summary", ""),
                 "elo_rating": hypothesis_data.get("elo_rating", 1200.0),
-                "generation_iteration": hypothesis_data.get("generation_iteration", 0),
                 "created_at": hypothesis_data.get("created_at", datetime.now().isoformat())
             }
 
@@ -2356,7 +2354,7 @@ class ContextMemory:
             logger.error(f"Failed to store hypothesis: {e}")
             return StorageResult(success=False, error=str(e))
 
-    async def get_hypothesis(self, hypothesis_id: str) -> Optional[Dict[str, Any]]:
+    async def get_hypothesis(self, hypothesis_id: str) -> Optional['Hypothesis']:
         """Retrieve full hypothesis data by ID.
 
         This method is called by HypothesisProxy when full data is needed.
@@ -2365,9 +2363,11 @@ class ContextMemory:
             hypothesis_id: ID of the hypothesis to retrieve
 
         Returns:
-            Dict containing full hypothesis data, or None if not found
+            Hypothesis object if found, None otherwise
         """
         try:
+            from src.core.models import Hypothesis
+
             # Search through iterations for the hypothesis
             iterations_dir = self.storage_path / "iterations"
             if not iterations_dir.exists():
@@ -2384,7 +2384,9 @@ class ContextMemory:
                 hypothesis_file = hypotheses_dir / f"{hypothesis_id}.json"
                 if hypothesis_file.exists():
                     with open(hypothesis_file, 'r') as f:
-                        return json.load(f)
+                        hyp_data = json.load(f)
+                        # Convert dict to Hypothesis object
+                        return Hypothesis.model_validate(hyp_data)
 
             logger.warning(f"Hypothesis {hypothesis_id} not found")
             return None
@@ -2473,7 +2475,7 @@ class ContextMemory:
             logger.error(f"Failed to retrieve match history for {hypothesis_id}: {e}")
             return []
 
-    async def get_hypothesis_lineage(self, hypothesis_id: str) -> List[Dict[str, Any]]:
+    async def get_hypothesis_lineage(self, hypothesis_id: str) -> List['Hypothesis']:
         """Retrieve evolution lineage for a hypothesis.
 
         This method is called by HypothesisProxy when lineage data is needed.
@@ -2482,7 +2484,7 @@ class ContextMemory:
             hypothesis_id: ID of the hypothesis
 
         Returns:
-            List of parent hypothesis data dictionaries
+            List of parent Hypothesis objects
         """
         try:
             # Get the hypothesis to find its parent IDs
@@ -2490,7 +2492,7 @@ class ContextMemory:
             if not hypothesis:
                 return []
 
-            parent_ids = hypothesis.get("parent_ids", [])
+            parent_ids = getattr(hypothesis, 'parent_ids', []) or []
             if not parent_ids:
                 return []
 

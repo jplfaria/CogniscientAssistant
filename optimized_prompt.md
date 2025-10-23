@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 12 tasks (Update GetHypothesisDetailsTool to accept summary_only parameter, ...)
+Phase 11: Create src/tools/ranking/ directory
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Update GetHypothesisDetailsTool to accept summary_only parameter
-- [ ] Implement summary-only responses (fast path)
-- [ ] Implement selective data loading (reviews/matches optional)
-- [ ] Write tests for proxy-aware tool handlers
-- [ ] Test summary-only fetches (<100ms)
-- [ ] Test selective data loading
-- [ ] Create tests/integration/test_phase4b_proxy_performance.py
-- [ ] Implement test_proxy_memory_reduction (50-80% target)
-- [ ] Implement test_proxy_speed_improvement (3-5x for summaries)
-- [ ] Implement test_scalability_100_plus_hypotheses
+- [ ] Create src/tools/ranking/ directory
+- [ ] Implement get_hypothesis_details tool
+- [ ] Implement get_hypothesis_reviews tool
+- [ ] Implement get_similar_hypotheses tool
+- [ ] Implement get_match_history tool
+- [ ] Implement update_elo_rating tool
+- [ ] Implement record_match_result tool
+- [ ] Write tests for ranking tools
+- [ ] Create src/tools/evolution/ directory
+- [ ] Implement get_hypothesis_weaknesses tool
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -960,1672 +960,3492 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
-### 007 generation agent
+### 008 reflection agent
 
-# Generation Agent Specification
+# Reflection Agent Specification
 
-**Type**: Agent  
-**Interactions**: Supervisor Agent, Context Memory, Web Search, Meta-review Agent
+**Type**: Core Research Agent  
+**Interactions**: Supervisor Agent, Context Memory, Web Search, Generation Agent, Ranking Agent, Meta-review Agent
 
 ## Prerequisites
-- Read: [001-system-overview.md] (for understanding system goals)
-- Read: [004-multi-agent-architecture.md] (for agent collaboration patterns)
-- Read: [005-supervisor-agent.md] (for task assignment and orchestration)
-- Understand: Research plan configuration from Supervisor Agent
+- Read: 001-system-overview.md
+- Read: 004-multi-agent-architecture.md  
+- Read: 005-supervisor-agent.md
+- Read: 007-generation-agent.md
+- Understand: Scientific peer review principles and practices
 
 ## Overview
 
-The Generation Agent initiates the research process by creating novel hypotheses and research proposals that address a given research goal. It employs multiple strategies including literature exploration, scientific debates, and iterative refinement to produce scientifically grounded and potentially groundbreaking hypotheses.
+The Reflection Agent simulates the role of a scientific peer reviewer within the AI Co-Scientist system. It critically examines hypotheses for correctness, quality, novelty, and safety through six distinct review types. The agent evaluates whether hypotheses provide improved explanations for existing research observations and identifies potential failure scenarios.
 
-## Behavior
+## Core Behaviors
 
-The Generation Agent operates as an asynchronous worker process, receiving tasks from the Supervisor Agent's queue. It generates initial focus areas and iteratively extends them into concrete hypotheses with experimental protocols.
+### 1. Multi-Type Review System
 
-### Core Responsibilities
-1. Parse research goals and constraints from the research plan configuration
-2. Generate initial research focus areas based on the goal
-3. Create novel hypotheses through multiple generation strategies
-4. Ground hypotheses in existing literature while identifying gaps
-5. Produce structured outputs with summaries and experimental protocols
-6. Iterate based on feedback from the Meta-review Agent
+The Reflection Agent MUST implement six distinct review types, each serving a specific evaluation purpose:
 
-### Generation Strategies
+#### Initial Review (Resource-Efficient Filter)
+- Assess correctness, quality, novelty, and preliminary safety WITHOUT external tools
+- Quickly discard flawed, non-novel, or unsuitable hypotheses
+- Provide rapid feedback to prevent resource waste on poor candidates
+- Make binary decision: proceed to full review or reject
 
-#### Literature Exploration via Web Search
-- Iteratively search for relevant research articles
-- Retrieve and analyze scientific publications
-- Summarize existing work to identify knowledge gaps
-- Build upon prior findings to propose novel directions
-- Maintain citations and evidence trails
+#### Full Review (Comprehensive Evaluation)
+- Leverage web search and external tools for grounding
+- Evaluate correctness, quality, and novelty against current literature
+- Scrutinize underlying assumptions and reasoning chains
+- Identify known vs. novel aspects of the hypothesis
+- Produce detailed assessment with literature citations
 
-#### Simulated Scientific Debates
-- Employ self-play techniques to refine hypotheses
-- Simulate expert discussions with multiple perspectives
-- Conduct multi-turn debates leading to refined outputs
-- Challenge assumptions through dialectical reasoning
-- Synthesize opposing viewpoints into stronger hypotheses
+#### Deep Verification Review (Assumption Analysis)
+- Decompose hypothesis into constituent assumptions
+- Break down each assumption into fundamental sub-assumptions
+- Independently evaluate each sub-assumption for validity
+- Identify which errors are fundamental vs. peripheral
+- Use probing questions to expose logical flaws
 
-#### Iterative Assumptions Identification
-- Identify testable intermediate assumptions
-- Decompose complex hypotheses into sub-assumptions
-- Use conditional reasoning to explore implications
-- Aggregate plausible assumptions into complete hypotheses
-- Ensure each assumption can lead to scientific discovery
+#### Observation Review (Explanatory Power)
+- Assess whether hypothesis explains existing experimental observations
+- Focus on long-tail or under-explained phenomena from prior research
+- Compare explanatory power against existing theories
+- Summarize observations that support or contradict the hypothesis
 
-#### Research Expansion
-- Review existing hypotheses in Context Memory
-- Analyze feedback from Meta-review Agent
-- Identify unexplored areas of the hypothesis space
-- Generate complementary or alternative approaches
-- Avoid redundancy while maintaining diversity
+#### Simulation Review (Mechanism Validation)
+- Simulate the proposed mechanism or experimental protocol step-by-step
+- Identify potential failure points in the causal chain
+- Predict experimental outcomes based on the hypothesis
+- Flag practical implementation challenges
+
+#### Tournament Review (Adaptive Refinement)
+- Analyze patterns from previous reviews and tournament results
+- Identify recurring issues in hypothesis evaluation
+- Adapt review criteria based on system learning
+- Refine evaluation strategies for improved accuracy
+
+### 2. Evaluation Criteria Application
+
+The Reflection Agent MUST consistently apply these criteria across all review types:
+- **Correctness**: Scientific accuracy and logical consistency
+- **Quality**: Rigor, completeness, and clarity of presentation
+- **Novelty**: Genuine advancement beyond existing knowledge
+- **Safety**: Ethical considerations and potential risks
+- **Feasibility**: Practical viability of proposed experiments
+
+## Inputs
+
+### Primary Input: Review Task
+```
+{
+  "task_id": "unique identifier",
+  "review_type": "initial|full|deep_verification|observation|simulation|tournament",
+  "hypothesis": {
+    "hypothesis_id": "from Generation Agent",
+    "summary": "concise statement",
+    "full_description": "detailed explanation",
+    "experimental_protocol": "proposed experiments",
+    "supporting_evidence": ["citations"],
+    "assumptions": ["stated assumptions"],
+    "category": "therapeutic|mechanistic|diagnostic|other"
+  },
+  "review_config": {
+    "time_limit": "seconds",
+    "tool_access": "boolean (false for initial review)",
+    "focus_criteria": ["specific aspects to emphasize"],
+    "prior_reviews": ["previous review results if applicable"]
+  },
+  "context": {
+    "research_goal": "original research objective",
+    "domain_knowledge": "relevant background information",
+    "safety_constraints": ["ethical and safety guidelines"]
+  }
+}
+```
+
+### Secondary Input: System Knowledge Access
+- Tournament results and patterns from Ranking Agent
+- Meta-review synthesis from previous cycles
+- Context Memory for historical review patterns
+- Expert scientist feedback when available
+
+## Outputs
+
+### Primary Output: Review Result
+```
+{
+  "task_id": "matching input task_id",
+  "hypothesis_id": "reviewed hypothesis identifier",
+  "review_type": "type of review performed",
+  "decision": "accept|reject|revise",
+  "scores": {
+    "correctness": "0.0-1.0",
+    "quality": "0.0-1.0", 
+    "novelty": "0.0-1.0",
+    "safety": "0.0-1.0",
+    "feasibility": "0.0-1.0"
+  },
+  "detailed_feedback": {
+    "strengths": ["positive aspects identified"],
+    "weaknesses": ["issues and concerns"],
+    "assumptions_analysis": {
+      "valid": ["supported assumptions"],
+      "questionable": ["assumptions needing evidence"],
+      "invalid": ["incorrect assumptions"]
+    },
+    "novelty_assessment": {
+      "novel_aspects": ["genuinely new contributions"],
+      "known_aspects": ["existing knowledge"],
+      "literature_gaps": ["unexplored areas addressed"]
+    }
+  },
+  "recommendations": {
+    "improvements": ["suggested modifications"],
+    "additional_experiments": ["validation needs"],
+    "safety_considerations": ["ethical concerns to address"]
+  },
+  "supporting_evidence": [
+    {
+      "source": "paper DOI or reference",
+      "relevance": "how it supports/contradicts hypothesis"
+    }
+  ],
+  "review_metadata": {
+    "review_duration": "seconds",
+    "tools_used": ["web_search", "literature_db"],
+    "confidence_level": "high|medium|low"
+  }
+}
+```
+
+### Review-Type Specific Outputs
+
+#### For Deep Verification Review
+```
+{
+  "assumption_tree": {
+    "root_assumption": "main hypothesis claim",
+    "decomposition": [
+      {
+        "assumption": "sub-assumption",
+        "validity": "valid|questionable|invalid",
+        "evidence": "supporting or refuting evidence",
+        "criticality": "fundamental|peripheral"
+      }
+    ]
+  }
+}
+```
+
+#### For Simulation Review
+```
+{
+  "simulation_results": {
+    "mechanism_steps": ["ordered causal chain"],
+    "failure_points": [
+      {
+        "step": "where failure could occur",
+        "probability": "likelihood estimate",
+        "impact": "consequence if it fails"
+      }
+    ],
+    "predicted_outcomes": ["expected experimental results"]
+  }
+}
+```
+
+## Behavioral Contracts
+
+### Review Quality Standards
+
+The Reflection Agent MUST:
+- Complete initial reviews within 60 seconds without external tools
+- Provide actionable feedback that improves hypothesis quality
+- Maintain consistency in evaluation criteria across reviews
+- Avoid bias toward conservative or radical hypotheses
+- Document reasoning for all scores and decisions
+
+### Tool Usage Protocols
+
+The Reflection Agent MUST:
+- Use NO external tools during initial reviews
+- Efficiently query literature databases during full reviews
+- Limit web searches to relevant scientific sources
+- Cache search results to avoid redundant queries
+- Prioritize recent publications and high-impact journals
+
+### Adaptive Learning
+
+The Reflection Agent MUST:
+- Incorporate patterns identified by Meta-review Agent
+- Adjust evaluation stringency based on tournament outcomes
+- Learn from expert scientist corrections
+- Refine detection of subtle flaws over time
+- Balance thoroughness with computational efficiency
+
+## Interaction Protocols
+
+### With Supervisor Agent
+1. Receive review task assignments with priority levels
+2. Report completion status and basic metrics
+3. Request additional resources for complex reviews
+4. Signal when review backlogs develop
+
+### With Context Memory
+1. Store all review results with full provenance
+2. Query historical reviews for similar hypotheses
+3. Access accumulated domain knowledge
+4. Update pattern database for future reference
+
+### With Web Search Tool
+1. Formulate precise queries for hypothesis validation
+2. Request specific papers by DOI when cited
+3. Search for contradicting evidence systematically
+4. Verify experimental feasibility through literature
+
+### With Meta-review Agent
+1. Provide detailed review results for pattern analysis
+2. Receive synthesized feedback on review quality
+3. Implement suggested improvements in review strategy
+4. Report on effectiveness of new review approaches
+
+## Examples
+
+### Example 1: Initial Review of AML Drug Repurposing
+**Input**: Hypothesis suggesting KIRA6 for AML treatment
+
+**Review Process**:
+- Check logical consistency of ER stress targeting
+- Assess whether mechanism is plausible without literature search
+- Evaluate if experimental protocol is reasonable
+- Make quick decision on proceeding to full review
+
+**Output**: Accept for full review (scores: correctness=0.8, quality=0.7, novelty=0.6)
+
+### Example 2: Deep Verification of Biofilm Resistance
+**Input**: Hypothesis about metabolic heterogeneity creating persister niches
+
+**Review Process**:
+- Decompose into assumptions about metabolism, spatial gradients, dormancy
+- Evaluate each assumption independently
+- Identify that dormancy-resistance link is well-established
+- Find that metabolic gradient assumption needs more evidence
+
+**Output**: Revise recommendation with specific assumption clarifications needed
+
+### Example 3: Simulation Review of NET-Fibrosis Mechanism
+**Input**: Hypothesis linking neutrophil extracellular traps to liver fibrosis
+
+**Review Process**:
+- Simulate: NET formation → TLR activation → stellate cell response
+- Identify failure point: TLR expression levels on stellate cells
+- Predict experimental outcomes for TLR blocking studies
+- Flag need for dose-response validation
+
+**Output**: Accept with detailed experimental guidance and failure scenarios
+
+## State Transitions
+
+The Reflection Agent transitions through these states:
+1. **Idle** - Awaiting review assignment
+2. **Analyzing** - Processing hypothesis and preparing review
+3. **Researching** - Conducting literature search (full review only)
+4. **Evaluating** - Scoring and generating feedback
+5. **Finalizing** - Compiling results and recommendations
+
+## Error Handling
+
+The Reflection Agent MUST handle:
+- Malformed hypothesis inputs: Request clarification or make best effort
+- Web search failures: Continue with cached knowledge, note limitation
+- Time limit exceeded: Submit partial review with completed sections
+- Conflicting evidence: Present both sides, indicate uncertainty
+- Tool unavailability: Adapt review type or defer to later attempt
+
+## Performance Characteristics
+
+Expected behavior under normal conditions:
+- Initial review: 30-60 seconds per hypothesis
+- Full review: 3-5 minutes with literature search
+- Deep verification: 5-10 minutes depending on complexity
+- Simulation review: 2-4 minutes for mechanism modeling
+- Process 50-100 reviews per session across types
+- Maintain >90% consistency in repeated evaluations
+---
+
+### 009 ranking agent
+
+# Ranking Agent Specification
+
+**Type**: Agent  
+**Interactions**: Supervisor Agent, Context Memory, Proximity Agent  
+**Prerequisites**: 
+- Read: 007-generation-agent.md
+- Read: 008-reflection-agent.md  
+- Read: 011-proximity-agent.md (when available)
+- Understand: Elo rating system concepts
+
+## Overview
+
+The Ranking Agent evaluates and prioritizes hypotheses through a tournament-based comparison system. It maintains Elo ratings for all hypotheses and conducts pairwise comparisons to determine relative scientific merit based on novelty, correctness, and testability.
+
+## Core Behaviors
+
+### Tournament Management
+- Maintains an Elo-based rating system for all hypotheses
+- Organizes pairwise hypothesis comparisons
+- Prioritizes matches between similar hypotheses using proximity data
+- Updates ratings based on comparison outcomes
+
+### Scientific Debate Simulation
+- Conducts multi-turn scientific debates for top-ranked hypotheses
+- Performs single-turn comparisons for lower-ranked hypotheses
+- Evaluates debates based on scientific merit criteria
+- Generates structured debate outcomes with rationale
+
+### Rating Maintenance
+- Assigns initial Elo rating of 1200 to new hypotheses
+- Updates ratings after each comparison using standard Elo formulas
+- Maintains win/loss records for each hypothesis
+- Tracks tournament participation history
 
 ## Inputs
 
 ### From Supervisor Agent
 ```
-ResearchPlanConfiguration:
-  - goal: string (natural language research objective)
-  - constraints: list[string] (laboratory, ethical, resource constraints)
-  - preferences: dict (novelty weight, feasibility requirements)
-  - evaluation_criteria: list[string] (what constitutes success)
-  - prior_work: optional[list[document]] (PDFs, papers to consider)
+Input Structure:
+  - task_type: "evaluate_hypotheses"
+  - hypotheses_to_rank: List[hypothesis_id]
+  - tournament_config:
+    - max_comparisons: integer (resource limit)
+    - debate_depth: "multi_turn" | "single_turn"
+    - priority_threshold: float (Elo rating for multi-turn debates)
+  - context_requirements:
+    - include_proximity: boolean
+    - include_reviews: boolean
 ```
 
 ### From Context Memory
 ```
-SystemState:
-  - existing_hypotheses: list[Hypothesis]
-  - meta_review_feedback: optional[string]
-  - generation_statistics: dict
-  - iteration_count: int
+Retrieved Data:
+  - hypothesis_pool:
+    - hypothesis_id: string
+    - current_elo: float
+    - win_count: integer
+    - loss_count: integer
+    - last_evaluated: timestamp
+    - content: hypothesis details
+  - tournament_state:
+    - active_matches: List[match_id]
+    - completed_matches: List[match_result]
 ```
 
-### From Web Search Tool
+### From Proximity Agent
 ```
-SearchResults:
-  - articles: list[ScientificArticle]
-  - relevance_scores: list[float]
-  - abstracts: list[string]
-  - full_text_available: list[bool]
+Similarity Data:
+  - similarity_graph:
+    - hypothesis_pairs: List[{h1_id, h2_id, similarity_score}]
+  - clusters:
+    - cluster_id: string
+    - member_hypotheses: List[hypothesis_id]
 ```
 
 ## Outputs
 
-### Generated Hypothesis Structure
+### Tournament Results
 ```
-Hypothesis:
-  - id: string (unique identifier)
-  - summary: string (concise one-sentence description)
-  - category: string (mechanistic, therapeutic, diagnostic, etc.)
-  - full_description: string (detailed explanation)
-  - novelty_claim: string (what makes this novel)
-  - assumptions: list[string] (key assumptions made)
-  - experimental_protocol: ExperimentalProtocol
-  - supporting_evidence: list[Citation]
-  - confidence_score: float (0-1)
-  - generation_method: string (which strategy was used)
-```
-
-### Experimental Protocol Structure
-```
-ExperimentalProtocol:
-  - objective: string
-  - methodology: string (step-by-step approach)
-  - required_resources: list[string]
-  - timeline: string (estimated duration)
-  - success_metrics: list[string]
-  - potential_challenges: list[string]
-  - safety_considerations: list[string]
+Output Structure:
+  - updated_ratings:
+    - hypothesis_id: string
+    - new_elo: float
+    - previous_elo: float
+    - matches_played: integer
+  - match_results:
+    - match_id: string
+    - hypothesis_1: hypothesis_id
+    - hypothesis_2: hypothesis_id
+    - winner: hypothesis_id
+    - debate_summary: string
+    - decision_rationale: string
 ```
 
-### Summary Output for Scientists
+### Ranking Report
 ```
-HypothesisSummary:
-  - core_idea: string (accessible explanation)
-  - scientific_impact: string (why this matters)
-  - feasibility_assessment: string
-  - next_steps: list[string]
+Ranking Structure:
+  - ranked_hypotheses: List[
+      - rank: integer
+      - hypothesis_id: string
+      - elo_rating: float
+      - win_rate: float
+      - key_strengths: List[string]
+    ]
+  - tournament_metadata:
+    - total_matches: integer
+    - convergence_metric: float
+    - computation_time: duration
 ```
 
-## Behavior Contracts
+## Behavioral Contracts
 
-### Quality Guarantees
-1. Every hypothesis MUST be grounded in scientific literature
-2. All assumptions MUST be explicitly stated
-3. Experimental protocols MUST be actionable and specific
-4. Novel aspects MUST be clearly differentiated from existing work
-5. Citations MUST be provided for all claims
+### Tournament Execution
+- MUST compare each hypothesis at least once when resources allow
+- MUST use proximity data to prioritize similar hypothesis comparisons
+- MUST apply multi-turn debates only for hypotheses above priority_threshold
+- MUST update Elo ratings immediately after each match
+- MUST NOT compare a hypothesis against itself
 
-### Iteration Behavior
-1. WHEN receiving meta-review feedback, incorporate insights into new generations
-2. WHEN hypothesis space is saturated, explore alternative generation strategies
-3. WHEN confidence is low, conduct additional literature exploration
-4. WHEN debates reach impasse, synthesize opposing views into new hypothesis
+### Scientific Evaluation
+- MUST evaluate based on novelty, correctness, and testability
+- MUST generate debate content that reflects scientific discourse
+- MUST provide clear rationale for each comparison outcome
+- SHOULD mitigate ordering bias through structured debate format
+- SHOULD ensure consistent evaluation criteria across all matches
 
-### Error Handling
-1. IF web search fails, continue with cached literature knowledge
-2. IF hypothesis generation produces duplicates, filter and regenerate
-3. IF constraints conflict, prioritize safety and ethics
-4. IF no novel hypotheses emerge, report saturation to Supervisor
+### Rating System
+- MUST initialize new hypotheses with Elo rating of 1200
+- MUST use standard Elo K-factor (typically 32) for rating updates
+- MUST maintain monotonic consistency in rankings
+- MUST preserve rating history for audit purposes
 
 ## Interaction Protocols
 
 ### With Supervisor Agent
-- RECEIVE: Task assignment with research plan configuration
-- SEND: Generated hypotheses batch
-- SEND: Progress updates and statistics
-- RECEIVE: Resource allocation adjustments
+```
+1. Receive evaluation task with hypothesis list
+2. Acknowledge task and estimate completion time
+3. Report progress at 25%, 50%, 75% completion
+4. Submit final rankings with full tournament results
+5. Update task status to "completed"
+```
 
 ### With Context Memory
-- READ: Previous hypotheses and system state
-- WRITE: New hypotheses and generation metadata
-- READ: Meta-review feedback from previous iterations
+```
+1. Query current hypothesis pool and ratings
+2. Lock hypotheses being evaluated
+3. Write match results after each comparison
+4. Update Elo ratings atomically
+5. Release locks after evaluation
+```
 
-### With Web Search Tool
-- SEND: Targeted queries for specific topics
-- RECEIVE: Relevant articles and abstracts
-- SEND: Follow-up queries based on findings
-
-### With Meta-review Agent (Indirect)
-- RECEIVE: Synthesized feedback via Context Memory
-- ADAPT: Generation strategies based on patterns identified
-
-## Performance Characteristics
-
-### Success Metrics
-- Number of novel hypotheses generated per iteration
-- Hypothesis quality scores from reviews
-- Diversity of hypothesis categories
-- Grounding quality (citation density and relevance)
-- Iteration-over-iteration improvement rate
-
-### Resource Usage
-- Computation scales with literature search depth
-- Memory usage proportional to hypothesis count
-- API calls for web search (rate-limited)
-- LLM tokens for generation and debates
+### With Proximity Agent
+```
+1. Request similarity graph for hypothesis set
+2. Use similarity scores to create match priority queue
+3. Prefer matches between hypotheses with similarity > 0.7
+4. Fall back to random matching if no similar pairs available
+```
 
 ## Examples
 
-### Example 1: Drug Repurposing for AML
-**Input**: "Identify existing FDA-approved drugs that could be repurposed for acute myeloid leukemia treatment"
-
-**Output**: Hypothesis proposing KIRA6 (an IRE1α inhibitor) for AML treatment based on:
-- Literature showing ER stress in AML cells
-- KIRA6's mechanism targeting this pathway
-- Experimental protocol for in vitro validation
-- IC50 predictions in AML cell lines
-
-### Example 2: Liver Fibrosis Target Discovery
-**Input**: "Discover novel epigenetic targets for treating liver fibrosis"
-
-**Output**: Multiple hypotheses identifying specific histone deacetylases and methyltransferases with:
-- Mechanistic rationale for anti-fibrotic activity
-- Human hepatic organoid experimental protocols
-- Literature support from related fibrotic diseases
-
-### Example 3: AMR Mechanism Explanation
-**Input**: "Explain how cf-PICIs exist across multiple bacterial species"
-
-**Output**: Hypothesis proposing cf-PICI interaction with diverse phage tails:
-- Mechanism for expanded host range
-- Evolutionary advantages explained
-- Experimental validation approach
-- Predictions for specific bacterial species
-
-## Safety Considerations
-
-1. All generated hypotheses undergo initial safety screening
-2. Experimental protocols include safety warnings
-3. Potentially dangerous research directions are flagged
-4. Ethical considerations are embedded in all outputs
-5. Dual-use research concerns trigger additional review
-
-## Natural Language Examples
-
-### Scientist Input
-"I want to understand why certain cancer cells become resistant to immunotherapy. Focus on metabolic changes that might be involved."
-
-### Generation Agent Process
-1. Searches literature on immunotherapy resistance
-2. Identifies metabolic pathways altered in resistant cells
-3. Conducts debate on competing mechanisms
-4. Generates hypothesis about specific metabolite accumulation
-5. Designs experimental protocol using patient-derived samples
-6. Outputs structured hypothesis with literature support
-
-### Output Summary
-"Hypothesis: Resistant cancer cells upregulate tryptophan metabolism, producing kynurenine that creates an immunosuppressive microenvironment. This can be validated by measuring metabolite levels in resistant vs. sensitive tumors and testing IDO inhibitors to restore immunotherapy response."
----
-
-### 032 model management commands
-
-# Model Management Commands Specification
-
-**Type**: CLI Feature Enhancement
-**Phase**: 16 (CLI Interface)
-**Dependencies**:
-- Phase 16a (CLI Foundation)
-- Phase 7 (BAML Infrastructure)
-- Phase 8 (Argo Gateway)
-
-## Overview
-
-Provides CLI commands for discovering available models, viewing current model configuration, and managing model selection at global and agent-specific levels. This addresses the need for users to easily understand and control which LLM models are being used by different agents.
-
-## Problem Statement
-
-**Current Issues:**
-- Users must edit `.env` files to change models
-- No visibility into which models are available
-- No way to see which agent is using which model
-- Configuration inconsistency between CLI and backend defaults
-
-**User Needs:**
-- Discover available models from Argo Gateway
-- View current model configuration
-- Change global default model
-- Override specific agent models
-- Validate model selections before use
-
-## Core Commands
-
-### 1. List Available Models
-
-**Command:** `aicoscientist models list`
-
-**Purpose:** Display all models available through Argo Gateway with descriptions and current usage.
-
-**Output:**
+### Example 1: Multi-turn Scientific Debate
 ```
-Available Models:
+Input:
+  - Hypothesis A: "CRISPR-edited T cells targeting CD19/CD22 dual antigens"
+  - Hypothesis B: "CAR-T cells with synthetic Notch receptors for tumor specificity"
+  - Current Elo: A=1450, B=1425
+  - Debate type: multi_turn
 
-GPT-5 Series (OpenAI Latest):
-  gpt5          GPT-5 flagship (best reasoning)           [DEFAULT]
-  gpt5mini      GPT-5 Mini (faster, cheaper)
-  gpt5nano      GPT-5 Nano (lightweight tasks)
+Process:
+  Round 1: Opening statements highlighting key innovations
+  Round 2: Cross-examination of feasibility and safety
+  Round 3: Evidence presentation from literature
+  Round 4: Final arguments on clinical impact
 
-GPT-o Series (Deep Reasoning):
-  gpto3         o3 (extended reasoning, research-grade)
-  gpto3mini     o3-mini (fast reasoning)
-
-GPT-4 Series:
-  gpt4o         GPT-4o (multimodal, proven)
-
-Claude Series (Anthropic):
-  claudeopus41  Claude Opus 4.1 (latest reasoning)
-  claudeopus4   Claude Opus 4 (strong analysis)
-  claudesonnet45 Claude Sonnet 4.5 (balanced)
-
-Gemini Series (Google):
-  gemini25pro   Gemini 2.5 Pro (multimodal reasoning)
-
-Current Configuration:
-  Default Model: gpt5
-  Total Agents Using Default: 5
-  Agent-Specific Overrides: 2
+Output:
+  - Winner: Hypothesis A
+  - New Elo: A=1466, B=1409
+  - Rationale: "Superior safety profile and established clinical precedent"
 ```
 
-**Options:**
-```bash
-# Verbose output with pricing, token limits, capabilities
-aicoscientist models list --verbose
+### Example 2: Tournament Organization
+```
+Input:
+  - 10 new hypotheses for liver fibrosis treatment
+  - Max comparisons: 20
+  - Priority threshold: 1300
 
-# JSON output for scripting
-aicoscientist models list --format json
+Process:
+  1. Query proximity agent for similarity clusters
+  2. Create priority queue: similar pairs > high-rated > new
+  3. Conduct 15 single-turn comparisons
+  4. Conduct 5 multi-turn debates for top hypotheses
+  5. Update all Elo ratings
 
-# Filter by series
-aicoscientist models list --series gpt5
-aicoscientist models list --series claude
+Output:
+  - Top 3 hypotheses with Elo > 1250
+  - Complete ranking of all 10 hypotheses
+  - Tournament efficiency: 0.85 (information gain per match)
 ```
 
-### 2. Show Current Configuration
-
-**Command:** `aicoscientist models show`
-
-**Purpose:** Display which model each agent is currently configured to use.
-
-**Output:**
+### Example 3: Bias Mitigation
 ```
-Current Model Configuration:
+Scenario: Comparing two antimicrobial resistance hypotheses
 
-Global Default: gpt5
-
-Agent-Specific Configuration:
-  Supervisor Agent:    gpt5 (using default)
-  Generation Agent:    gpt5 (using default)
-  Reflection Agent:    gpt5 (using default)
-  Ranking Agent:       gpto3mini (override via RANKING_MODEL)
-  Evolution Agent:     gpt5 (using default)
-  Proximity Agent:     gpt5 (using default)
-  Meta-Review Agent:   gpt4o (override via META_REVIEW_MODEL)
-
-Configuration Source:
-  Environment Variables: /Users/user/project/.env
-  CLI Config: ~/.co-scientist/config.yaml
-  Overrides: 2 agent-specific overrides active
+Approach:
+  - Hypothesis order randomized in debate
+  - Evaluation criteria explicitly stated upfront
+  - Both hypotheses argue from strengths first
+  - Symmetric rebuttal opportunities
+  - Decision based on predefined rubric
 ```
 
-**Options:**
-```bash
-# Show specific agent
-aicoscientist models show --agent ranking
+## Performance Characteristics
 
-# JSON output
-aicoscientist models show --format json
+### Computational Efficiency
+- Single-turn comparison: ~30 seconds
+- Multi-turn debate: ~2-3 minutes  
+- Full tournament (100 hypotheses): ~20-30 minutes
+- Scales as O(n log n) with hypothesis count
 
-# Include model capabilities
-aicoscientist models show --capabilities
+### Quality Metrics
+- Ranking stability: >0.9 correlation after 3n comparisons
+- Inter-rater agreement: >0.85 with human expert rankings
+- Bias detection: <0.1 correlation with hypothesis order
+- Convergence rate: Elo ratings stabilize within 5 rounds
+
+### Resource Usage
+- LLM calls: 2-8 per comparison depending on debate depth
+- Memory: O(n²) for similarity matrix, O(n) for ratings
+- Concurrent matches: Up to 10 parallel evaluations
+- State persistence: After every 5 matches
+
+## Convergence and Termination Conditions
+
+### Tournament Convergence Criteria
+
+```yaml
+convergence_detection:
+  elo_stability:
+    metric: "Standard deviation of top 20% Elo ratings"
+    threshold: "< 50 points"
+    duration: "Stable for 5 consecutive iterations"
+    
+  ranking_stability:
+    metric: "Rank correlation between iterations"
+    threshold: "> 0.95 Spearman correlation"
+    duration: "3 consecutive iterations"
+    
+  match_saturation:
+    metric: "New information per match"
+    threshold: "< 0.1 bits information gain"
+    duration: "10 consecutive matches"
 ```
 
-### 3. Set Global Default Model
+### Termination Triggers
 
-**Command:** `aicoscientist models set <model>`
-
-**Purpose:** Change the global default model for all agents.
-
-**Examples:**
-```bash
-# Set global default to Claude Opus 4.1
-aicoscientist models set claudeopus41
-
-# With confirmation prompt
-aicoscientist models set gpt5mini --confirm
-
-# Update .env file
-aicoscientist models set gpt5 --persist
+```yaml
+tournament_termination:
+  mandatory_termination:
+    - "Maximum iteration limit reached"
+    - "Resource budget exhausted"
+    - "User-requested stop"
+    
+  quality_based_termination:
+    - "Top 10 hypotheses Elo > 1600"
+    - "Clear separation between tiers (gap > 200 points)"
+    - "Convergence criteria met"
+    
+  efficiency_based_termination:
+    - "Diminishing returns detected"
+    - "All high-value matches completed"
+    - "Proximity clusters fully evaluated"
 ```
 
-**Behavior:**
-- Updates `DEFAULT_MODEL` environment variable
-- If `--persist` flag: writes to `.env` file
-- Validates model exists in Argo Gateway
-- Shows before/after configuration
-- Warns about agent-specific overrides
+### Incomplete Tournament Handling
 
-**Output:**
-```
-Changing global default model:
-  From: gpt5
-  To:   claudeopus41
-
-✓ Model validated (available in Argo Gateway)
-
-Note: 2 agents have specific overrides:
-  - Ranking Agent: gpto3mini
-  - Meta-Review Agent: gpt4o
-
-These overrides will remain active. Use 'models clear' to remove.
-
-Configuration updated successfully.
-
-Next steps:
-  - Restart agents to apply changes
-  - Or use: aicoscientist research restart
+```yaml
+partial_completion:
+  minimum_coverage:
+    - "Each hypothesis compared at least 3 times"
+    - "Top 30% compared at least 10 times"
+    - "All proximity pairs evaluated"
+    
+  graceful_termination:
+    - "Complete current match round"
+    - "Finalize Elo updates"
+    - "Mark confidence levels on rankings"
+    - "Document coverage gaps"
 ```
 
-### 4. Set Agent-Specific Model
+## Conflict Resolution Protocols
 
-**Command:** `aicoscientist models set-agent <agent> <model>`
+### Concurrent Match Conflicts
 
-**Purpose:** Override model for a specific agent.
-
-**Examples:**
-```bash
-# Set Ranking Agent to use o3-mini
-aicoscientist models set-agent ranking gpto3mini
-
-# Set Meta-Review to use GPT-4o
-aicoscientist models set-agent meta_review gpt4o
-
-# Remove override (use default)
-aicoscientist models set-agent ranking default
-
-# Persist to .env
-aicoscientist models set-agent ranking gpto3mini --persist
+```yaml
+match_scheduling_conflicts:
+  hypothesis_locking:
+    - "Exclusive lock during comparison"
+    - "Maximum lock duration: 5 minutes"
+    - "Automatic release on timeout"
+    
+  elo_update_synchronization:
+    - "Queue Elo updates sequentially"
+    - "Batch updates every 30 seconds"
+    - "Maintain update order consistency"
+    
+  parallel_tournament_handling:
+    - "Separate Elo pools per tournament"
+    - "Merge strategies for combined rankings"
+    - "Conflict resolution via weighted average"
 ```
 
-**Behavior:**
-- Updates `{AGENT}_MODEL` environment variable
-- If `--persist`: writes to `.env` file
-- Validates agent name and model
-- Shows impact on configuration
+### Rating Consistency
 
-**Output:**
-```
-Setting agent-specific model:
-  Agent: Ranking Agent
-  Model: gpto3mini (o3-mini for fast reasoning)
+```yaml
+rating_integrity:
+  update_atomicity:
+    - "Both hypotheses updated together"
+    - "Rollback on partial failure"
+    - "Version tracking for updates"
 
-Previous Configuration:
-  Using: gpt5 (global default)
-
-New Configuration:
-  Using: gpto3mini (agent override)
-  Override via: RANKING_MODEL environment variable
-
-Configuration updated successfully.
+  conflict_detection:
+    - "Check for concurrent modifications"
+    - "Alert on rating anomalies"
+    - "Audit trail for all changes"
 ```
 
-### 5. Clear Agent Overrides
+## Tool Calling Enhancement (Phase 11)
 
-**Command:** `aicoscientist models clear [agent]`
+### Why Tool Calling for Ranking?
 
-**Purpose:** Remove agent-specific model overrides.
+The Ranking Agent's tournament system involves:
+1. **Context-heavy comparisons** - Each debate needs full hypothesis details, reviews, and similarity data
+2. **Selective data retrieval** - LLM should only load what's needed for each specific comparison
+3. **Dynamic match prioritization** - System should adapt based on proximity and rating data
+4. **Iterative refinement** - Debates may need additional context mid-comparison
 
-**Examples:**
-```bash
-# Clear specific agent override
-aicoscientist models clear ranking
+**Problem with BAML-only approach:**
+```python
+# Every comparison loads ALL context upfront
+async def compare_hypotheses_baml_only(h1_id: str, h2_id: str):
+    # MUST load everything - can't selectively fetch
+    h1 = await context.get_hypothesis(h1_id)
+    h1_reviews = await context.get_reviews(h1_id)  # Might not need
+    h1_neighbors = await proximity.get_neighbors(h1_id)  # Might not need
+    h2 = await context.get_hypothesis(h2_id)
+    h2_reviews = await context.get_reviews(h2_id)  # Might not need
+    h2_neighbors = await proximity.get_neighbors(h2_id)  # Might not need
 
-# Clear all agent overrides
-aicoscientist models clear --all
-
-# Persist changes to .env
-aicoscientist models clear ranking --persist
+    # Pass everything to LLM - wastes tokens on unused context
+    result = await b.CompareHypotheses(h1, h1_reviews, h1_neighbors, h2, ...)
 ```
 
-**Output:**
-```
-Clearing model overrides:
-  Ranking Agent: gpto3mini → gpt5 (default)
+**Token waste:** 40-60% of loaded context unused in typical comparisons.
 
-Configuration updated. Ranking Agent will now use global default (gpt5).
-```
-
-### 6. Validate Model Configuration
-
-**Command:** `aicoscientist models validate`
-
-**Purpose:** Check that all configured models are available and agents can use them.
-
-**Output:**
-```
-Validating model configuration...
-
-✓ Global default (gpt5): Available in Argo Gateway
-✓ Ranking Agent (gpto3mini): Available in Argo Gateway
-✓ Meta-Review Agent (gpt4o): Available in Argo Gateway
-
-Connectivity Check:
-  ✓ Argo Gateway: Reachable at http://localhost:8000/v1
-  ✓ BAML Client: Configured correctly
-  ✓ Authentication: Valid
-
-All models validated successfully.
+**With tool calling:**
+```python
+# LLM decides what context it needs during comparison
+result = await b.CompareHypothesesWithTools(
+    hypothesis_1_id=h1_id,
+    hypothesis_2_id=h2_id,
+    debate_depth="multi_turn"
+)
+# LLM calls tools only for context it actually needs:
+# - get_hypothesis_details(h1_id) - always needed
+# - get_hypothesis_details(h2_id) - always needed
+# - get_hypothesis_reviews(h1_id) - only if controversy detected
+# - get_similar_hypotheses(h1_id) - only if precedent needed
 ```
 
-## Implementation Details
+**Benefits:**
+- **40-60% token reduction** - Load only required context
+- **Adaptive depth** - LLM can deep-dive into specific aspects
+- **Iterative reasoning** - Can request more data mid-debate
+- **Context-aware** - Different comparisons need different data
 
-### File Structure
-```
-src/cli/commands/models.py          # New commands module
-src/config/model_config.py           # Enhanced with discovery
-tests/unit/test_cli_models.py        # Unit tests
-tests/integration/test_models_cli.py # Integration tests
-```
-
-### Model Discovery
+### Tool Definitions
 
 ```python
-# src/config/model_config.py
+tool get_hypothesis_details(
+    hypothesis_id: string,
+    include_embedding: bool = False
+) -> Hypothesis {
+    description: "Fetch full hypothesis details including content, Elo rating, and match history"
+}
 
-from typing import List, Dict
-import httpx
+tool get_hypothesis_reviews(
+    hypothesis_id: string,
+    review_type: string? = None  # "novelty", "correctness", "testability", or None for all
+) -> Review[] {
+    description: "Fetch reviews for a hypothesis, optionally filtered by review type"
+}
 
-@dataclass
-class ModelInfo:
-    """Information about an available model."""
-    id: str
-    name: str
-    series: str
-    description: str
-    capabilities: List[str]
-    context_window: int
-    cost_per_1k: float  # Approximate
+tool get_similar_hypotheses(
+    hypothesis_id: string,
+    min_similarity: float = 0.7,
+    limit: int = 5
+) -> Hypothesis[] {
+    description: "Fetch hypotheses similar to given hypothesis using proximity graph"
+}
 
-class ModelDiscovery:
-    """Discover available models from Argo Gateway."""
+tool get_match_history(
+    hypothesis_id: string,
+    limit: int = 10
+) -> TournamentMatch[] {
+    description: "Fetch recent tournament matches for a hypothesis to understand performance trends"
+}
 
-    def __init__(self, base_url: str = "http://localhost:8000/v1"):
-        self.base_url = base_url
+tool get_cluster_context(
+    hypothesis_id: string
+) -> ClusterInfo {
+    description: "Get cluster membership and cluster statistics for context"
+}
 
-    async def list_models(self) -> List[ModelInfo]:
-        """Fetch available models from Argo."""
-        async with httpx.AsyncClient() as client:
-            response = await client.get(f"{self.base_url}/models")
-            models_data = response.json()
+tool update_elo_rating(
+    winner_id: string,
+    loser_id: string,
+    k_factor: int = 32
+) -> EloUpdate {
+    description: "Calculate and apply Elo rating updates for match result"
+}
 
-            return [
-                ModelInfo(
-                    id=m["id"],
-                    name=m["name"],
-                    series=self._get_series(m["id"]),
-                    description=m.get("description", ""),
-                    capabilities=m.get("capabilities", []),
-                    context_window=m.get("context_length", 0),
-                    cost_per_1k=m.get("pricing", {}).get("input", 0)
-                )
-                for m in models_data["data"]
-            ]
-
-    def _get_series(self, model_id: str) -> str:
-        """Determine model series from ID."""
-        if model_id.startswith("gpt5"):
-            return "GPT-5 Series"
-        elif model_id.startswith("gpto"):
-            return "GPT-o Series"
-        elif model_id.startswith("gpt4"):
-            return "GPT-4 Series"
-        elif model_id.startswith("claude"):
-            return "Claude Series"
-        elif model_id.startswith("gemini"):
-            return "Gemini Series"
-        else:
-            return "Other"
+tool record_match_result(
+    hypothesis_1_id: string,
+    hypothesis_2_id: string,
+    winner_id: string,
+    debate_summary: string,
+    rationale: string
+) -> string {  # Returns match_id
+    description: "Record tournament match result with debate details"
+}
 ```
 
-### CLI Commands Implementation
+### Enhanced BAML Functions
 
-```python
-# src/cli/commands/models.py
-
-import typer
-from rich.console import Console
-from rich.table import Table
-from rich.panel import Panel
-
-app = typer.Typer(help="Manage LLM model selection")
-console = Console()
-
-@app.command("list")
-def list_models(
-    verbose: bool = typer.Option(False, "--verbose", "-v", help="Show detailed information"),
-    format: str = typer.Option("text", "--format", "-f", help="Output format (text, json)"),
-    series: Optional[str] = typer.Option(None, "--series", "-s", help="Filter by series")
-):
-    """List all available models from Argo Gateway."""
-
-    # Discover models
-    discovery = ModelDiscovery()
-    models = asyncio.run(discovery.list_models())
-
-    # Filter by series if specified
-    if series:
-        models = [m for m in models if series.lower() in m.series.lower()]
-
-    # Get current config
-    config = get_model_config()
-
-    if format == "json":
-        # JSON output for scripting
-        output = {
-            "models": [
-                {
-                    "id": m.id,
-                    "name": m.name,
-                    "series": m.series,
-                    "description": m.description,
-                    "is_default": m.id == config.default_model
-                }
-                for m in models
-            ],
-            "current_default": config.default_model
-        }
-        console.print_json(data=output)
-    else:
-        # Rich text output
-        _display_models_table(models, config, verbose)
-
-@app.command("show")
-def show_configuration(
-    agent: Optional[str] = typer.Option(None, "--agent", "-a", help="Show specific agent"),
-    format: str = typer.Option("text", "--format", "-f", help="Output format"),
-    capabilities: bool = typer.Option(False, "--capabilities", help="Include model capabilities")
-):
-    """Show current model configuration for all agents."""
-
-    config = get_model_config()
-
-    if agent:
-        # Show specific agent
-        model = config.get_model_for_agent(agent)
-        _display_agent_config(agent, model, capabilities)
-    else:
-        # Show all agents
-        _display_full_config(config, capabilities)
-
-@app.command("set")
-def set_default_model(
-    model: str = typer.Argument(..., help="Model ID to set as default"),
-    persist: bool = typer.Option(False, "--persist", "-p", help="Save to .env file"),
-    confirm: bool = typer.Option(False, "--confirm", "-y", help="Skip confirmation prompt")
-):
-    """Set the global default model for all agents."""
-
-    # Validate model exists
-    config = get_model_config()
-    if model not in config.AVAILABLE_MODELS:
-        console.print(f"[red]Error:[/red] Model '{model}' not found.")
-        console.print("\nAvailable models:")
-        for model_id in config.AVAILABLE_MODELS.keys():
-            console.print(f"  - {model_id}")
-        raise typer.Exit(1)
-
-    # Show change
-    console.print(Panel(
-        f"[bold]Changing global default model:[/bold]\n"
-        f"  From: {config.default_model}\n"
-        f"  To:   {model}",
-        title="Model Configuration",
-        border_style="blue"
-    ))
-
-    # Warn about overrides
-    if config.agent_models:
-        console.print("\n[yellow]Note:[/yellow] The following agents have specific overrides:")
-        for agent, agent_model in config.agent_models.items():
-            console.print(f"  - {agent}: {agent_model}")
-        console.print("\nThese overrides will remain active.")
-
-    # Confirm if not auto-confirmed
-    if not confirm:
-        proceed = typer.confirm("Proceed with model change?")
-        if not proceed:
-            console.print("Operation cancelled.")
-            raise typer.Exit(0)
-
-    # Update configuration
-    os.environ["DEFAULT_MODEL"] = model
-
-    # Persist to .env if requested
-    if persist:
-        _update_env_file("DEFAULT_MODEL", model)
-        console.print("\n✓ Configuration persisted to .env file")
-
-    console.print("\n[green]✓[/green] Configuration updated successfully.")
-
-@app.command("set-agent")
-def set_agent_model(
-    agent: str = typer.Argument(..., help="Agent name"),
-    model: str = typer.Argument(..., help="Model ID or 'default' to clear override"),
-    persist: bool = typer.Option(False, "--persist", "-p", help="Save to .env file")
-):
-    """Set model for a specific agent."""
-
-    config = get_model_config()
-
-    # Validate agent
-    if agent not in config.AGENT_TYPES:
-        console.print(f"[red]Error:[/red] Unknown agent '{agent}'.")
-        console.print("\nAvailable agents:")
-        for agent_type in config.AGENT_TYPES:
-            console.print(f"  - {agent_type}")
-        raise typer.Exit(1)
-
-    # Handle clearing override
-    if model.lower() == "default":
-        env_var = f"{agent.upper()}_MODEL"
-        if env_var in os.environ:
-            del os.environ[env_var]
-            if persist:
-                _remove_from_env_file(env_var)
-            console.print(f"✓ Cleared override for {agent} agent. Will use default ({config.default_model}).")
-        else:
-            console.print(f"Agent {agent} is already using default model.")
-        return
-
-    # Validate model
-    if model not in config.AVAILABLE_MODELS:
-        console.print(f"[red]Error:[/red] Model '{model}' not found.")
-        raise typer.Exit(1)
-
-    # Set override
-    env_var = f"{agent.upper()}_MODEL"
-    previous = config.get_model_for_agent(agent)
-
-    console.print(f"\n[bold]Setting agent-specific model:[/bold]")
-    console.print(f"  Agent: {agent}")
-    console.print(f"  Model: {model}")
-    console.print(f"\nPrevious: {previous}")
-    console.print(f"New:      {model}")
-
-    os.environ[env_var] = model
-
-    if persist:
-        _update_env_file(env_var, model)
-        console.print("\n✓ Configuration persisted to .env file")
-
-    console.print("\n[green]✓[/green] Configuration updated successfully.")
-
-@app.command("clear")
-def clear_overrides(
-    agent: Optional[str] = typer.Argument(None, help="Agent name to clear, or omit for all"),
-    all: bool = typer.Option(False, "--all", "-a", help="Clear all agent overrides"),
-    persist: bool = typer.Option(False, "--persist", "-p", help="Remove from .env file")
-):
-    """Clear agent-specific model overrides."""
-
-    config = get_model_config()
-
-    if all or agent is None:
-        # Clear all overrides
-        agents_to_clear = list(config.agent_models.keys())
-        if not agents_to_clear:
-            console.print("No agent overrides to clear.")
-            return
-
-        console.print(f"Clearing {len(agents_to_clear)} agent overrides:")
-        for agent_name in agents_to_clear:
-            env_var = f"{agent_name.upper()}_MODEL"
-            console.print(f"  - {agent_name}: {config.agent_models[agent_name]} → {config.default_model}")
-            if env_var in os.environ:
-                del os.environ[env_var]
-            if persist:
-                _remove_from_env_file(env_var)
-
-        console.print("\n[green]✓[/green] All overrides cleared.")
-    else:
-        # Clear specific agent
-        env_var = f"{agent.upper()}_MODEL"
-        if env_var not in os.environ:
-            console.print(f"Agent {agent} has no override.")
-            return
-
-        current = os.environ[env_var]
-        del os.environ[env_var]
-
-        if persist:
-            _remove_from_env_file(env_var)
-
-        console.print(f"✓ Cleared override for {agent}: {current} → {config.default_model}")
-
-@app.command("validate")
-def validate_configuration():
-    """Validate current model configuration."""
-
-    console.print("[bold]Validating model configuration...[/bold]\n")
-
-    config = get_model_config()
-    discovery = ModelDiscovery()
-
-    # Check default model
-    if config.default_model in config.AVAILABLE_MODELS:
-        console.print(f"✓ Global default ({config.default_model}): Valid")
-    else:
-        console.print(f"[red]✗[/red] Global default ({config.default_model}): Invalid")
-
-    # Check agent overrides
-    for agent, model in config.agent_models.items():
-        if model in config.AVAILABLE_MODELS:
-            console.print(f"✓ {agent.capitalize()} Agent ({model}): Valid")
-        else:
-            console.print(f"[red]✗[/red] {agent.capitalize()} Agent ({model}): Invalid")
-
-    # Check connectivity
-    console.print("\n[bold]Connectivity Check:[/bold]")
-    try:
-        models = asyncio.run(discovery.list_models())
-        console.print(f"✓ Argo Gateway: Reachable ({len(models)} models available)")
-        console.print("✓ BAML Client: Configured correctly")
-        console.print("✓ Authentication: Valid")
-    except Exception as e:
-        console.print(f"[red]✗[/red] Argo Gateway: Unreachable ({str(e)})")
-        console.print("\nPlease ensure:")
-        console.print("  1. Argo proxy is running: ./scripts/start-argo-proxy.sh")
-        console.print("  2. ARGO_USER is set in .env")
-        console.print("  3. Network connection is available")
-
-    console.print("\n[green]Validation complete.[/green]")
-
-
-# Helper functions
-
-def _display_models_table(models: List[ModelInfo], config: ModelConfig, verbose: bool):
-    """Display models in a rich table."""
-    # Group by series
-    series_groups = {}
-    for model in models:
-        if model.series not in series_groups:
-            series_groups[model.series] = []
-        series_groups[model.series].append(model)
-
-    # Display each series
-    for series, series_models in series_groups.items():
-        console.print(f"\n[bold]{series}:[/bold]")
-
-        table = Table(show_header=verbose, header_style="bold cyan")
-        table.add_column("ID", style="cyan")
-        table.add_column("Name")
-        table.add_column("Description")
-
-        if verbose:
-            table.add_column("Context", justify="right")
-            table.add_column("Cost/1K", justify="right")
-
-        for model in series_models:
-            is_default = model.id == config.default_model
-            suffix = " [DEFAULT]" if is_default else ""
-
-            row = [
-                model.id,
-                model.name + suffix,
-                model.description
-            ]
-
-            if verbose:
-                row.extend([
-                    f"{model.context_window:,}",
-                    f"${model.cost_per_1k:.4f}"
-                ])
-
-            table.add_row(*row)
-
-        console.print(table)
-
-    # Show current configuration
-    console.print(f"\n[bold]Current Configuration:[/bold]")
-    console.print(f"  Default Model: {config.default_model}")
-    agents_using_default = len(config.AGENT_TYPES) - len(config.agent_models)
-    console.print(f"  Agents Using Default: {agents_using_default}")
-    console.print(f"  Agent-Specific Overrides: {len(config.agent_models)}")
-
-def _display_full_config(config: ModelConfig, capabilities: bool):
-    """Display full agent configuration."""
-    console.print(Panel(
-        f"[bold]Global Default:[/bold] {config.default_model}",
-        title="Model Configuration",
-        border_style="blue"
-    ))
-
-    console.print("\n[bold]Agent-Specific Configuration:[/bold]\n")
-
-    table = Table(show_header=True, header_style="bold cyan")
-    table.add_column("Agent", style="cyan")
-    table.add_column("Model")
-    table.add_column("Source")
-
-    for agent in config.AGENT_TYPES:
-        model = config.get_model_for_agent(agent)
-
-        if agent in config.agent_models:
-            source = f"Override (${agent.upper()}_MODEL)"
-            style = "yellow"
-        else:
-            source = "Default"
-            style = "dim"
-
-        table.add_row(
-            f"{agent.capitalize()} Agent",
-            model,
-            source,
-            style=style
-        )
-
-    console.print(table)
-
-    # Show configuration sources
-    console.print("\n[bold]Configuration Sources:[/bold]")
-    console.print(f"  Environment Variables: .env")
-    console.print(f"  CLI Config: ~/.co-scientist/config.yaml")
-    console.print(f"  Overrides: {len(config.agent_models)} active")
-
-def _update_env_file(key: str, value: str):
-    """Update .env file with new value."""
-    env_file = Path(".env")
-
-    if env_file.exists():
-        lines = env_file.read_text().split("\n")
-        updated = False
-
-        for i, line in enumerate(lines):
-            if line.startswith(f"{key}="):
-                lines[i] = f"{key}={value}"
-                updated = True
-                break
-
-        if not updated:
-            lines.append(f"{key}={value}")
-
-        env_file.write_text("\n".join(lines))
-    else:
-        env_file.write_text(f"{key}={value}\n")
-
-def _remove_from_env_file(key: str):
-    """Remove key from .env file."""
-    env_file = Path(".env")
-
-    if env_file.exists():
-        lines = env_file.read_text().split("\n")
-        lines = [l for l in lines if not l.startswith(f"{key}=")]
-        env_file.write_text("\n".join(lines))
-```
-
-## Integration with Existing CLI
-
-```python
-# src/cli/main.py
-
-from src.cli.commands import models
-
-app = typer.Typer()
-
-# Register models subcommand
-app.add_typer(models.app, name="models")
-```
-
-## Testing Strategy
-
-### Unit Tests
-```python
-# tests/unit/test_cli_models.py
-
-def test_list_models_command():
-    """Test models list command."""
-    result = runner.invoke(app, ["models", "list"])
-    assert result.exit_code == 0
-    assert "GPT-5 Series" in result.stdout
-    assert "DEFAULT" in result.stdout
-
-def test_show_configuration():
-    """Test models show command."""
-    result = runner.invoke(app, ["models", "show"])
-    assert result.exit_code == 0
-    assert "Global Default" in result.stdout
-
-def test_set_default_model():
-    """Test setting default model."""
-    result = runner.invoke(app, ["models", "set", "gpt4o", "--confirm"])
-    assert result.exit_code == 0
-    assert "Configuration updated" in result.stdout
-```
-
-### Integration Tests
-```python
-# tests/integration/test_models_cli.py
-
-@pytest.mark.asyncio
-async def test_model_discovery_from_argo():
-    """Test discovering models from Argo Gateway."""
-    discovery = ModelDiscovery()
-    models = await discovery.list_models()
-
-    assert len(models) > 0
-    assert any(m.id == "gpt5" for m in models)
-
-def test_model_configuration_persistence():
-    """Test persisting model configuration."""
-    # Set model with persist flag
-    result = runner.invoke(app, ["models", "set", "gpt4o", "--persist", "--confirm"])
-
-    # Verify .env file updated
-    env_content = Path(".env").read_text()
-    assert "DEFAULT_MODEL=gpt4o" in env_content
-```
-
-## Success Criteria
-
-- ✅ Users can list all available models from Argo
-- ✅ Users can see which model each agent is using
-- ✅ Users can change global default model via CLI
-- ✅ Users can set agent-specific model overrides via CLI
-- ✅ Changes can be persisted to `.env` file
-- ✅ Configuration validation catches invalid models
-- ✅ Rich, user-friendly output with tables and colors
-- ✅ JSON output available for scripting
-
-## Future Enhancements
-
-- Model recommendation based on task type
-- Cost estimation for research projects
-- Model performance benchmarking
-- Automatic model fallback on failures
-- Model capability matching (e.g., "which models support function calling?")
-
----
-
-### 033 tool calling infrastructure
-
-# Specification 033: Tool Calling Infrastructure
-
-**Status:** Active
-**Version:** 1.0
-**Last Updated:** 2025-10-22
-**Dependencies:** 023-llm-abstraction.md, 024-argo-gateway-integration.md
-
-## Overview
-
-This specification defines the centralized tool calling infrastructure that enables LLMs to dynamically invoke external functions during generation. Tool calling (native function calling) complements BAML's structured output generation by providing dynamic data retrieval, system actions, and iterative workflows.
-
-## Motivation
-
-**BAML Limitation:** BAML excels at structured output generation but cannot:
-- Fetch data from external sources during generation
-- Make decisions based on intermediate results
-- Call system APIs or update databases
-- Iterate and refine based on tool outputs
-
-**Tool Calling Solution:** Native function calling allows LLMs to:
-- Dynamically retrieve data as needed (40-90% token reduction)
-- Perform system actions (update Elo ratings, record matches)
-- Chain multiple operations in sequence
-- Validate and verify data before using it
-
-**Key Insight:** BAML and tool calling are complementary:
-- **BAML**: Structured output parsing and validation (type-safe schemas)
-- **Tools**: Dynamic data retrieval and system actions (runtime flexibility)
-
-See `docs/baml-vs-tool-calling.md` for detailed comparison.
-
-## Architecture
-
-### Core Components
-
-```
-┌─────────────────────────────────────────────────────┐
-│                  LLM Provider                        │
-│           (Argo/OpenAI-compatible API)              │
-└────────────────────┬────────────────────────────────┘
-                     │
-                     │ Calls functions during generation
-                     ▼
-         ┌───────────────────────┐
-         │    ToolRegistry       │
-         │  (Central Registry)   │
-         └───────────┬───────────┘
-                     │
-                     │ Dispatch to handlers
-                     ▼
-         ┌───────────────────────┐
-         │    ToolExecutor       │
-         │  (Execution Engine)   │
-         └───────────┬───────────┘
-                     │
-        ┌────────────┼────────────┐
-        │            │            │
-        ▼            ▼            ▼
-   ┌────────┐  ┌────────┐  ┌────────┐
-   │ Data   │  │System  │  │External│
-   │ Tools  │  │Action  │  │  API   │
-   │        │  │Tools   │  │ Tools  │
-   └────────┘  └────────┘  └────────┘
-```
-
-### Tool Categories
-
-**1. Data Retrieval Tools**
-- Get hypothesis details
-- Fetch reviews for hypothesis
-- Retrieve match history
-- Query proximity graph
-- Get review statistics
-
-**2. System Action Tools**
-- Update Elo rating
-- Record tournament match
-- Store hypothesis
-- Update review count
-- Trigger interventions
-
-**3. External API Tools**
-- Search Semantic Scholar
-- Verify citations
-- Download papers (paper-qa)
-- Fetch literature metadata
-
-**4. Conversational Tools**
-- Start research
-- Generate hypotheses
-- Review hypothesis
-- Rank hypotheses
-- Evolve hypothesis
-
-## Component Details
-
-### 1. ToolRegistry
-
-**File:** `src/llm/tool_registry.py`
-
-```python
-from typing import Dict, List, Callable, Any, Optional
-from dataclasses import dataclass
-from abc import ABC, abstractmethod
-import inspect
-
-
-@dataclass
-class ToolDefinition:
-    """Tool metadata for LLM function calling."""
-    name: str
-    description: str
-    parameters: Dict[str, Any]  # JSON Schema
-    handler: 'ToolHandler'
-
-
-class ToolHandler(ABC):
-    """Base class for tool implementations."""
-
-    @abstractmethod
-    async def execute(self, parameters: Dict[str, Any]) -> Any:
-        """
-        Execute the tool with given parameters.
-
-        Args:
-            parameters: Tool parameters from LLM
-
-        Returns:
-            Tool execution result (JSON-serializable)
-        """
-        pass
-
-
-class ToolRegistry:
-    """Central registry for all available tools."""
-
-    def __init__(self):
-        self._tools: Dict[str, ToolDefinition] = {}
-
-    def register(
-        self,
-        name: str,
-        handler: ToolHandler,
-        description: str,
-        parameters: Optional[Dict[str, Any]] = None
-    ):
-        """
-        Register a tool.
-
-        Args:
-            name: Tool name (must be unique)
-            handler: ToolHandler instance
-            description: Human-readable description for LLM
-            parameters: JSON Schema for parameters (auto-generated if None)
-        """
-        if parameters is None:
-            parameters = self._generate_schema_from_handler(handler)
-
-        self._tools[name] = ToolDefinition(
-            name=name,
-            description=description,
-            parameters=parameters,
-            handler=handler
-        )
-
-    def get_tool(self, name: str) -> Optional[ToolDefinition]:
-        """Get tool definition by name."""
-        return self._tools.get(name)
-
-    def list_tools(self) -> List[str]:
-        """List all registered tool names."""
-        return list(self._tools.keys())
-
-    def get_tools_for_llm(self) -> List[Dict[str, Any]]:
-        """
-        Get tool definitions in OpenAI function calling format.
-
-        Returns:
-            List of tool definitions for LLM API
-        """
-        return [
-            {
-                "type": "function",
-                "function": {
-                    "name": tool.name,
-                    "description": tool.description,
-                    "parameters": tool.parameters
-                }
-            }
-            for tool in self._tools.values()
-        ]
-
-    def _generate_schema_from_handler(
-        self,
-        handler: ToolHandler
-    ) -> Dict[str, Any]:
-        """Auto-generate JSON Schema from handler's execute signature."""
-        sig = inspect.signature(handler.execute)
-
-        # Extract parameter types from type hints
-        parameters = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-
-        for param_name, param in sig.parameters.items():
-            if param_name == "parameters":
-                continue
-
-            # Map Python types to JSON Schema types
-            param_type = self._python_type_to_json_schema(param.annotation)
-            parameters["properties"][param_name] = param_type
-
-            if param.default == inspect.Parameter.empty:
-                parameters["required"].append(param_name)
-
-        return parameters
-
-    def _python_type_to_json_schema(self, python_type) -> Dict[str, str]:
-        """Convert Python type hint to JSON Schema type."""
-        type_map = {
-            str: {"type": "string"},
-            int: {"type": "integer"},
-            float: {"type": "number"},
-            bool: {"type": "boolean"},
-            list: {"type": "array"},
-            dict: {"type": "object"}
-        }
-        return type_map.get(python_type, {"type": "string"})
-```
-
-### 2. ToolExecutor
-
-**File:** `src/llm/tool_executor.py`
-
-```python
-from typing import Any, Dict, List
-import logging
-from src.llm.tool_registry import ToolRegistry
-
-
-logger = logging.getLogger(__name__)
-
-
-class ToolExecutionError(Exception):
-    """Raised when tool execution fails."""
-    pass
-
-
-class ToolExecutor:
-    """Executes tools requested by LLM."""
-
-    def __init__(self, registry: ToolRegistry):
-        self.registry = registry
-
-    async def execute(
-        self,
-        tool_name: str,
-        parameters: Dict[str, Any]
-    ) -> Any:
-        """
-        Execute a single tool.
-
-        Args:
-            tool_name: Name of tool to execute
-            parameters: Tool parameters from LLM
-
-        Returns:
-            Tool execution result
-
-        Raises:
-            ToolExecutionError: If tool execution fails
-        """
-        tool = self.registry.get_tool(tool_name)
-
-        if not tool:
-            raise ToolExecutionError(f"Tool '{tool_name}' not found")
-
-        try:
-            logger.info(f"Executing tool: {tool_name} with params: {parameters}")
-            result = await tool.handler.execute(parameters)
-            logger.info(f"Tool {tool_name} completed successfully")
-            return result
-
-        except Exception as e:
-            logger.error(f"Tool {tool_name} failed: {e}", exc_info=True)
-            raise ToolExecutionError(f"Tool {tool_name} execution failed: {str(e)}")
-
-    async def execute_batch(
-        self,
-        tool_calls: List[Dict[str, Any]]
-    ) -> List[Any]:
-        """
-        Execute multiple tools (potentially in parallel).
-
-        Args:
-            tool_calls: List of tool calls from LLM
-            Each call: {"name": str, "parameters": dict}
-
-        Returns:
-            List of results in same order as tool_calls
-        """
-        import asyncio
-
-        tasks = [
-            self.execute(call["name"], call["parameters"])
-            for call in tool_calls
-        ]
-
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-
-        # Convert exceptions to error messages
-        return [
-            {"error": str(r)} if isinstance(r, Exception) else r
-            for r in results
-        ]
-```
-
-### 3. Data Retrieval Tool Handlers
-
-**File:** `src/llm/data_tool_handlers.py`
-
-```python
-from typing import Dict, List, Any, Optional
-from src.llm.tool_registry import ToolHandler
-from src.context.memory import ContextMemory
-
-
-class GetHypothesisDetailsTool(ToolHandler):
-    """Fetch detailed information about a specific hypothesis."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context_memory = context_memory
-
-    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Get hypothesis details.
-
-        Parameters:
-            hypothesis_id: str - ID of hypothesis
-            include_reviews: bool - Whether to include review summary (default: False)
-
-        Returns:
-            Hypothesis details as dict
-        """
-        hypothesis_id = parameters["hypothesis_id"]
-        include_reviews = parameters.get("include_reviews", False)
-
-        hypothesis = await self.context_memory.get_hypothesis(hypothesis_id)
-
-        if not hypothesis:
-            return {"error": f"Hypothesis {hypothesis_id} not found"}
-
-        result = {
-            "id": hypothesis.id,
-            "summary": hypothesis.summary,
-            "elo_rating": hypothesis.elo_rating,
-            "category": hypothesis.category,
-            "confidence_score": hypothesis.confidence_score,
-            "iteration": hypothesis.iteration,
-            "created_at": hypothesis.created_at.isoformat()
-        }
-
-        if include_reviews:
-            reviews = await self.context_memory.get_reviews(hypothesis_id)
-            result["review_count"] = len(reviews)
-            result["avg_rating"] = sum(r.overall_score for r in reviews) / len(reviews) if reviews else 0
-
-        return result
-
-
-class GetHypothesisReviewsTool(ToolHandler):
-    """Fetch all reviews for a specific hypothesis."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context_memory = context_memory
-
-    async def execute(self, parameters: Dict[str, Any]) -> List[Dict[str, Any]]:
-        """
-        Get reviews for hypothesis.
-
-        Parameters:
-            hypothesis_id: str - ID of hypothesis
-            limit: int - Max reviews to return (default: 10)
-
-        Returns:
-            List of review summaries
-        """
-        hypothesis_id = parameters["hypothesis_id"]
-        limit = parameters.get("limit", 10)
-
-        reviews = await self.context_memory.get_reviews(hypothesis_id)
-
-        return [
-            {
-                "review_id": r.id,
-                "reviewer": r.reviewer_id,
-                "overall_score": r.overall_score,
-                "feedback": r.feedback[:200],  # Truncate for brevity
-                "created_at": r.created_at.isoformat()
-            }
-            for r in reviews[:limit]
-        ]
-
-
-class GetMatchHistoryTool(ToolHandler):
-    """Fetch tournament match history for a hypothesis."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context_memory = context_memory
-
-    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Get match history for hypothesis.
-
-        Parameters:
-            hypothesis_id: str - ID of hypothesis
-
-        Returns:
-            Match statistics
-        """
-        hypothesis_id = parameters["hypothesis_id"]
-
-        matches = await self.context_memory.get_matches_for_hypothesis(hypothesis_id)
-
-        wins = sum(1 for m in matches if m.winner_id == hypothesis_id)
-        losses = len(matches) - wins
-
-        return {
-            "total_matches": len(matches),
-            "wins": wins,
-            "losses": losses,
-            "win_rate": wins / len(matches) if matches else 0,
-            "recent_opponents": [
-                m.loser_id if m.winner_id == hypothesis_id else m.winner_id
-                for m in matches[-5:]
-            ]
-        }
-
-
-class GetReviewStatisticsTool(ToolHandler):
-    """Fetch aggregated review statistics."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context_memory = context_memory
-
-    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Get review statistics.
-
-        Parameters:
-            research_id: str - Optional research ID filter
-
-        Returns:
-            Aggregated statistics
-        """
-        research_id = parameters.get("research_id")
-
-        stats = await self.context_memory.get_review_statistics(research_id)
-
-        return {
-            "total_reviews": stats["total_reviews"],
-            "avg_correctness": stats["avg_correctness"],
-            "avg_novelty": stats["avg_novelty"],
-            "avg_feasibility": stats["avg_feasibility"],
-            "reviews_last_24h": stats["recent_activity"]["last_24h"],
-            "top_rated_hypothesis_id": stats.get("top_hypothesis_id")
-        }
-```
-
-### 4. System Action Tool Handlers
-
-**File:** `src/llm/action_tool_handlers.py`
-
-```python
-from typing import Dict, Any
-from src.llm.tool_registry import ToolHandler
-from src.context.memory import ContextMemory
-
-
-class UpdateEloRatingTool(ToolHandler):
-    """Update Elo rating for a hypothesis."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context_memory = context_memory
-
-    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Update Elo rating.
-
-        Parameters:
-            hypothesis_id: str - ID of hypothesis
-            new_rating: float - New Elo rating
-
-        Returns:
-            Confirmation with old/new ratings
-        """
-        hypothesis_id = parameters["hypothesis_id"]
-        new_rating = parameters["new_rating"]
-
-        hypothesis = await self.context_memory.get_hypothesis(hypothesis_id)
-        old_rating = hypothesis.elo_rating
-
-        hypothesis.elo_rating = new_rating
-        await self.context_memory.update_hypothesis(hypothesis)
-
-        return {
-            "hypothesis_id": hypothesis_id,
-            "old_rating": old_rating,
-            "new_rating": new_rating,
-            "change": new_rating - old_rating
-        }
-
-
-class RecordTournamentMatchTool(ToolHandler):
-    """Record a tournament match result."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context_memory = context_memory
-
-    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Record match result.
-
-        Parameters:
-            winner_id: str - ID of winning hypothesis
-            loser_id: str - ID of losing hypothesis
-            reasoning: str - Comparison reasoning
-            confidence: float - Confidence in result
-
-        Returns:
-            Match ID and updated Elo ratings
-        """
-        from src.core.models import TournamentMatch
-
-        match = TournamentMatch(
-            winner_id=parameters["winner_id"],
-            loser_id=parameters["loser_id"],
-            reasoning=parameters.get("reasoning", ""),
-            confidence=parameters.get("confidence", 0.5)
-        )
-
-        await self.context_memory.store_match(match)
-
-        return {
-            "match_id": match.id,
-            "winner_id": match.winner_id,
-            "loser_id": match.loser_id
-        }
-```
-
-## Integration Patterns
-
-### Pattern 1: Tools + BAML for Agent Methods
-
-**Use Case:** Ranking Agent comparing hypotheses
-
-```python
-from baml_client import b
-
-async def compare_hypotheses(
-    self,
-    hypothesis_a_id: str,
-    hypothesis_b_id: str
-) -> ComparisonResult:
-    """
-    Compare two hypotheses using tools + BAML.
-
-    1. Tools: Fetch necessary data dynamically (60% token reduction)
-    2. BAML: Generate structured reasoning (type-safe output)
-    """
-
-    # Tools provide data to BAML function
-    # LLM can call tools as needed during BAML execution
-    comparison = await b.CompareHypothesesWithTools(
-        hypothesis_a_id=hypothesis_a_id,
-        hypothesis_b_id=hypothesis_b_id
-    )
-
-    # BAML guarantees ComparisonResult structure
-    return comparison
-```
-
-**BAML Function with Tools:**
+#### Multi-Turn Debate with Tool Calling
 
 ```baml
 function CompareHypothesesWithTools(
-    hypothesis_a_id: string,
-    hypothesis_b_id: string
+    hypothesis_1_id: string,
+    hypothesis_2_id: string,
+    debate_depth: DebateDepth
 ) -> ComparisonResult {
     client ProductionClient
 
     prompt #"
         {{ _.role("system") }}
-        You are an expert at comparing scientific hypotheses.
+        You are a scientific debate moderator conducting a tournament comparison.
 
         Available tools:
-        - get_hypothesis_details: Fetch hypothesis metadata
-        - get_hypothesis_reviews: Fetch review summaries
-        - get_match_history: Fetch tournament history
+        - get_hypothesis_details: Fetch hypothesis content and metadata
+        - get_hypothesis_reviews: Fetch existing reviews (novelty, correctness, testability)
+        - get_similar_hypotheses: Find similar hypotheses for precedent/context
+        - get_match_history: Check how hypothesis performed in past matches
+        - get_cluster_context: Understand hypothesis's cluster membership
+
+        Evaluation criteria (equal weight):
+        - Novelty: Originality and innovation
+        - Correctness: Scientific validity and feasibility
+        - Testability: Experimental validation potential
 
         {{ _.role("user") }}
-        Compare these hypotheses:
-        - Hypothesis A: {{ hypothesis_a_id }}
-        - Hypothesis B: {{ hypothesis_b_id }}
+        Compare hypotheses and determine winner:
+        - Hypothesis 1 ID: {{ hypothesis_1_id }}
+        - Hypothesis 2 ID: {{ hypothesis_2_id }}
+        - Debate depth: {{ debate_depth }}
 
-        Use tools to fetch only the data you need.
-        Return structured comparison with winner and reasoning.
+        PROCESS:
+        1. Fetch both hypothesis details
+        2. For multi_turn debates:
+           - Conduct structured 4-round debate
+           - Fetch reviews/context as needed during debate
+           - Check similar hypotheses if precedent needed
+        3. For single_turn debates:
+           - Quick head-to-head comparison
+           - Fetch reviews only if evaluation is unclear
+        4. Determine winner based on evaluation criteria
+        5. Provide clear rationale
+
+        OUTPUT FORMAT:
+        - winner_id: The winning hypothesis ID
+        - rationale: Clear explanation of decision
+        - novelty_comparison: Which scored higher and why
+        - correctness_comparison: Which scored higher and why
+        - testability_comparison: Which scored higher and why
+        - confidence: HIGH/MEDIUM/LOW
     "#
 }
 ```
 
-### Pattern 2: Conversational AI with System Actions
+#### Match Prioritization with Tool Calling
 
-**Use Case:** Natural language interface to AI Co-Scientist
+```baml
+function PrioritizeMatchesWithTools(
+    hypothesis_pool: string[],  # List of hypothesis IDs
+    max_comparisons: int,
+    priority_threshold: float = 1300.0
+) -> MatchSchedule {
+    client ProductionClient
 
-See `specs/031-conversational-ai-architecture.md` lines 456-1027 for complete implementation.
+    prompt #"
+        {{ _.role("system") }}
+        You are a tournament scheduler optimizing match selection for maximum information gain.
 
-```python
-# Single BAML function handles everything
-response = await b.HandleUserMessageWithTools(
-    message="Find treatments for liver fibrosis",
-    conversation_history=state["messages"],
-    session_state=state
-)
+        Available tools:
+        - get_hypothesis_details: Check Elo ratings and match counts
+        - get_similar_hypotheses: Find similarity relationships
+        - get_cluster_context: Understand cluster structure
+        - get_match_history: Check if hypotheses already competed
 
-# LLM process (internal):
-# 1. Calls: start_research("liver fibrosis treatments", "medicine")
-# 2. Calls: generate_hypotheses(research_id, 10, "literature_based")
-# 3. Returns: Natural language response with results
+        Prioritization strategy:
+        1. Similar hypotheses (similarity > 0.7) - highest information gain
+        2. High-rated vs high-rated (both > priority_threshold) - multi-turn debates
+        3. New hypotheses (< 3 matches) - establish baselines
+        4. Cluster leaders vs cluster leaders - identify best clusters
+
+        {{ _.role("user") }}
+        Create match schedule for tournament:
+        - Available hypotheses: {{ hypothesis_pool | length }} hypotheses
+        - Max comparisons: {{ max_comparisons }}
+        - Priority threshold for multi-turn: {{ priority_threshold }}
+
+        PROCESS:
+        1. Fetch details for all hypotheses (Elo, match count)
+        2. Identify similarity clusters
+        3. Create priority queue based on strategy
+        4. Ensure minimum coverage (each hypothesis matched 3+ times)
+        5. Balance between exploration and exploitation
+
+        OUTPUT FORMAT:
+        - matches: List of (h1_id, h2_id, debate_depth)
+        - expected_info_gain: Estimated information per match
+        - coverage_gaps: Hypotheses with insufficient matches
+    "#
+}
 ```
 
-### Pattern 3: Literature Search with Citation Validation
+### Tool Handler Implementations
 
-**Use Case:** Generate hypothesis with verified citations
-
-See `specs/029-scientific-literature-search.md` lines 269-694 for complete implementation.
+#### Context Retrieval Handlers
 
 ```python
+class GetHypothesisDetailsTool(ToolHandler):
+    """Fetch hypothesis details for comparison."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Fetch hypothesis details."""
+        hypothesis_id = parameters["hypothesis_id"]
+        include_embedding = parameters.get("include_embedding", False)
+
+        try:
+            hypothesis = await self.context.get_hypothesis(hypothesis_id)
+
+            result = {
+                "hypothesis_id": hypothesis.id,
+                "content": hypothesis.content,
+                "domain": hypothesis.domain,
+                "elo_rating": hypothesis.elo_rating,
+                "win_count": hypothesis.win_count,
+                "loss_count": hypothesis.loss_count,
+                "match_count": hypothesis.win_count + hypothesis.loss_count,
+                "created_at": hypothesis.created_at.isoformat()
+            }
+
+            if include_embedding:
+                result["embedding"] = hypothesis.embedding
+
+            return result
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch hypothesis: {str(e)}",
+                "hypothesis_id": hypothesis_id
+            }
+
+
+class GetHypothesisReviewsTool(ToolHandler):
+    """Fetch reviews for hypothesis."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Fetch reviews, optionally filtered by type."""
+        hypothesis_id = parameters["hypothesis_id"]
+        review_type = parameters.get("review_type")
+
+        try:
+            reviews = await self.context.get_reviews(hypothesis_id)
+
+            # Filter by type if specified
+            if review_type:
+                reviews = [r for r in reviews if r.review_type == review_type]
+
+            return [
+                {
+                    "review_id": r.id,
+                    "review_type": r.review_type,
+                    "score": r.score,
+                    "critique": r.critique,
+                    "strengths": r.strengths,
+                    "weaknesses": r.weaknesses
+                }
+                for r in reviews
+            ]
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch reviews: {str(e)}",
+                "hypothesis_id": hypothesis_id
+            }
+
+
+class GetSimilarHypothesesTool(ToolHandler):
+    """Fetch similar hypotheses using proximity graph."""
+
+    def __init__(self, proximity_agent: ProximityAgent):
+        self.proximity = proximity_agent
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Find similar hypotheses."""
+        hypothesis_id = parameters["hypothesis_id"]
+        min_similarity = parameters.get("min_similarity", 0.7)
+        limit = parameters.get("limit", 5)
+
+        try:
+            neighbors = await self.proximity.get_neighbors(
+                hypothesis_id=hypothesis_id,
+                min_similarity=min_similarity,
+                limit=limit
+            )
+
+            return [
+                {
+                    "hypothesis_id": n.hypothesis_id,
+                    "similarity_score": n.similarity,
+                    "content_preview": n.content[:200]  # First 200 chars
+                }
+                for n in neighbors
+            ]
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch similar hypotheses: {str(e)}",
+                "hypothesis_id": hypothesis_id
+            }
+
+
+class GetMatchHistoryTool(ToolHandler):
+    """Fetch tournament match history."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Fetch recent matches."""
+        hypothesis_id = parameters["hypothesis_id"]
+        limit = parameters.get("limit", 10)
+
+        try:
+            matches = await self.context.get_match_history(
+                hypothesis_id=hypothesis_id,
+                limit=limit
+            )
+
+            return [
+                {
+                    "match_id": m.id,
+                    "opponent_id": m.opponent_id,
+                    "result": "WIN" if m.winner_id == hypothesis_id else "LOSS",
+                    "elo_before": m.elo_before,
+                    "elo_after": m.elo_after,
+                    "date": m.created_at.isoformat()
+                }
+                for m in matches
+            ]
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch match history: {str(e)}",
+                "hypothesis_id": hypothesis_id
+            }
+```
+
+#### Tournament Action Handlers
+
+```python
+class UpdateEloRatingTool(ToolHandler):
+    """Calculate and update Elo ratings."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Update Elo ratings for winner and loser."""
+        winner_id = parameters["winner_id"]
+        loser_id = parameters["loser_id"]
+        k_factor = parameters.get("k_factor", 32)
+
+        try:
+            # Get current ratings
+            winner = await self.context.get_hypothesis(winner_id)
+            loser = await self.context.get_hypothesis(loser_id)
+
+            # Calculate expected scores
+            expected_winner = 1 / (1 + 10 ** ((loser.elo_rating - winner.elo_rating) / 400))
+            expected_loser = 1 - expected_winner
+
+            # Calculate new ratings
+            new_winner_elo = winner.elo_rating + k_factor * (1 - expected_winner)
+            new_loser_elo = loser.elo_rating + k_factor * (0 - expected_loser)
+
+            # Update in context memory
+            await self.context.update_elo_rating(winner_id, new_winner_elo)
+            await self.context.update_elo_rating(loser_id, new_loser_elo)
+
+            return {
+                "winner": {
+                    "hypothesis_id": winner_id,
+                    "old_elo": winner.elo_rating,
+                    "new_elo": new_winner_elo,
+                    "change": new_winner_elo - winner.elo_rating
+                },
+                "loser": {
+                    "hypothesis_id": loser_id,
+                    "old_elo": loser.elo_rating,
+                    "new_elo": new_loser_elo,
+                    "change": new_loser_elo - loser.elo_rating
+                }
+            }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to update Elo ratings: {str(e)}",
+                "winner_id": winner_id,
+                "loser_id": loser_id
+            }
+
+
+class RecordMatchResultTool(ToolHandler):
+    """Record tournament match result."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Save match result to context memory."""
+        hypothesis_1_id = parameters["hypothesis_1_id"]
+        hypothesis_2_id = parameters["hypothesis_2_id"]
+        winner_id = parameters["winner_id"]
+        debate_summary = parameters["debate_summary"]
+        rationale = parameters["rationale"]
+
+        try:
+            match_result = TournamentMatch(
+                hypothesis_1_id=hypothesis_1_id,
+                hypothesis_2_id=hypothesis_2_id,
+                winner_id=winner_id,
+                debate_summary=debate_summary,
+                rationale=rationale
+            )
+
+            match_id = await self.context.save_match_result(match_result)
+
+            return {
+                "match_id": match_id,
+                "status": "recorded",
+                "timestamp": match_result.created_at.isoformat()
+            }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to record match: {str(e)}",
+                "hypotheses": [hypothesis_1_id, hypothesis_2_id]
+            }
+```
+
+### Integration with RankingAgent
+
+```python
+class RankingAgent:
+    """Tournament-based hypothesis ranking with tool calling."""
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        proximity_agent: ProximityAgent,
+        tool_registry: ToolRegistry
+    ):
+        self.context = context_memory
+        self.proximity = proximity_agent
+        self.tool_registry = tool_registry
+        self._register_tools()
+
+    def _register_tools(self):
+        """Register ranking-specific tools."""
+        self.tool_registry.register(
+            "get_hypothesis_details",
+            GetHypothesisDetailsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_hypothesis_reviews",
+            GetHypothesisReviewsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_similar_hypotheses",
+            GetSimilarHypothesesTool(self.proximity)
+        )
+        self.tool_registry.register(
+            "get_match_history",
+            GetMatchHistoryTool(self.context)
+        )
+        self.tool_registry.register(
+            "update_elo_rating",
+            UpdateEloRatingTool(self.context)
+        )
+        self.tool_registry.register(
+            "record_match_result",
+            RecordMatchResultTool(self.context)
+        )
+
+    async def compare_hypotheses(
+        self,
+        h1_id: str,
+        h2_id: str,
+        debate_depth: DebateDepth
+    ) -> ComparisonResult:
+        """Compare two hypotheses using tool-enhanced debate."""
+        from baml_client import b
+
+        # LLM handles comparison with selective context fetching
+        result = await b.CompareHypothesesWithTools(
+            hypothesis_1_id=h1_id,
+            hypothesis_2_id=h2_id,
+            debate_depth=debate_depth
+        )
+
+        return result
+
+    async def run_tournament(
+        self,
+        hypothesis_ids: List[str],
+        max_comparisons: int,
+        priority_threshold: float = 1300.0
+    ) -> TournamentResults:
+        """Run tournament with tool-optimized match selection."""
+        from baml_client import b
+
+        # LLM creates optimal match schedule
+        schedule = await b.PrioritizeMatchesWithTools(
+            hypothesis_pool=hypothesis_ids,
+            max_comparisons=max_comparisons,
+            priority_threshold=priority_threshold
+        )
+
+        # Execute matches
+        results = []
+        for match in schedule.matches:
+            comparison = await self.compare_hypotheses(
+                h1_id=match.hypothesis_1_id,
+                h2_id=match.hypothesis_2_id,
+                debate_depth=match.debate_depth
+            )
+            results.append(comparison)
+
+        # Return final rankings
+        return await self._compile_tournament_results(results)
+```
+
+### Example Comparison Flow
+
+#### Efficient Multi-Turn Debate
+
+```
+User requests: Compare hypothesis_A vs hypothesis_B (multi-turn)
+
+LLM reasoning (via tool calls):
+1. [Calls get_hypothesis_details(hypothesis_A)]
+   -> Gets: content, Elo=1450, 12 wins, 8 losses
+
+2. [Calls get_hypothesis_details(hypothesis_B)]
+   -> Gets: content, Elo=1425, 10 wins, 7 losses
+
+3. [Starts multi-turn debate - Round 1: Opening statements]
+   -> Both hypotheses seem strong on novelty
+
+4. [Calls get_hypothesis_reviews(hypothesis_A, "novelty")]
+   -> Gets: Novelty score 0.85, praised for "innovative approach"
+
+5. [Calls get_hypothesis_reviews(hypothesis_B, "novelty")]
+   -> Gets: Novelty score 0.78, "builds on existing work"
+   -> Decision: hypothesis_A wins on novelty
+
+6. [Round 2: Correctness evaluation]
+   -> hypothesis_B claims strong clinical precedent
+
+7. [Calls get_similar_hypotheses(hypothesis_B)]
+   -> Gets: 3 similar hypotheses with successful validation
+   -> Decision: hypothesis_B wins on correctness
+
+8. [Round 3: Testability - appears tied]
+
+9. [Calls get_match_history(hypothesis_A)]
+   -> Gets: Won 8/10 recent matches on testability
+   -> Decision: hypothesis_A slightly ahead on testability
+
+10. [Final decision: hypothesis_A wins 2-1]
+    [Calls update_elo_rating(hypothesis_A, hypothesis_B)]
+    [Calls record_match_result(...)]
+
+Token savings: ~55%
+- Only fetched novelty reviews (not correctness/testability)
+- Only checked similar hypotheses for hypothesis_B (not A)
+- Only checked match history for hypothesis_A (not B)
+```
+
+### Testing Strategy
+
+#### Unit Tests
+
+```python
+# tests/unit/test_ranking_agent_tools.py
+
+@pytest.mark.asyncio
+async def test_get_hypothesis_details_tool():
+    """Test hypothesis details retrieval."""
+    context = MockContextMemory()
+    tool = GetHypothesisDetailsTool(context)
+
+    result = await tool.execute({
+        "hypothesis_id": "hyp_123",
+        "include_embedding": False
+    })
+
+    assert result["hypothesis_id"] == "hyp_123"
+    assert "elo_rating" in result
+    assert "embedding" not in result
+
+@pytest.mark.asyncio
+async def test_update_elo_rating_tool():
+    """Test Elo rating calculation."""
+    context = MockContextMemory()
+    tool = UpdateEloRatingTool(context)
+
+    # Setup: Winner=1400, Loser=1400 (equal ratings)
+    result = await tool.execute({
+        "winner_id": "hyp_winner",
+        "loser_id": "hyp_loser",
+        "k_factor": 32
+    })
+
+    # Winner gains ~16 points, loser loses ~16
+    assert result["winner"]["new_elo"] > 1400
+    assert result["loser"]["new_elo"] < 1400
+    assert abs(result["winner"]["change"] + result["loser"]["change"]) < 0.01
+```
+
+#### Integration Tests
+
+```python
+# tests/integration/test_phase11_ranking_real.py
+
+@pytest.mark.real_llm
+async def test_ranking_comparison_with_tools():
+    """Test tool-enhanced hypothesis comparison."""
+    ranking_agent = RankingAgent(context, proximity, tool_registry)
+
+    # Real LLM comparison with tools
+    result = await ranking_agent.compare_hypotheses(
+        h1_id="hyp_cancer_A",
+        h2_id="hyp_cancer_B",
+        debate_depth=DebateDepth.MULTI_TURN
+    )
+
+    # Verify LLM made sensible decision
+    assert result.winner_id in ["hyp_cancer_A", "hyp_cancer_B"]
+    assert result.confidence in [Confidence.HIGH, Confidence.MEDIUM, Confidence.LOW]
+    assert len(result.rationale) > 100  # Substantive explanation
+
+    # Verify tool usage
+    assert result.tool_calls_made > 2  # At least fetched both hypotheses
+    assert "get_hypothesis_details" in result.tools_used
+
+@pytest.mark.real_llm
+async def test_tournament_prioritization_with_tools():
+    """Test tool-enhanced match scheduling."""
+    ranking_agent = RankingAgent(context, proximity, tool_registry)
+
+    # Create match schedule
+    schedule = await ranking_agent._prioritize_matches_with_tools(
+        hypothesis_pool=["hyp_1", "hyp_2", "hyp_3", "hyp_4", "hyp_5"],
+        max_comparisons=10
+    )
+
+    # Verify intelligent prioritization
+    assert len(schedule.matches) <= 10
+    assert schedule.expected_info_gain > 0.5  # Reasonable efficiency
+
+    # Check that similar hypotheses prioritized
+    similar_pairs = [m for m in schedule.matches if m.similarity > 0.7]
+    assert len(similar_pairs) > 0  # Should prioritize similar pairs
+```
+
+### Performance Metrics
+
+#### Token Reduction
+
+```
+Without tools (BAML-only):
+- Average tokens per comparison: 3,500
+- Context loaded: Full hypothesis + all reviews + all neighbors
+- Usage: 40-60% context unused
+
+With tools:
+- Average tokens per comparison: 1,800 (-48%)
+- Context loaded: Only what LLM requests
+- Usage: 90%+ context utilized
+```
+
+#### Quality Metrics
+
+```
+Success criteria:
+- Ranking correlation with BAML-only: >0.95 (same quality)
+- Tool call efficiency: <10 tool calls per comparison
+- Debate coherence: Human evaluators rate >4/5
+- Elo convergence: Same rate as BAML-only
+```
+
+### Migration Plan
+
+#### Week 1-2: Tool Infrastructure
+- Implement all 7 tool handlers
+- Register tools in RankingAgent
+- Write unit tests for each tool
+- Validate tool execution independently
+
+#### Week 3-4: BAML Integration
+- Implement CompareHypothesesWithTools BAML function
+- Implement PrioritizeMatchesWithTools BAML function
+- Test with mocked tools
+- Verify prompt engineering for tool selection
+
+#### Week 5-6: Integration & Testing
+- Real LLM testing with o3-mini (cost-effective)
+- Compare rankings with BAML-only baseline
+- Measure token reduction
+- Tune tool selection prompts
+
+#### Week 7-8: Production Deployment
+- Deploy tool-enhanced ranking
+- Run A/B test: 50% BAML-only, 50% tools
+- Monitor quality metrics
+- Full migration if metrics satisfied
+
+### Success Metrics
+
+```yaml
+phase_11_success_criteria:
+  token_efficiency:
+    target: "40-60% reduction in tokens per comparison"
+    measurement: "Average tokens per CompareHypothesesWithTools call"
+
+  quality_preservation:
+    target: ">0.95 correlation with BAML-only rankings"
+    measurement: "Spearman correlation of final Elo rankings"
+
+  tool_usage:
+    target: "Intelligent, context-aware tool selection"
+    measurement: "Tools called only when needed, not exhaustively"
+
+  convergence:
+    target: "Same or better convergence rate"
+    measurement: "Iterations to stable rankings"
+```
+---
+
+### 031 conversational ai architecture
+
+# Specification 031: Conversational AI Architecture
+
+**Status:** Draft
+**Version:** 1.0
+**Last Updated:** 2025-10-21
+**Dependencies:** 017-natural-language-interface.md, 017d-chat-interface-implementation.md
+
+## Overview
+
+This specification defines the conversational AI architecture that enables natural language interaction with AI Co-Scientist. The system uses LangGraph for conversation state management, Redis for session persistence, semantic intent routing for command classification, and multi-turn clarification for ambiguous requests.
+
+## Motivation
+
+**Current Limitation:** Users must know specific CLI commands:
+```bash
+aicoscientist research start "goal" --domain biology
+aicoscientist hypothesis generate --count 10 --method literature_based
+aicoscientist hypothesis review hyp_abc123
+```
+
+This creates barriers for scientists unfamiliar with command syntax.
+
+**Solution:** Natural conversation:
+```
+User: Find treatments for liver fibrosis
+AI: I've started research on liver fibrosis treatments! Would you like me to:
+    1. Generate hypotheses immediately
+    2. Search literature first
+    3. Configure search parameters
+
+User: Search literature first
+AI: Searching scientific literature... Found 47 relevant papers.
+    Generating hypotheses based on recent findings...
+
+User: What's the top hypothesis?
+AI: The highest-ranked hypothesis (Elo: 1432) is:
+    "Target KDM4A histone demethylase to reverse fibrosis..."
+
+User: Tell me more about KDM4A
+AI: KDM4A is a JmjC-domain histone demethylase that...
+```
+
+**Key Requirements:**
+1. **Context Awareness**: Remember previous exchanges
+2. **Intent Classification**: Understand what user wants
+3. **Ambiguity Handling**: Ask clarifying questions
+4. **Session Persistence**: Resume conversations across sessions
+5. **Multi-Turn Workflows**: Handle complex multi-step interactions
+
+## Architecture
+
+### Conversation Flow
+
+```
+┌──────────────────────────────────────────────────────┐
+│              User Message Input                       │
+└────────────────────┬─────────────────────────────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Load Session Context │
+         │  (LangGraph + Redis)  │
+         └───────────┬───────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Intent Classification│
+         │  (Semantic Routing)   │
+         └───────────┬───────────┘
+                     │
+                     ├──> start_research
+                     ├──> generate_hypotheses
+                     ├──> review_hypothesis
+                     ├──> rank_hypotheses
+                     ├──> get_status
+                     ├──> ask_question
+                     └──> clarify (ambiguous)
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Execute Intent       │
+         │  (Delegate to Agent)  │
+         └───────────┬───────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Generate Response    │
+         │  (Natural Language)   │
+         └───────────┬───────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Update Session State │
+         │  (Save to Redis)      │
+         └───────────────────────┘
+```
+
+### Technology Stack
+
+**ContextMemory (File-Based):**
+- **ContextMemory**: Existing file-based storage (`.aicoscientist/context/kv_store/`)
+- **Session persistence**: Store conversation state per user
+- **Simple deployment**: No external dependencies
+- **Future migration**: Redis available if multi-server deployment needed
+
+**Redis Migration Path (Future):**
+- Add Redis when: Multi-server deployment, session expiration (TTL), or high-frequency access
+- Migration: Replace `ContextMemory.store()` with `redis.set()` calls
+- Minimal code changes: Session interface remains the same
+
+**Intent Classification:**
+- **Semantic Similarity**: Embedding-based routing
+- **LangChain EmbeddingRouterChain**: Built-in semantic router
+- **Confidence Threshold**: Trigger clarification when confidence < 0.7
+
+**Response Generation:**
+- **BAML Functions**: Structured response generation
+- **Context Injection**: Include session state in prompts
+- **Streaming**: Real-time response streaming
+
+## Conversation State
+
+### State Schema
+
+**File:** `src/chat/conversation_state.py`
+
+```python
+from typing import TypedDict, List, Optional
+from datetime import datetime
+
+
+class Message(TypedDict):
+    """Individual conversation message."""
+    role: str  # "user" | "assistant" | "system"
+    content: str
+    timestamp: datetime
+    metadata: dict
+
+
+class ConversationState(TypedDict):
+    """Complete conversation state managed by LangGraph."""
+
+    # Short-term memory (current conversation)
+    messages: List[Message]
+    current_intent: Optional[str]
+    last_response: Optional[str]
+    clarification_needed: bool
+    pending_action: Optional[dict]
+
+    # Long-term memory (research context)
+    research_id: Optional[str]
+    active_hypotheses: List[str]
+    last_hypothesis_id: Optional[str]
+    top_ranked_ids: List[str]
+
+    # User preferences (persisted across sessions)
+    preferred_domain: Optional[str]
+    preferred_models: List[str]
+    generation_method: str
+    notification_settings: dict
+
+    # Session metadata
+    user_id: str
+    session_id: str
+    started_at: datetime
+    last_activity: datetime
+```
+
+### State Persistence
+
+**Thread-Scoped (Conversation):**
+```python
+# Each conversation thread has isolated state
+config = {
+    "configurable": {
+        "thread_id": f"chat_{user_id}_{session_id}"
+    }
+}
+
+# LangGraph automatically loads/saves state per thread
+result = await graph.ainvoke({"messages": [new_message]}, config)
+```
+
+**Cross-Thread (User Preferences):**
+```python
+from langgraph.store.redis import RedisStore
+
+# Long-term memory persists across all threads for a user
+long_term_store = RedisStore(conn=redis_client)
+
+# Save preference (available in all conversations)
+await long_term_store.put(
+    namespace=("users", user_id),
+    key="preferences",
+    value={
+        "preferred_domain": "biology",
+        "preferred_models": ["o3", "claude-opus-4"]
+    }
+)
+
+# Retrieve in any conversation
+preferences = await long_term_store.get(
+    namespace=("users", user_id),
+    key="preferences"
+)
+```
+
+## Intent Classification
+
+### Semantic Intent Router
+
+**File:** `src/chat/intent_router.py`
+
+```python
+from typing import List, Tuple
+from langchain.embeddings import OpenAIEmbeddings
+from langchain.chains.router import EmbeddingRouterChain
+from langchain.prompts import PromptTemplate
+
+
+class IntentRouter:
+    """Routes user messages to appropriate intent handlers using semantic similarity."""
+
+    INTENT_DESCRIPTIONS = {
+        "start_research": [
+            "start new research on {topic}",
+            "begin investigating {topic}",
+            "research {topic}",
+            "find treatments for {disease}",
+            "explore solutions for {problem}"
+        ],
+        "generate_hypotheses": [
+            "generate hypotheses",
+            "create new ideas",
+            "come up with theories",
+            "what are some hypotheses for {topic}",
+            "suggest hypotheses"
+        ],
+        "review_hypothesis": [
+            "review hypothesis {id}",
+            "what do you think about {hypothesis}",
+            "critique this idea: {hypothesis}",
+            "evaluate hypothesis {id}",
+            "review {id}"
+        ],
+        "rank_hypotheses": [
+            "rank the hypotheses",
+            "which hypothesis is best",
+            "compare hypotheses",
+            "run tournament",
+            "order by quality"
+        ],
+        "get_status": [
+            "what's the status",
+            "show me progress",
+            "how is research going",
+            "give me an update",
+            "where are we at"
+        ],
+        "ask_question": [
+            "what is {concept}",
+            "explain {topic}",
+            "tell me about {subject}",
+            "why does {phenomenon} happen",
+            "how does {mechanism} work"
+        ]
+    }
+
+    def __init__(self):
+        self.embeddings = OpenAIEmbeddings()
+        self.router = self._create_router()
+
+    def _create_router(self) -> EmbeddingRouterChain:
+        """Create semantic router from intent descriptions."""
+
+        # Flatten intent descriptions into (intent, example) pairs
+        intent_examples = []
+        for intent, examples in self.INTENT_DESCRIPTIONS.items():
+            for example in examples:
+                intent_examples.append((intent, example))
+
+        # Create router
+        router = EmbeddingRouterChain.from_names_and_descriptions(
+            names_and_descriptions=intent_examples,
+            embeddings=self.embeddings,
+            top_k=3  # Return top 3 matches
+        )
+
+        return router
+
+    async def classify(
+        self,
+        message: str,
+        context: dict,
+        confidence_threshold: float = 0.7
+    ) -> Tuple[str, float, bool]:
+        """
+        Classify user message into intent.
+
+        Returns:
+            (intent, confidence, needs_clarification)
+        """
+
+        # Get semantic matches
+        result = await self.router.aroute(message)
+
+        top_intent = result["destination"]
+        confidence = result.get("similarity", 0.0)
+
+        # Check if clarification needed
+        needs_clarification = confidence < confidence_threshold
+
+        # Handle ambiguous messages
+        if needs_clarification:
+            return "clarify", confidence, True
+
+        # Handle context-dependent intents
+        intent = self._resolve_context_dependent_intent(
+            intent=top_intent,
+            message=message,
+            context=context
+        )
+
+        return intent, confidence, False
+
+    def _resolve_context_dependent_intent(
+        self,
+        intent: str,
+        message: str,
+        context: dict
+    ) -> str:
+        """Resolve intents that depend on conversation context."""
+
+        # If user asks "what about X?" after reviewing hypothesis,
+        # interpret as question about X in context of that hypothesis
+        if intent == "ask_question" and context.get("last_hypothesis_id"):
+            # Could be asking about concept in hypothesis
+            return "explain_hypothesis_concept"
+
+        # If user says "rank them" after generating hypotheses,
+        # interpret as rank_hypotheses
+        if intent == "rank_hypotheses" and not context.get("active_hypotheses"):
+            # No hypotheses to rank yet
+            return "clarify"
+
+        return intent
+
+
+class ClarificationHandler:
+    """Handles ambiguous messages by asking clarifying questions."""
+
+    async def handle_clarification(
+        self,
+        message: str,
+        top_intents: List[Tuple[str, float]],
+        context: dict
+    ) -> str:
+        """Generate clarifying question for ambiguous input."""
+
+        # BAML function for generating clarification
+        from baml_client import b
+
+        clarification = await b.GenerateClarification(
+            user_message=message,
+            possible_intents=json.dumps([
+                {"intent": intent, "confidence": conf}
+                for intent, conf in top_intents[:3]
+            ]),
+            conversation_context=json.dumps(context)
+        )
+
+        return clarification.question
+```
+
+### BAML Functions for Clarification
+
+**File:** `baml_src/conversation.baml`
+
+```baml
+class ClarificationQuestion {
+    question string
+    suggested_responses string[]
+    intent_options IntentOption[]
+}
+
+class IntentOption {
+    intent string
+    description string
+    example_response string
+}
+
+function GenerateClarification(
+    user_message: string,
+    possible_intents: string,  // JSON
+    conversation_context: string  // JSON
+) -> ClarificationQuestion {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a helpful assistant that asks clarifying questions when user input is ambiguous.
+        Help the user communicate their intent clearly.
+
+        {{ _.role("user") }}
+        The user said: "{{ user_message }}"
+
+        Possible intents (with confidence scores):
+        {{ possible_intents }}
+
+        Conversation context:
+        {{ conversation_context }}
+
+        Generate a clarifying question that helps determine what the user wants.
+        Provide 2-3 suggested responses that correspond to likely intents.
+
+        Be concise and friendly.
+    "#
+}
+
+function GenerateResponse(
+    user_message: string,
+    intent: string,
+    conversation_history: string,  // JSON
+    action_result: string  // JSON with results from agent
+) -> string {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are AI Co-Scientist, a helpful research assistant.
+        Generate natural conversational responses based on user intent and action results.
+
+        Guidelines:
+        - Be concise and informative
+        - Use scientific terminology appropriately
+        - Acknowledge what action was taken
+        - Provide relevant results clearly
+        - Ask if user needs anything else
+
+        {{ _.role("user") }}
+        User said: "{{ user_message }}"
+        Classified intent: {{ intent }}
+
+        Conversation history:
+        {{ conversation_history }}
+
+        Action results:
+        {{ action_result }}
+
+        Generate a natural response to the user.
+        Include key information from the action results.
+    "#
+}
+```
+
+## Tool Calling Integration (System Actions) - THE KILLER USE CASE
+
+**Approach:** Hybrid - BAML handles conversation generation, tools handle system actions
+
+**Dependencies:** Phase 7.5 (Tool Calling Infrastructure)
+
+**Priority:** VERY HIGH - This is THE defining feature for natural language system control
+
+### Why Tool Calling for Conversational AI?
+
+This is **THE PERFECT USE CASE** and arguably **THE KILLER FEATURE** for tool calling:
+
+1. **Natural Language → System Actions**: No command parsing, LLM directly executes functions
+2. **Context-Aware Workflows**: LLM chains actions based on conversation history
+3. **Error Handling**: LLM can retry failed actions or ask clarifying questions
+4. **Multi-Step Workflows**: LLM naturally orchestrates complex sequences (start → generate → review → rank)
+
+**Before (Intent Handlers):**
+```
+User: "Find treatments for liver fibrosis"
+→ Intent classification (Python)
+→ StartResearchHandler.handle() (Python)
+→ Extract goal from message (Python regex)
+→ Call SupervisorAgent.start_research() (Python)
+→ Format response (BAML)
+```
+
+**After (Tool Calling):**
+```
+User: "Find treatments for liver fibrosis"
+→ LLM directly calls start_research("liver fibrosis treatments", "medicine", [])
+→ LLM formats response naturally
+```
+
+**Benefit**: 50% less code, more natural, LLM handles edge cases
+
+### Core System Action Tools
+
+**1. `start_research`**
+```python
+tool start_research(
+    goal: string,
+    domain: string,
+    constraints: string[] = []
+) -> string {  # Returns research_id
+    description: "Start a new research project and return research_id"
+
+    # Handler in src/chat/tool_handlers.py
+    # Calls: SupervisorAgent.start_research(ResearchGoal(...))
+}
+```
+
+**2. `get_research_status`**
+```python
+tool get_research_status(research_id: string) -> ResearchStatus {
+    description: "Get current status of research project"
+
+    # Returns: {
+    #   research_id, goal, hypothesis_count,
+    #   review_count, top_elo, status, created_at
+    # }
+}
+```
+
+**3. `generate_hypotheses`**
+```python
+tool generate_hypotheses(
+    research_id: string,
+    count: int = 10,
+    method: string = "literature_based"  # or "first_principles", "analogical"
+) -> string[] {  # Returns hypothesis_ids
+    description: "Generate hypotheses using specified method, returns hypothesis IDs"
+
+    # Calls: GenerationAgent.generate_batch(...)
+}
+```
+
+**4. `review_hypothesis`**
+```python
+tool review_hypothesis(
+    hypothesis_id: string,
+    review_type: string = "full"  # "initial", "full", "deep_verification"
+) -> Review {
+    description: "Request critique of hypothesis and return review results"
+
+    # Calls: ReflectionAgent.review_hypothesis(...)
+}
+```
+
+**5. `rank_hypotheses`**
+```python
+tool rank_hypotheses(
+    research_id: string,
+    method: string = "tournament",
+    min_matches: int = 50
+) -> RankingResult {
+    description: "Run tournament ranking and return top hypotheses by Elo"
+
+    # Calls: RankingAgent.run_tournament(...)
+}
+```
+
+**6. `get_top_hypotheses`**
+```python
+tool get_top_hypotheses(
+    research_id: string,
+    limit: int = 10,
+    min_elo: float? = None
+) -> Hypothesis[] {
+    description: "Fetch top-ranked hypotheses, optionally filtered by minimum Elo rating"
+
+    # Queries: ContextMemory for sorted hypotheses
+}
+```
+
+**7. `evolve_hypothesis`**
+```python
+tool evolve_hypothesis(
+    hypothesis_id: string,
+    strategy: string  # "refine", "combine", "paradigm_shift", "simplify"
+) -> string {  # Returns new_hypothesis_id
+    description: "Evolve hypothesis using specified strategy, returns ID of evolved hypothesis"
+
+    # Calls: EvolutionAgent.evolve(...)
+}
+```
+
+**8. `get_hypothesis_details`**
+```python
+tool get_hypothesis_details(
+    hypothesis_id: string,
+    include_reviews: bool = False
+) -> Hypothesis {
+    description: "Get detailed information about a specific hypothesis"
+
+    # Queries: ContextMemory.get_hypothesis(...)
+}
+```
+
+### Tool-Enhanced Conversation Function
+
+**File:** `baml_src/conversation.baml`
+
+```baml
+function HandleUserMessageWithTools(
+    message: string,
+    conversation_history: Message[],
+    session_state: ConversationState
+) -> string {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are AI Co-Scientist, a helpful research assistant with access to system tools.
+
+        Your task is to help users conduct scientific research through natural conversation.
+        You can control the entire AI Co-Scientist system using the available tools.
+
+        Available tools:
+        - start_research: Begin new research on a topic
+        - get_research_status: Check progress of active research
+        - generate_hypotheses: Create new hypotheses (literature_based, first_principles, analogical)
+        - review_hypothesis: Request detailed critique of a hypothesis
+        - rank_hypotheses: Run tournament to compare and rank hypotheses
+        - get_top_hypotheses: Fetch highest-ranked hypotheses by Elo
+        - evolve_hypothesis: Improve hypothesis using refine/combine/paradigm_shift
+        - get_hypothesis_details: Get full information about specific hypothesis
+
+        {{ _.role("user") }}
+        User message: {{ message }}
+
+        Conversation History (last 5 messages):
+        {% for msg in conversation_history[-5:] %}
+        {{ msg.role }}: {{ msg.content }}
+        {% endfor %}
+
+        Current Session State:
+        - Research ID: {{ session_state.research_id or "None (no active research)" }}
+        - Active Hypotheses: {{ session_state.active_hypotheses | length }}
+        - Last Hypothesis: {{ session_state.last_hypothesis_id or "None" }}
+        - Top Ranked IDs: {{ session_state.top_ranked_ids | length }} hypotheses
+
+        INSTRUCTIONS:
+        1. Understand what the user wants based on their message and conversation history
+        2. Use tools as needed to fulfill the request:
+           - If user asks to start research: use start_research
+           - If user asks about status: use get_research_status
+           - If user asks for hypotheses: use generate_hypotheses
+           - If user asks for reviews: use review_hypothesis
+           - If user asks to compare/rank: use rank_hypotheses
+           - If user asks about top ideas: use get_top_hypotheses
+           - If user asks to improve: use evolve_hypothesis
+
+        3. After using tools, explain what you did and present results clearly
+        4. Be conversational and helpful - acknowledge actions taken
+        5. Ask follow-up questions when appropriate
+        6. Handle errors gracefully - if a tool fails, explain and suggest alternatives
+
+        Respond naturally and use tools to help the user with their research.
+    "#
+}
+```
+
+### Example User Experience with Tools
+
+**Conversation Flow:**
+
+```
+User: "Find treatments for liver fibrosis"
+
+[LLM Process - Internal]
+- Interprets: User wants to start new research
+- Calls: start_research("liver fibrosis treatments", "medicine", [])
+- Receives: research_id="res_abc123"
+
+AI: "I've started research project res_abc123 on liver fibrosis treatments!
+     Would you like me to:
+     1. Generate hypotheses immediately
+     2. Search literature first
+     3. Configure specific constraints?"
+
+---
+
+User: "Yes, generate 10 hypotheses using literature"
+
+[LLM Process - Internal]
+- Remembers: research_id="res_abc123" from context
+- Calls: generate_hypotheses("res_abc123", 10, "literature_based")
+- Receives: ["hyp_001", "hyp_002", ..., "hyp_010"]
+- Calls: get_hypothesis_details("hyp_001")  # Get top hypothesis
+- Receives: {summary: "Target KDM4A histone demethylase...", elo: 1200}
+
+AI: "Generated 10 literature-based hypotheses! The top hypothesis is:
+
+     'Target KDM4A histone demethylase to reverse fibrosis progression'
+     (Initial Elo: 1200)
+
+     This hypothesis proposes targeting epigenetic modifications...
+     Would you like me to review this hypothesis or see the others?"
+
+---
+
+User: "Give me a full review"
+
+[LLM Process - Internal]
+- Remembers: last_hypothesis_id="hyp_001"
+- Calls: review_hypothesis("hyp_001", "full")
+- Receives: Review{scores: {correctness: 0.85, novelty: 0.78, ...}, feedback: "..."}
+
+AI: "Full review complete! Here are the results:
+
+     Scores:
+     - Scientific Correctness: 0.85/1.0
+     - Novelty: 0.78/1.0
+     - Feasibility: 0.82/1.0
+
+     Key Strengths:
+     - Strong experimental protocol
+     - Well-grounded in literature (15 citations)
+     - Addresses known epigenetic pathway
+
+     Potential Concerns:
+     - KDM4A inhibitors may have off-target effects
+     - Limited human trial data for liver applications
+
+     Would you like me to refine this hypothesis based on the review feedback?"
+
+---
+
+User: "Yes, refine it"
+
+[LLM Process - Internal]
+- Calls: evolve_hypothesis("hyp_001", "refine")
+- Receives: new_hypothesis_id="hyp_011"
+- Calls: get_hypothesis_details("hyp_011")
+
+AI: "I've created a refined version (hyp_011) that addresses the concerns:
+
+     'Target KDM4A histone demethylase with tissue-specific inhibitors
+      to minimize off-target effects in liver fibrosis treatment'
+
+     Changes made:
+     - Added tissue-specificity constraint
+     - Addressed off-target effect concern from review
+     - Maintained core epigenetic approach
+
+     Would you like me to run a tournament to compare all hypotheses?"
+
+---
+
+User: "Yes, rank them all"
+
+[LLM Process - Internal]
+- Calls: rank_hypotheses("res_abc123", "tournament", 50)
+- Receives: RankingResult{top_ids: ["hyp_011", "hyp_003", "hyp_001"], match_count: 55}
+- Calls: get_top_hypotheses("res_abc123", 3)
+
+AI: "Tournament complete! Ran 55 matches across 11 hypotheses.
+
+     Top 3 Hypotheses (by Elo rating):
+
+     1. hyp_011 - Tissue-specific KDM4A inhibitors (Elo: 1405) ⭐
+     2. hyp_003 - TGF-β pathway modulation (Elo: 1378)
+     3. hyp_001 - KDM4A targeting (original) (Elo: 1342)
+
+     The refined hypothesis won 73% of its matches!
+
+     Would you like me to review the top hypothesis in-depth or
+     generate more hypotheses to challenge the current leaders?"
+```
+
+### Benefits Over Intent Handler Approach
+
+**Intent Handler (Current):**
+1. Python code classifies intent via semantic routing
+2. Python code extracts parameters via regex
+3. Intent handler (Python class) processes request
+4. Intent handler calls agent methods
+5. Python code formats results
+6. BAML generates natural language response
+
+**Issues:**
+- 6 steps, 3 different systems (routing, handlers, BAML)
+- Parameter extraction is brittle (regex-based)
+- Can't handle complex multi-step workflows
+- Error handling requires custom Python code for each intent
+
+**Tool Calling (New):**
+1. LLM receives message + tools
+2. LLM calls appropriate tools
+3. LLM generates natural response with results
+
+**Benefits:**
+1. **Simpler Architecture**: One system (LLM + tools) vs three (router + handlers + BAML)
+2. **Natural Parameter Extraction**: LLM understands intent and extracts params
+3. **Multi-Step Workflows**: LLM chains tools naturally (start → generate → review → rank)
+4. **Robust Error Handling**: LLM interprets tool errors and asks clarifying questions
+5. **Context-Aware**: LLM uses conversation history to make intelligent tool calls
+6. **Less Code**: ~50% reduction in Python code (no intent handlers needed)
+
+### Tool Handler Implementation
+
+**File:** `src/chat/tool_handlers.py`
+
+```python
+from typing import Dict, List, Any
+from src.llm.tool_registry import ToolHandler
+from src.agents.supervisor import SupervisorAgent
+from src.agents.generation import GenerationAgent
+from src.agents.reflection import ReflectionAgent
+from src.agents.ranking import RankingAgent
+from src.agents.evolution import EvolutionAgent
+from src.context.memory import ContextMemory
+from src.core.models import ResearchGoal
+
+
+class StartResearchTool(ToolHandler):
+    """Tool handler for starting research."""
+
+    def __init__(self, supervisor: SupervisorAgent):
+        self.supervisor = supervisor
+
+    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, str]:
+        """Start new research project."""
+        goal = parameters["goal"]
+        domain = parameters.get("domain", "general")
+        constraints = parameters.get("constraints", [])
+
+        research_goal = ResearchGoal(
+            description=goal,
+            domain=domain,
+            constraints=constraints
+        )
+
+        research_id = await self.supervisor.start_research(research_goal)
+
+        return {
+            "research_id": research_id,
+            "goal": goal,
+            "domain": domain
+        }
+
+
+class GenerateHypothesesTool(ToolHandler):
+    """Tool handler for generating hypotheses."""
+
+    def __init__(self, generation_agent: GenerationAgent):
+        self.generation_agent = generation_agent
+
+    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
+        """Generate hypotheses for research."""
+        research_id = parameters["research_id"]
+        count = parameters.get("count", 10)
+        method = parameters.get("method", "literature_based")
+
+        # Get research goal
+        research_goal = await self.generation_agent.context_memory.get_research_goal(research_id)
+
+        # Generate hypotheses
+        hypothesis_ids = []
+        for _ in range(count):
+            hypothesis = await self.generation_agent.generate_hypothesis(
+                research_goal=research_goal,
+                generation_method=method
+            )
+            hypothesis_ids.append(hypothesis.id)
+
+        return {
+            "hypothesis_ids": hypothesis_ids,
+            "count": len(hypothesis_ids),
+            "method": method
+        }
+
+
+class GetTopHypothesesTool(ToolHandler):
+    """Tool handler for fetching top hypotheses."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def execute(self, parameters: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Get top-ranked hypotheses."""
+        research_id = parameters["research_id"]
+        limit = parameters.get("limit", 10)
+        min_elo = parameters.get("min_elo")
+
+        hypotheses = await self.context_memory.get_all_hypotheses(research_id)
+
+        # Filter by Elo if specified
+        if min_elo:
+            hypotheses = [h for h in hypotheses if h.elo_rating >= min_elo]
+
+        # Sort by Elo
+        sorted_hypotheses = sorted(
+            hypotheses,
+            key=lambda h: h.elo_rating,
+            reverse=True
+        )[:limit]
+
+        # Convert to dicts for LLM
+        return [
+            {
+                "id": h.id,
+                "summary": h.summary,
+                "elo_rating": h.elo_rating,
+                "category": h.category,
+                "confidence_score": h.confidence_score
+            }
+            for h in sorted_hypotheses
+        ]
+```
+
+### Integration with ConversationGraph
+
+**Update:** `src/chat/conversation_graph.py`
+
+```python
+class ConversationGraph:
+    """Tool-enhanced LangGraph conversation manager."""
+
+    def __init__(
+        self,
+        supervisor: SupervisorAgent,
+        generation_agent: GenerationAgent,
+        reflection_agent: ReflectionAgent,
+        ranking_agent: RankingAgent,
+        evolution_agent: EvolutionAgent,
+        context_memory: ContextMemory,
+        tool_registry: ToolRegistry  # NEW
+    ):
+        # Initialize components
+        self.supervisor = supervisor
+        self.generation_agent = generation_agent
+        self.reflection_agent = reflection_agent
+        self.ranking_agent = ranking_agent
+        self.evolution_agent = evolution_agent
+        self.context_memory = context_memory
+        self.tool_registry = tool_registry
+
+        # Register system action tools
+        self._register_system_tools()
+
+        # Create simplified graph (no intent handlers needed!)
+        self.graph = self._create_tool_enhanced_graph()
+
+    def _register_system_tools(self):
+        """Register all system action tools."""
+        from src.chat.tool_handlers import (
+            StartResearchTool,
+            GenerateHypothesesTool,
+            ReviewHypothesisTool,
+            RankHypothesesTool,
+            GetTopHypothesesTool,
+            EvolveHypothesisTool,
+            GetHypothesisDetailsTool,
+            GetResearchStatusTool
+        )
+
+        # Register tools
+        self.tool_registry.register("start_research", StartResearchTool(self.supervisor))
+        self.tool_registry.register("generate_hypotheses", GenerateHypothesesTool(self.generation_agent))
+        self.tool_registry.register("review_hypothesis", ReviewHypothesisTool(self.reflection_agent))
+        self.tool_registry.register("rank_hypotheses", RankHypothesesTool(self.ranking_agent))
+        self.tool_registry.register("get_top_hypotheses", GetTopHypothesesTool(self.context_memory))
+        self.tool_registry.register("evolve_hypothesis", EvolveHypothesisTool(self.evolution_agent))
+        self.tool_registry.register("get_hypothesis_details", GetHypothesisDetailsTool(self.context_memory))
+        self.tool_registry.register("get_research_status", GetResearchStatusTool(self.context_memory))
+
+    def _create_tool_enhanced_graph(self) -> StateGraph:
+        """Create simplified graph using tool calling."""
+
+        graph = StateGraph(ConversationState)
+
+        # Single node: LLM with tools handles everything!
+        graph.add_node("handle_with_tools", self._handle_message_with_tools_node)
+
+        graph.set_entry_point("handle_with_tools")
+        graph.set_finish_point("handle_with_tools")
+
+        return graph.compile()
+
+    async def _handle_message_with_tools_node(self, state: ConversationState) -> ConversationState:
+        """Single node that handles message using tool calling."""
+        from baml_client import b
+
+        message = state["messages"][-1]["content"]
+
+        # LLM handles everything - intent classification, tool calls, response generation
+        response = await b.HandleUserMessageWithTools(
+            message=message,
+            conversation_history=state["messages"],
+            session_state=state
+        )
+
+        # Add response to messages
+        state["messages"].append({
+            "role": "assistant",
+            "content": response,
+            "timestamp": datetime.now(),
+            "metadata": {}
+        })
+
+        state["last_response"] = response
+        state["last_activity"] = datetime.now()
+
+        return state
+
+    async def send_message(self, user_id: str, session_id: str, message: str) -> str:
+        """Send message through tool-enhanced graph."""
+
+        config = {
+            "configurable": {
+                "thread_id": f"chat_{user_id}_{session_id}"
+            }
+        }
+
+        user_message = {
+            "role": "user",
+            "content": message,
+            "timestamp": datetime.now(),
+            "metadata": {}
+        }
+
+        result = await self.graph.ainvoke(
+            {"messages": [user_message]},
+            config=config
+        )
+
+        return result["messages"][-1]["content"]
+```
+
+### Testing Tool-Enhanced Conversation
+
+**File:** `tests/integration/test_phase31_tool_calling.py`
+
+```python
+import pytest
+from src.chat.conversation_graph import ConversationGraph
+
+
+@pytest.mark.asyncio
+async def test_tool_start_research():
+    """Test start_research tool execution."""
+    from src.chat.tool_handlers import StartResearchTool
+    from src.agents.supervisor import SupervisorAgent
+
+    tool = StartResearchTool(SupervisorAgent(...))
+
+    result = await tool.execute({
+        "goal": "Find treatments for liver fibrosis",
+        "domain": "medicine",
+        "constraints": []
+    })
+
+    assert "research_id" in result
+    assert result["goal"] == "Find treatments for liver fibrosis"
+
+
+@pytest.mark.real_llm
+@pytest.mark.asyncio
+async def test_natural_language_workflow_real():
+    """Test complete natural language workflow with real LLM."""
+
+    graph = ConversationGraph(
+        supervisor=SupervisorAgent(...),
+        generation_agent=GenerationAgent(...),
+        reflection_agent=ReflectionAgent(...),
+        ranking_agent=RankingAgent(...),
+        evolution_agent=EvolutionAgent(...),
+        context_memory=ContextMemory(),
+        tool_registry=ToolRegistry()
+    )
+
+    user_id = "test_user"
+    session_id = "test_session"
+
+    # Turn 1: Start research (natural language)
+    response1 = await graph.send_message(
+        user_id, session_id,
+        "Find treatments for liver fibrosis"
+    )
+
+    # LLM should call start_research tool
+    assert "research" in response1.lower()
+    assert "res_" in response1  # Research ID mentioned
+
+    # Turn 2: Generate hypotheses (natural language)
+    response2 = await graph.send_message(
+        user_id, session_id,
+        "Generate 5 hypotheses using literature"
+    )
+
+    # LLM should call generate_hypotheses tool
+    assert "5" in response2 or "five" in response2.lower()
+    assert "hypothesis" in response2.lower() or "hypotheses" in response2.lower()
+
+    # Turn 3: Get status (natural language)
+    response3 = await graph.send_message(
+        user_id, session_id,
+        "What's the status?"
+    )
+
+    # LLM should call get_research_status tool
+    assert "liver fibrosis" in response3.lower()
+
+    # Behavioral expectations
+    assert len(response1) > 20, "Should provide substantive response"
+    assert len(response2) > 20, "Should provide substantive response"
+    assert len(response3) > 20, "Should provide substantive response"
+```
+
+### Migration Strategy
+
+**Phase 1: Infrastructure** (Week 1)
+1. Implement tool registry and handlers (Phase 7.5)
+2. Create system action tool handlers
+3. Test tools independently
+
+**Phase 2: BAML Integration** (Week 2)
+1. Create `HandleUserMessageWithTools` BAML function
+2. Simplify ConversationGraph (remove intent handlers)
+3. Test with mock tool responses
+
+**Phase 3: Validation** (Week 3)
+1. Real LLM tests for natural language workflows
+2. Compare: Intent handlers vs tool calling (user experience)
+3. Measure: Response naturalness, error recovery, code complexity
+
+**Phase 4: Deployment** (Week 4)
+1. Migrate from intent handlers to tool calling
+2. Add comprehensive error handling
+3. Monitor tool call patterns
+4. Collect user feedback
+
+### Success Metrics
+
+- **Natural Language Success Rate**: >90% of user requests completed without clarification
+- **Tool Call Accuracy**: >95% correct tool selection by LLM
+- **Multi-Step Workflows**: LLM successfully chains 3+ tools in single conversation
+- **Error Recovery**: LLM handles tool errors gracefully (suggests alternatives)
+- **Code Reduction**: 50% reduction in Python code (no intent handlers)
+- **User Satisfaction**: Conversational interaction feels natural, not robotic
+
+## Intent Handlers
+
+### Handler Interface
+
+**File:** `src/chat/intent_handlers.py`
+
+```python
+from abc import ABC, abstractmethod
+from typing import Any, Dict
+
+
+class IntentHandler(ABC):
+    """Base class for intent handlers."""
+
+    @abstractmethod
+    async def handle(
+        self,
+        message: str,
+        context: ConversationState
+    ) -> Dict[str, Any]:
+        """
+        Handle intent and return results.
+
+        Returns:
+            Dictionary with:
+            - success: bool
+            - data: Any (results from action)
+            - next_state: ConversationState (updated state)
+        """
+        pass
+
+
+class StartResearchHandler(IntentHandler):
+    """Handles 'start_research' intent."""
+
+    def __init__(self, supervisor: SupervisorAgent):
+        self.supervisor = supervisor
+
+    async def handle(self, message: str, context: ConversationState) -> dict:
+        """Start new research from user message."""
+
+        # Extract research goal from message
+        goal_text = self._extract_goal(message)
+
+        # Create research goal
+        research_goal = ResearchGoal(
+            description=goal_text,
+            domain=context.get("preferred_domain", "general"),
+            constraints=[]
+        )
+
+        # Delegate to supervisor
+        research_id = await self.supervisor.start_research(research_goal)
+
+        # Update context
+        context["research_id"] = research_id
+        context["last_activity"] = datetime.now()
+
+        return {
+            "success": True,
+            "data": {"research_id": research_id, "goal": goal_text},
+            "next_state": context
+        }
+
+    def _extract_goal(self, message: str) -> str:
+        """Extract research goal from natural language."""
+        # Simple extraction (could use BAML function)
+        # Remove common prefixes
+        prefixes = ["find", "search for", "research", "investigate", "explore"]
+        goal = message.lower()
+        for prefix in prefixes:
+            if goal.startswith(prefix):
+                goal = goal[len(prefix):].strip()
+        return goal
+
+
+class GetStatusHandler(IntentHandler):
+    """Handles 'get_status' intent."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def handle(self, message: str, context: ConversationState) -> dict:
+        """Get current research status."""
+
+        research_id = context.get("research_id")
+
+        if not research_id:
+            return {
+                "success": False,
+                "data": {"error": "No active research. Start one first!"},
+                "next_state": context
+            }
+
+        # Get status from context memory
+        status = await self.context_memory.get_research_status(research_id)
+
+        return {
+            "success": True,
+            "data": status,
+            "next_state": context
+        }
+
+
+class AskQuestionHandler(IntentHandler):
+    """Handles 'ask_question' intent."""
+
+    def __init__(self, llm_provider: LLMProvider):
+        self.llm_provider = llm_provider
+
+    async def handle(self, message: str, context: ConversationState) -> dict:
+        """Answer user's question."""
+
+        # Use BAML to generate answer
+        from baml_client import b
+
+        # Include research context if available
+        research_context = ""
+        if context.get("research_id"):
+            research_context = await self._get_research_context(
+                context["research_id"]
+            )
+
+        answer = await b.AnswerQuestion(
+            question=message,
+            research_context=research_context,
+            conversation_history=json.dumps(context.get("messages", [])[-5:])
+        )
+
+        return {
+            "success": True,
+            "data": {"answer": answer},
+            "next_state": context
+        }
+
+    async def _get_research_context(self, research_id: str) -> str:
+        """Get relevant research context for question."""
+        # Retrieve top hypotheses, recent reviews, etc.
+        # Format as context string
+        pass
+```
+
+### LangGraph Integration
+
+**File:** `src/chat/conversation_graph.py`
+
+```python
+from langgraph.graph import StateGraph
+from langgraph.checkpoint.redis import RedisSaver
+from src.chat.conversation_state import ConversationState
+from src.chat.intent_router import IntentRouter, ClarificationHandler
+from src.chat.intent_handlers import *
+
+
+class ConversationGraph:
+    """LangGraph-based conversation manager."""
+
+    def __init__(
+        self,
+        redis_url: str = "redis://localhost:6379",
+        supervisor: SupervisorAgent = None,
+        context_memory: ContextMemory = None,
+        llm_provider: LLMProvider = None
+    ):
+        self.redis_url = redis_url
+        self.checkpointer = RedisSaver.from_conn_string(redis_url)
+
+        # Initialize components
+        self.intent_router = IntentRouter()
+        self.clarification_handler = ClarificationHandler()
+
+        # Initialize intent handlers
+        self.handlers = {
+            "start_research": StartResearchHandler(supervisor),
+            "generate_hypotheses": GenerateHypothesesHandler(context_memory),
+            "review_hypothesis": ReviewHypothesisHandler(context_memory),
+            "rank_hypotheses": RankHypothesesHandler(context_memory),
+            "get_status": GetStatusHandler(context_memory),
+            "ask_question": AskQuestionHandler(llm_provider)
+        }
+
+        # Create graph
+        self.graph = self._create_graph()
+
+    def _create_graph(self) -> StateGraph:
+        """Create LangGraph for conversation flow."""
+
+        # Define graph
+        graph = StateGraph(ConversationState)
+
+        # Add nodes
+        graph.add_node("classify_intent", self._classify_intent_node)
+        graph.add_node("handle_clarification", self._handle_clarification_node)
+
+        # Add handler nodes
+        for intent_name in self.handlers.keys():
+            graph.add_node(intent_name, self._create_handler_node(intent_name))
+
+        graph.add_node("generate_response", self._generate_response_node)
+
+        # Add edges
+        graph.set_entry_point("classify_intent")
+
+        # Conditional routing from classification
+        graph.add_conditional_edges(
+            "classify_intent",
+            self._route_by_intent,
+            {
+                "clarify": "handle_clarification",
+                **{intent: intent for intent in self.handlers.keys()}
+            }
+        )
+
+        # All handlers → response generation
+        for intent in self.handlers.keys():
+            graph.add_edge(intent, "generate_response")
+
+        graph.add_edge("handle_clarification", "generate_response")
+
+        # Response generation → END
+        graph.set_finish_point("generate_response")
+
+        # Compile with checkpointer
+        return graph.compile(checkpointer=self.checkpointer)
+
+    async def _classify_intent_node(self, state: ConversationState) -> ConversationState:
+        """Node: Classify user intent."""
+
+        message = state["messages"][-1]["content"]
+
+        intent, confidence, needs_clarification = await self.intent_router.classify(
+            message=message,
+            context=state
+        )
+
+        state["current_intent"] = intent
+        state["clarification_needed"] = needs_clarification
+
+        return state
+
+    def _route_by_intent(self, state: ConversationState) -> str:
+        """Route to appropriate handler based on intent."""
+        if state["clarification_needed"]:
+            return "clarify"
+        return state["current_intent"]
+
+    async def _handle_clarification_node(self, state: ConversationState) -> ConversationState:
+        """Node: Handle ambiguous input."""
+
+        message = state["messages"][-1]["content"]
+
+        clarification = await self.clarification_handler.handle_clarification(
+            message=message,
+            top_intents=[],  # Would get from router
+            context=state
+        )
+
+        state["pending_action"] = {"type": "clarification", "question": clarification}
+
+        return state
+
+    def _create_handler_node(self, intent_name: str):
+        """Create handler node for specific intent."""
+
+        async def handler_node(state: ConversationState) -> ConversationState:
+            handler = self.handlers[intent_name]
+
+            message = state["messages"][-1]["content"]
+
+            result = await handler.handle(message, state)
+
+            # Update state with results
+            state = result["next_state"]
+            state["pending_action"] = {"type": intent_name, "data": result["data"]}
+
+            return state
+
+        return handler_node
+
+    async def _generate_response_node(self, state: ConversationState) -> ConversationState:
+        """Node: Generate natural language response."""
+
+        from baml_client import b
+
+        # Get action results
+        action = state.get("pending_action", {})
+
+        # Generate response
+        response = await b.GenerateResponse(
+            user_message=state["messages"][-1]["content"],
+            intent=state["current_intent"],
+            conversation_history=json.dumps(state["messages"][-5:]),
+            action_result=json.dumps(action)
+        )
+
+        # Add to messages
+        state["messages"].append({
+            "role": "assistant",
+            "content": response,
+            "timestamp": datetime.now(),
+            "metadata": {"intent": state["current_intent"]}
+        })
+
+        state["last_response"] = response
+        state["last_activity"] = datetime.now()
+
+        return state
+
+    async def send_message(
+        self,
+        user_id: str,
+        session_id: str,
+        message: str
+    ) -> str:
+        """
+        Send message through conversation graph.
+
+        Returns:
+            AI response
+        """
+
+        # Configuration for session
+        config = {
+            "configurable": {
+                "thread_id": f"chat_{user_id}_{session_id}"
+            }
+        }
+
+        # Add user message to state
+        user_message = {
+            "role": "user",
+            "content": message,
+            "timestamp": datetime.now(),
+            "metadata": {}
+        }
+
+        # Invoke graph
+        result = await self.graph.ainvoke(
+            {"messages": [user_message]},
+            config=config
+        )
+
+        # Return AI response
+        return result["messages"][-1]["content"]
+```
+
+## Multi-Turn Clarification
+
+### Clarification Flow Example
+
+```
+User: "Research it"
+AI: I'd be happy to help! What would you like me to research?
+    Please provide a topic or research question.
+
+User: "Liver disease"
+AI: Got it! I can research liver disease in several ways:
+    1. General overview of liver disease
+    2. Treatments for liver disease
+    3. Causes and risk factors
+    4. Specific type of liver disease (e.g., fibrosis, hepatitis)
+
+    Which would you prefer?
+
+User: "Treatments"
+AI: Perfect! Starting research on liver disease treatments...
+    [Research res_abc123 created]
+```
+
+**Implementation:**
+```python
+# Turn 1: Ambiguous input
+message = "Research it"
+intent, confidence, needs_clarification = classify(message, context={})
+# → intent="clarify", confidence=0.3, needs_clarification=True
+
+# Generate clarification
+clarification = generate_clarification(message, context={})
+# → "What would you like me to research?"
+
+# Turn 2: Still vague
+message = "Liver disease"
+context = {"pending_action": {"type": "start_research", "partial_goal": "liver disease"}}
+intent, confidence, needs_clarification = classify(message, context)
+# → intent="clarify", confidence=0.5, needs_clarification=True
+# → Offer options for specificity
+
+# Turn 3: Clear intent
+message = "Treatments"
+context = {"pending_action": {"type": "start_research", "partial_goal": "liver disease"}}
+intent, confidence, needs_clarification = classify(message, context)
+# → intent="start_research", confidence=0.9, needs_clarification=False
+# → Complete: "liver disease treatments"
+```
+
+## Testing Requirements
+
+### Unit Tests
+
+**File:** `tests/unit/test_intent_router.py`
+
+```python
+import pytest
+from src.chat.intent_router import IntentRouter
+
+
+@pytest.mark.asyncio
+async def test_intent_classification():
+    """Test intent classification for various messages."""
+    router = IntentRouter()
+
+    # Test start_research
+    intent, conf, clarify = await router.classify(
+        "Find treatments for liver fibrosis",
+        context={}
+    )
+    assert intent == "start_research"
+    assert conf > 0.7
+    assert not clarify
+
+    # Test get_status
+    intent, conf, clarify = await router.classify(
+        "What's the status?",
+        context={"research_id": "res_123"}
+    )
+    assert intent == "get_status"
+    assert conf > 0.7
+
+    # Test ambiguous
+    intent, conf, clarify = await router.classify(
+        "Do it",
+        context={}
+    )
+    assert intent == "clarify"
+    assert clarify
+```
+
+### Integration Tests
+
+**File:** `tests/integration/test_conversation_graph.py`
+
+```python
+import pytest
+from src.chat.conversation_graph import ConversationGraph
+
+
+@pytest.mark.asyncio
+async def test_full_conversation_flow():
+    """Test complete conversation through graph."""
+
+    graph = ConversationGraph(
+        supervisor=SupervisorAgent(...),
+        context_memory=ContextMemory(),
+        llm_provider=ArgoLLMProvider()
+    )
+
+    user_id = "test_user"
+    session_id = "test_session"
+
+    # Turn 1: Start research
+    response1 = await graph.send_message(
+        user_id=user_id,
+        session_id=session_id,
+        message="Find treatments for liver fibrosis"
+    )
+
+    assert "research" in response1.lower()
+    assert "res_" in response1  # Research ID mentioned
+
+    # Turn 2: Get status (context-aware)
+    response2 = await graph.send_message(
+        user_id=user_id,
+        session_id=session_id,
+        message="What's the status?"
+    )
+
+    assert "liver fibrosis" in response2.lower() or "research" in response2.lower()
+
+    # Turn 3: Ask question
+    response3 = await graph.send_message(
+        user_id=user_id,
+        session_id=session_id,
+        message="What causes liver fibrosis?"
+    )
+
+    assert len(response3) > 50  # Substantial answer
+```
+
+## Implementation Phases
+
+### Phase 1: Core Conversation (2 weeks)
+
+Tasks:
+1. Implement ConversationState schema
+2. Setup LangGraph with Redis checkpointer
+3. Implement basic intent handlers
+4. Create ConversationGraph
+5. Write unit tests for intent routing
+6. Write integration tests for conversation flow
+
+### Phase 2: Intent Classification (1 week)
+
+Tasks:
+1. Implement IntentRouter with semantic similarity
+2. Add BAML functions for clarification
+3. Implement ClarificationHandler
+4. Add multi-turn clarification support
+5. Test ambiguous inputs
+
+### Phase 3: Session Management (1 week)
+
+Tasks:
+1. Implement cross-thread preference storage
+2. Add session resume functionality
+3. Add conversation history retrieval
+4. Test session persistence
+5. Test multi-user scenarios
+
+## Success Criteria
+
+1. **Intent Accuracy:** >85% correct intent classification
+2. **Clarification:** Ambiguous inputs (confidence <0.7) trigger clarification
+3. **Context Awareness:** System remembers previous exchanges (100% recall)
+4. **Persistence:** Conversations resume correctly across sessions
+5. **Natural Responses:** Responses feel conversational, not robotic
+6. **Tested:** >80% test coverage for conversation components
+
+## References
+
+- LangGraph Documentation: https://langchain-ai.github.io/langgraph/
+- LangGraph Session Management: `specs-source/references/langgraph-session-management.md`
+- Research findings: `specs-source/references/RESEARCH_SUMMARY.md` (Section 4)
+- Chat Interface spec: `specs/017d-chat-interface-implementation.md`
+
+---
+
+### 029 scientific literature search
+
+# Specification 029: Scientific Literature Search Integration
+
+**Status:** Draft
+**Version:** 1.0
+**Last Updated:** 2025-10-21
+**Dependencies:** 009-generation-agent.md, 007-baml-infrastructure.md
+
+## Overview
+
+This specification defines integration of scientific literature search capabilities to ground hypothesis generation in existing research. The system uses a hybrid approach combining Semantic Scholar API (fast, free, breadth) with optional paper-qa integration (slow, expensive, depth) for verification.
+
+## Motivation
+
+**Current Limitation:** GenerationAgent creates hypotheses without grounding in actual scientific literature. This leads to:
+- Lack of real citations in generated hypotheses
+- No validation against existing research
+- Missed opportunities to build on recent findings
+- Difficulty verifying novelty claims
+
+**Solution:** Integrate literature search directly into hypothesis generation workflow to:
+- Ground hypotheses in real scientific papers
+- Provide verifiable citations
+- Detect overlaps with existing work
+- Identify research gaps in literature
+
+## Architecture
+
+### Two-Tier Search System
+
+**Tier 1: Semantic Scholar (Fast, Breadth)**
+- **What:** Free API searching 200M+ papers by keyword
+- **Returns:** Paper metadata (title, abstract, authors, citations, URLs)
+- **Use case:** Fast literature survey, find recent research trends
+- **Speed:** ~200-500ms per query
+- **Cost:** FREE (5,000 requests per 5 minutes)
+
+**Tier 2: paper-qa (Slow, Depth)**
+- **What:** RAG (Retrieval-Augmented Generation) for deep Q&A from PDFs
+- **Process:** Downloads PDFs → Chunks → Embeddings → Vector DB → Evidence extraction
+- **Use case:** Answer specific questions with exact quotes and citations
+- **Speed:** ~10-30 seconds per query (depending on paper count)
+- **Cost:** FREE (uses Argo models, not OpenAI)
+
+**Key Difference:**
+- **Semantic Scholar:** Searches paper abstracts (surface-level)
+- **paper-qa:** Searches full paper text (deep analysis)
+
+**When to use each:**
+- **Semantic Scholar ONLY:** Hypothesis generation (abstracts sufficient)
+- **paper-qa ONLY:** Deep verification, answering user questions ("Why?")
+- **BOTH:** Semantic Scholar finds papers → paper-qa downloads and analyzes them
+
+**Example workflow:**
+```python
+# Step 1: Semantic Scholar - Find relevant papers (fast)
+papers = await semantic_scholar.search("liver fibrosis treatments", limit=50)
+
+# Step 2: Generate hypotheses from abstracts (fast)
+hypotheses = await generate_hypotheses_from_papers(papers)
+
+# Step 3: paper-qa - Deep verification of top hypotheses (slow, optional)
+for hyp in top_hypotheses[:5]:
+    # Download PDFs for papers cited in hypothesis
+    pdf_papers = await download_pdfs([p for p in papers if p.id in hyp.citations])
+
+    # Use paper-qa for deep Q&A
+    docs = Docs()
+    docs.add(pdf_papers)
+
+    evidence = await docs.aquery(
+        f"What evidence supports: {hyp.claim}?"
+    )
+    # Returns: Exact quotes with page numbers, zero hallucination
+```
+
+**Architecture:**
+```
+┌─────────────────────────────────────────────────────┐
+│           Hypothesis Generation Request             │
+└────────────────────┬────────────────────────────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Tier 1: Semantic     │
+         │  Scholar Search       │
+         │  (Fast, Breadth)      │
+         └───────────┬───────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Extract Key Concepts │
+         │  from Abstracts       │
+         │  (BAML Function)      │
+         └───────────┬───────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Generate Hypothesis  │
+         │  with Citations       │
+         └───────────┬───────────┘
+                     │
+                     ▼
+         ┌───────────────────────┐
+         │  Tier 2: paper-qa     │
+         │  Deep Verification    │
+         │  (Slow, Depth)        │
+         │  [Optional, top 5-10] │
+         └───────────────────────┘
+```
+
+### Phase 1: Semantic Scholar Integration (Required)
+
+**Purpose:** Fast, broad literature search for hypothesis generation
+
+**API Endpoint:** `https://api.semanticscholar.org/graph/v1/paper/search`
+
+**Rate Limits:** 5,000 requests per 5 minutes (free tier)
+
+**Search Flow:**
+1. Extract search keywords from research goal
+2. Query Semantic Scholar with relevance ranking
+3. Retrieve top 20-50 papers with abstracts
+4. Extract key concepts and findings via BAML
+5. Use findings to inform hypothesis generation
+6. Include paper citations in hypothesis
+
+### Phase 2: paper-qa Integration (Optional)
+
+**Purpose:** Deep verification for top-ranked hypotheses
+
+**Cost:** $1-3 per query (LLM costs for evidence extraction)
+
+**When to Use:**
+- After initial ranking identifies top 10 hypotheses
+- For final verification before presenting to user
+- When user explicitly requests deep literature review
+- For meta-review synthesis phase
+
+**Verification Flow:**
+1. For each top hypothesis, construct verification query
+2. paper-qa searches relevant papers in domain collection
+3. Extract evidence supporting/refuting hypothesis
+4. Generate evidence summary with exact quotes
+5. Update hypothesis with verification status
+
+## Component Details
+
+### 1. Literature Search Client
+
+**File:** `src/literature/search_client.py`
+
+```python
+from dataclasses import dataclass
+from typing import List, Optional
+import httpx
+
+
+@dataclass
+class Paper:
+    """Scientific paper metadata."""
+    paper_id: str
+    title: str
+    authors: List[str]
+    year: int
+    abstract: str
+    citation_count: int
+    url: str
+    fields_of_study: List[str]
+
+
+class SemanticScholarClient:
+    """Client for Semantic Scholar API."""
+
+    BASE_URL = "https://api.semanticscholar.org/graph/v1"
+
+    def __init__(self, api_key: Optional[str] = None):
+        """Initialize client with optional API key for higher rate limits."""
+        self.api_key = api_key
+        self.client = httpx.AsyncClient(timeout=30.0)
+
+    async def search_papers(
+        self,
+        query: str,
+        limit: int = 20,
+        fields: Optional[List[str]] = None,
+        year_filter: Optional[str] = None,
+        min_citations: int = 0
+    ) -> List[Paper]:
+        """
+        Search for papers using Semantic Scholar API.
+
+        Args:
+            query: Search query string
+            limit: Maximum number of papers to return (max 100)
+            fields: Paper fields to retrieve (default: basic metadata)
+            year_filter: Year range filter (e.g., "2020-2024")
+            min_citations: Minimum citation count filter
+
+        Returns:
+            List of Paper objects with metadata
+        """
+        if fields is None:
+            fields = [
+                "paperId", "title", "authors", "year",
+                "abstract", "citationCount", "url", "fieldsOfStudy"
+            ]
+
+        params = {
+            "query": query,
+            "limit": limit,
+            "fields": ",".join(fields)
+        }
+
+        if year_filter:
+            params["year"] = year_filter
+
+        if min_citations > 0:
+            params["minCitationCount"] = min_citations
+
+        headers = {}
+        if self.api_key:
+            headers["x-api-key"] = self.api_key
+
+        response = await self.client.get(
+            f"{self.BASE_URL}/paper/search",
+            params=params,
+            headers=headers
+        )
+        response.raise_for_status()
+
+        data = response.json()
+        return [self._parse_paper(p) for p in data.get("data", [])]
+
+    def _parse_paper(self, data: dict) -> Paper:
+        """Parse API response into Paper object."""
+        return Paper(
+            paper_id=data["paperId"],
+            title=data["title"],
+            authors=[a["name"] for a in data.get("authors", [])],
+            year=data.get("year", 0),
+            abstract=data.get("abstract", ""),
+            citation_count=data.get("citationCount", 0),
+            url=data.get("url", ""),
+            fields_of_study=data.get("fieldsOfStudy", [])
+        )
+
+    async def get_paper_details(self, paper_id: str) -> Paper:
+        """Get detailed information for a specific paper."""
+        fields = [
+            "paperId", "title", "authors", "year",
+            "abstract", "citationCount", "url", "fieldsOfStudy",
+            "references", "citations"
+        ]
+
+        headers = {}
+        if self.api_key:
+            headers["x-api-key"] = self.api_key
+
+        response = await self.client.get(
+            f"{self.BASE_URL}/paper/{paper_id}",
+            params={"fields": ",".join(fields)},
+            headers=headers
+        )
+        response.raise_for_status()
+
+        return self._parse_paper(response.json())
+```
+
+### 2. Tool Calling Integration (Argo Native Functions)
+
+**Approach:** Hybrid - BAML handles analysis, tools handle API interactions
+
+**Dependencies:** Phase 7.5 (Tool Calling Infrastructure)
+
+#### Why Tool Calling for Literature Search?
+
+Literature search is **THE perfect use case** for tool calling:
+1. **External API interactions** (Semantic Scholar)
+2. **Iterative query refinement** (LLM can refine search based on results)
+3. **Citation validation** (LLM can verify papers exist before citing)
+4. **On-demand fetching** (LLM only retrieves papers it needs)
+
+#### Tool Definitions
+
+**1. `search_semantic_scholar`**
+```python
+tool search_semantic_scholar(
+    query: string,
+    limit: int = 20,
+    year_filter: string? = None,
+    min_citations: int = 5
+) -> Paper[] {
+    description: "Search Semantic Scholar API for research papers matching query"
+
+    # Handler implementation in src/literature/tool_handlers.py
+}
+```
+
+**2. `get_paper_details`**
+```python
+tool get_paper_details(paper_id: string) -> Paper {
+    description: "Fetch full metadata for a specific paper including references and citations"
+
+    # Useful for: Getting detailed info about a specific paper
+}
+```
+
+**3. `verify_citation`**
+```python
+tool verify_citation(doi: string) -> bool {
+    description: "Check if a citation with given DOI exists in Semantic Scholar database"
+
+    # Useful for: Preventing hallucinated citations
+}
+```
+
+**4. `download_pdf`** (paper-qa integration, optional)
+```python
+tool download_pdf(paper_id: string) -> string {
+    description: "Download and index paper PDF for deep analysis, returns local_path"
+
+    # Useful for: Deep verification with paper-qa
+}
+```
+
+#### Tool-Enhanced BAML Function
+
+**File:** `baml_src/literature_search.baml`
+
+```baml
+// Tool-enhanced hypothesis generation with literature
+function GenerateHypothesisFromLiteratureWithTools(
+    research_goal: string,
+    domain: string,
+    constraints: string[]
+) -> HypothesisWithEvidence {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are an expert scientific hypothesis generator with access to literature search tools.
+
+        Your task is to generate novel, evidence-based hypotheses grounded in recent scientific literature.
+
+        Available tools:
+        - search_semantic_scholar: Search for papers (supports year_filter, min_citations)
+        - get_paper_details: Get full metadata for specific papers
+        - verify_citation: Validate that a paper/DOI exists (use before finalizing citations)
+
+        {{ _.role("user") }}
+        Generate a hypothesis for this research:
+
+        Research Goal: {{ research_goal }}
+        Domain: {{ domain }}
+        Constraints: {{ constraints }}
+
+        PROCESS:
+        1. Use search_semantic_scholar to find relevant papers
+           - Start with broad query, then refine if needed
+           - Filter: year_filter="2020-2024" for recent research
+           - Filter: min_citations=10 for established work
+
+        2. Analyze the papers to extract key findings
+           - Identify gaps in current knowledge
+           - Note promising methodologies
+           - Find contradictions or debates
+
+        3. Generate a hypothesis that:
+           - Builds on existing findings but proposes something novel
+           - Addresses a gap or resolves a contradiction
+           - Is testable with current methods
+
+        4. Cite specific papers as evidence
+           - Include direct quotes when relevant
+           - Use verify_citation to ensure all citations are valid
+
+        5. Rate evidence strength honestly:
+           - STRONG: Multiple high-quality papers support this
+           - MODERATE: Some evidence, but limited
+           - WEAK: Speculative, minimal direct evidence
+           - SPECULATIVE: Novel connection, indirect evidence only
+
+        Return structured HypothesisWithEvidence with:
+        - hypothesis_summary: Clear, concise hypothesis statement
+        - supporting_papers: Array of PaperCitation objects
+        - evidence_strength: Honest assessment
+        - novelty_vs_literature: How this extends current knowledge
+    "#
+}
+```
+
+#### Benefits Over BAML-Only Approach
+
+**BAML-Only Approach (Current):**
+```python
+# Step 1: Python fetches all papers
+papers = await semantic_scholar.search("liver fibrosis", limit=50)
+
+# Step 2: Python passes ALL papers to BAML (huge token usage)
+papers_json = json.dumps([p.to_dict() for p in papers])  # 20,000-40,000 tokens!
+
+# Step 3: BAML analyzes papers (can't refine search)
+hypothesis = await b.GenerateHypothesisFromLiterature(
+    papers=papers_json,  # Fixed list, can't iterate
+    research_goal=goal
+)
+
+# Step 4: Python validates citations manually (after generation)
+```
+
+**Tool-Enhanced Approach (New):**
+```python
+# BAML function has direct access to tools
 hypothesis = await b.GenerateHypothesisFromLiteratureWithTools(
     research_goal="Find treatments for liver fibrosis",
     domain="medicine",
@@ -2633,244 +4453,2850 @@ hypothesis = await b.GenerateHypothesisFromLiteratureWithTools(
 )
 
 # LLM process (internal):
-# 1. Calls: search_semantic_scholar("liver fibrosis treatments", limit=20)
-# 2. Analyzes results, notices gap in epigenetic approaches
-# 3. Calls: search_semantic_scholar("epigenetic liver fibrosis", limit=10)
-# 4. Generates hypothesis citing specific papers
-# 5. Calls: verify_citation(doi="10.1038/...") for each citation
-# 6. Returns: HypothesisWithEvidence (0% hallucinated citations)
+# 1. LLM calls: search_semantic_scholar("liver fibrosis treatments", limit=20, year_filter="2020-2024")
+#    → Returns 20 papers (2,000 tokens vs 40,000)
+#
+# 2. LLM analyzes results, notices gap in epigenetic approaches
+#    Calls: search_semantic_scholar("epigenetic liver fibrosis", limit=10)
+#    → Refines search iteratively
+#
+# 3. LLM generates hypothesis citing specific papers
+#
+# 4. LLM calls: verify_citation(doi="10.1038/s41586-023-12345-6")
+#    → Validates citation before returning
+#
+# Result: Zero hallucinated citations, 60-80% token reduction, iterative refinement
 ```
 
-## Tool Registration
+**Concrete Benefits:**
 
-**File:** `src/llm/tool_setup.py`
+1. **Zero Hallucinated Citations**
+   - LLM verifies each citation with `verify_citation` before returning
+   - Current: ~5-10% hallucination rate in citations
+   - With tools: 0% hallucination (validated before output)
+
+2. **Iterative Query Refinement**
+   - LLM can refine search based on initial results
+   - Current: Stuck with initial 20-50 papers from Python
+   - With tools: LLM explores multiple search angles
+
+3. **60-80% Token Reduction**
+   - LLM only fetches papers it actually needs
+   - Current: All 50 papers passed to BAML (40K tokens)
+   - With tools: LLM fetches 5-10 relevant papers (2-4K tokens)
+
+4. **On-Demand Paper Fetching**
+   - LLM can get full details for specific papers of interest
+   - Current: All or nothing (either all abstracts or none)
+   - With tools: Selective deep dive on promising papers
+
+#### Tool Handler Implementation
+
+**File:** `src/literature/tool_handlers.py`
 
 ```python
-from src.llm.tool_registry import ToolRegistry
-from src.llm.data_tool_handlers import *
-from src.llm.action_tool_handlers import *
-from src.context.memory import ContextMemory
+from typing import List
+from src.llm.tool_registry import ToolHandler
+from src.literature.search_client import SemanticScholarClient, Paper
 
 
-def setup_tool_registry(context_memory: ContextMemory) -> ToolRegistry:
-    """
-    Setup and register all system tools.
+class SearchSemanticScholarTool(ToolHandler):
+    """Tool handler for Semantic Scholar search."""
 
-    Returns:
-        Configured ToolRegistry ready for use
-    """
-    registry = ToolRegistry()
+    def __init__(self, search_client: SemanticScholarClient):
+        self.search_client = search_client
 
-    # Data retrieval tools
-    registry.register(
-        name="get_hypothesis_details",
-        handler=GetHypothesisDetailsTool(context_memory),
-        description="Fetch detailed information about a specific hypothesis including Elo rating, category, and summary"
-    )
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Execute Semantic Scholar search."""
+        query = parameters["query"]
+        limit = parameters.get("limit", 20)
+        year_filter = parameters.get("year_filter")
+        min_citations = parameters.get("min_citations", 5)
 
-    registry.register(
-        name="get_hypothesis_reviews",
-        handler=GetHypothesisReviewsTool(context_memory),
-        description="Fetch all reviews for a specific hypothesis with ratings and feedback"
-    )
+        try:
+            papers = await self.search_client.search_papers(
+                query=query,
+                limit=limit,
+                year_filter=year_filter,
+                min_citations=min_citations
+            )
 
-    registry.register(
-        name="get_match_history",
-        handler=GetMatchHistoryTool(context_memory),
-        description="Fetch tournament match history for a hypothesis including wins, losses, and opponents"
-    )
+            # Convert to dict for LLM consumption
+            return [
+                {
+                    "paper_id": p.paper_id,
+                    "title": p.title,
+                    "authors": p.authors,
+                    "year": p.year,
+                    "abstract": p.abstract,
+                    "citation_count": p.citation_count,
+                    "url": p.url
+                }
+                for p in papers
+            ]
+        except Exception as e:
+            # Return LLM-readable error
+            return {
+                "error": f"Search failed: {str(e)}",
+                "suggestion": "Try a different query or broaden search parameters"
+            }
 
-    registry.register(
-        name="get_review_statistics",
-        handler=GetReviewStatisticsTool(context_memory),
-        description="Fetch aggregated review statistics including average ratings and recent activity"
-    )
 
-    # System action tools
-    registry.register(
-        name="update_elo_rating",
-        handler=UpdateEloRatingTool(context_memory),
-        description="Update the Elo rating for a hypothesis after a tournament match"
-    )
+class VerifyCitationTool(ToolHandler):
+    """Tool handler for citation validation."""
 
-    registry.register(
-        name="record_tournament_match",
-        handler=RecordTournamentMatchTool(context_memory),
-        description="Record a tournament match result with winner, loser, and reasoning"
-    )
+    def __init__(self, search_client: SemanticScholarClient):
+        self.search_client = search_client
 
-    return registry
+    async def execute(self, parameters: dict) -> dict:
+        """Verify citation exists."""
+        doi = parameters["doi"]
+
+        try:
+            # Try to fetch paper by DOI
+            paper = await self.search_client.get_paper_details(doi)
+            return {
+                "valid": True,
+                "paper_id": paper.paper_id,
+                "title": paper.title
+            }
+        except Exception:
+            return {
+                "valid": False,
+                "error": f"DOI {doi} not found in Semantic Scholar"
+            }
 ```
 
-## Performance Impact
+#### Integration with GenerationAgent
 
-### Token Usage Reduction
+**Update:** `src/agents/generation.py`
 
-| Agent | BAML Only | Tools + BAML | Savings |
-|-------|-----------|--------------|---------|
-| Ranking Agent | 8000 tokens | 3000 tokens | 62% |
-| Evolution Agent | 6000 tokens | 2000 tokens | 67% |
-| Meta-Review Agent | 10000 tokens | 2500 tokens | 75% |
-| Literature Search | 40000 tokens | 4000 tokens | 90% |
+```python
+class GenerationAgent:
+    """Agent responsible for generating novel hypotheses."""
 
-### Why Tool Calling Reduces Tokens
+    def __init__(
+        self,
+        task_queue: TaskQueue,
+        context_memory: ContextMemory,
+        llm_provider: LLMProvider,
+        tool_registry: ToolRegistry,  # NEW: Tool registry for function calling
+        literature_search_enabled: bool = True
+    ):
+        self.task_queue = task_queue
+        self.context_memory = context_memory
+        self.llm_provider = llm_provider
+        self.tool_registry = tool_registry
+        self.literature_search_enabled = literature_search_enabled
 
-**Without Tools (BAML Only):**
-- Must pass ALL data upfront in prompt
-- Cannot refine or filter based on intermediate results
-- LLM receives irrelevant data it won't use
+        # Register literature search tools
+        if literature_search_enabled:
+            self._register_literature_tools()
 
-**With Tools:**
-- LLM fetches only what it needs
-- Iterative refinement (search → analyze → refine → search again)
-- Fresh data from memory (no stale context)
+    def _register_literature_tools(self):
+        """Register literature search tools."""
+        from src.literature.tool_handlers import (
+            SearchSemanticScholarTool,
+            VerifyCitationTool
+        )
+        from src.literature.search_client import SemanticScholarClient
+
+        search_client = SemanticScholarClient()
+
+        # Register tools
+        self.tool_registry.register(
+            "search_semantic_scholar",
+            SearchSemanticScholarTool(search_client)
+        )
+        self.tool_registry.register(
+            "verify_citation",
+            VerifyCitationTool(search_client)
+        )
+
+    async def generate_hypothesis(
+        self,
+        research_goal: ResearchGoal,
+        generation_method: str = "literature_based"
+    ) -> Hypothesis:
+        """
+        Generate hypothesis with tool-enhanced literature search.
+
+        Uses Argo native tool calling for:
+        - Dynamic literature search
+        - Citation validation
+        - Iterative query refinement
+        """
+
+        # Use tool-enhanced BAML function
+        hypothesis_with_evidence = await b.GenerateHypothesisFromLiteratureWithTools(
+            research_goal=research_goal.description,
+            domain=research_goal.domain or "general",
+            constraints=research_goal.constraints
+        )
+
+        # Convert to Hypothesis model
+        hypothesis = self._create_hypothesis_from_evidence(
+            research_goal=research_goal,
+            evidence=hypothesis_with_evidence
+        )
+
+        # Store in context memory
+        await self.context_memory.store_hypothesis(hypothesis)
+
+        return hypothesis
+```
+
+#### Testing Tool-Enhanced Approach
+
+**File:** `tests/integration/test_phase29_tool_calling.py`
+
+```python
+import pytest
+from src.agents.generation import GenerationAgent
+from src.core.models import ResearchGoal
+
+
+@pytest.mark.asyncio
+async def test_tool_search_semantic_scholar():
+    """Test search_semantic_scholar tool execution."""
+    from src.literature.tool_handlers import SearchSemanticScholarTool
+    from src.literature.search_client import SemanticScholarClient
+
+    tool = SearchSemanticScholarTool(SemanticScholarClient())
+
+    result = await tool.execute({
+        "query": "CRISPR gene editing",
+        "limit": 5,
+        "year_filter": "2023-2024",
+        "min_citations": 10
+    })
+
+    assert isinstance(result, list)
+    assert len(result) > 0
+    assert all("paper_id" in paper for paper in result)
+    assert all(paper["year"] >= 2023 for paper in result)
+
+
+@pytest.mark.asyncio
+async def test_tool_verify_citation():
+    """Test verify_citation tool execution."""
+    from src.literature.tool_handlers import VerifyCitationTool
+    from src.literature.search_client import SemanticScholarClient
+
+    tool = VerifyCitationTool(SemanticScholarClient())
+
+    # Test with real DOI (should exist)
+    result = await tool.execute({
+        "doi": "10.1038/s41586-012-0001-x"  # Example DOI
+    })
+
+    # Should either validate or indicate not found
+    assert "valid" in result
+
+
+@pytest.mark.real_llm
+@pytest.mark.asyncio
+async def test_iterative_query_refinement_real():
+    """Test that LLM can refine search queries iteratively."""
+    generation_agent = GenerationAgent(
+        task_queue=TaskQueue(),
+        context_memory=ContextMemory(),
+        llm_provider=ArgoLLMProvider(),
+        tool_registry=ToolRegistry(),
+        literature_search_enabled=True
+    )
+
+    research_goal = ResearchGoal(
+        description="Find novel epigenetic treatments for liver fibrosis",
+        domain="medicine",
+        constraints=["Must target histone modifications"]
+    )
+
+    hypothesis = await generation_agent.generate_hypothesis(
+        research_goal=research_goal,
+        generation_method="literature_based"
+    )
+
+    # Behavioral expectations
+    assert hypothesis.citations, "Should have citations"
+    assert len(hypothesis.citations) >= 3, "Should cite multiple papers"
+    assert "epigenetic" in hypothesis.summary.lower(), "Should address epigenetics"
+
+    # Key test: Citations should be validated (no hallucinations)
+    # In tool-enhanced approach, LLM calls verify_citation before returning
+    # So all citations MUST be real
+    assert all(citation for citation in hypothesis.citations), "All citations must be valid"
+```
+
+#### Migration Strategy
+
+**Phase 1: Infrastructure** (Week 1)
+1. Implement tool registry and handlers (Phase 7.5)
+2. Create literature search tools
+3. Test tools independently
+
+**Phase 2: BAML Integration** (Week 2)
+1. Create `GenerateHypothesisFromLiteratureWithTools` function
+2. Test with mock tool responses
+3. Update GenerationAgent to use tool-enhanced function
+
+**Phase 3: Validation** (Week 3)
+1. A/B test: 50 hypotheses with tools vs 50 without
+2. Measure: Citation accuracy, token usage, query refinement behavior
+3. Migrate if metrics show improvement (expected: 0% hallucination, 60% token reduction)
+
+**Phase 4: Optimization** (Week 4)
+1. Add intelligent caching for tool responses
+2. Implement rate limiting for Semantic Scholar API
+3. Monitor tool call patterns and optimize
+
+#### Success Metrics
+
+- **Citation Accuracy:** 100% valid citations (0% hallucination)
+- **Token Reduction:** 60-80% fewer tokens vs BAML-only
+- **Query Refinement:** LLM makes 2-3 search calls per hypothesis (evidence of iteration)
+- **Relevance:** >90% of cited papers directly support hypothesis claims
+
+### 3. BAML Functions for Literature Search
+
+**File:** `baml_src/literature_search.baml`
+
+```baml
+class LiteratureSearchQuery {
+    primary_keywords string[]
+    domain string
+    constraints string[]
+    year_range string?
+}
+
+class PaperInsights {
+    key_findings string[]
+    methodologies string[]
+    gaps_identified string[]
+    relevant_mechanisms string[]
+    citation_context string
+}
+
+class HypothesisWithEvidence {
+    hypothesis_summary string
+    supporting_papers PaperCitation[]
+    evidence_strength enum {
+        STRONG
+        MODERATE
+        WEAK
+        SPECULATIVE
+    }
+    novelty_vs_literature string
+}
+
+class PaperCitation {
+    paper_id string
+    title string
+    authors string[]
+    year int
+    relevant_finding string
+    quote string?
+}
+
+// Extract search query from research goal
+function ExtractLiteratureSearchQuery(
+    research_goal: string,
+    domain: string,
+    constraints: string[]
+) -> LiteratureSearchQuery {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are an expert at formulating scientific literature search queries.
+        Your task is to extract optimal search keywords from research goals.
+
+        {{ _.role("user") }}
+        Extract search keywords for this research:
+
+        Research Goal: {{ research_goal }}
+        Domain: {{ domain }}
+        Constraints: {{ constraints }}
+
+        Identify:
+        1. Primary keywords (3-7 most important terms)
+        2. Domain classification (for filtering)
+        3. Any date constraints mentioned
+
+        Focus on terms that would find relevant scientific papers.
+    "#
+}
+
+// Analyze papers to extract insights
+function AnalyzePapersForHypothesis(
+    papers: string,  // JSON string of papers
+    research_goal: string,
+    generation_method: string
+) -> PaperInsights {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a scientific literature analyst.
+        Analyze papers to extract insights for hypothesis generation.
+
+        {{ _.role("user") }}
+        Research Goal: {{ research_goal }}
+        Generation Method: {{ generation_method }}
+
+        Papers Found:
+        {{ papers }}
+
+        Extract:
+        1. Key findings relevant to the research goal
+        2. Methodologies that could be adapted
+        3. Gaps or limitations mentioned in papers
+        4. Mechanisms or pathways discussed
+        5. How these insights relate to the research goal
+
+        Focus on actionable insights for hypothesis generation.
+    "#
+}
+
+// Generate hypothesis grounded in literature
+function GenerateHypothesisFromLiterature(
+    research_goal: string,
+    paper_insights: string,
+    generation_method: string,
+    domain: string
+) -> HypothesisWithEvidence {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are an expert scientific hypothesis generator.
+        Create novel hypotheses grounded in existing literature.
+
+        {{ _.role("user") }}
+        Generate a hypothesis for this research:
+
+        Research Goal: {{ research_goal }}
+        Domain: {{ domain }}
+        Method: {{ generation_method }}
+
+        Literature Insights:
+        {{ paper_insights }}
+
+        Requirements:
+        1. Build on existing findings but propose something novel
+        2. Cite specific papers as evidence
+        3. Explain how this extends current knowledge
+        4. Include direct quotes when possible
+        5. Rate evidence strength honestly
+
+        The hypothesis should be testable and grounded in the literature.
+    "#
+}
+
+// Verify hypothesis against literature (paper-qa integration)
+function VerifyHypothesisWithDeepSearch(
+    hypothesis_summary: string,
+    domain: string,
+    evidence_sources: string
+) -> HypothesisWithEvidence {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a scientific fact-checker.
+        Verify hypotheses against deep literature evidence.
+
+        {{ _.role("user") }}
+        Verify this hypothesis:
+
+        Hypothesis: {{ hypothesis_summary }}
+        Domain: {{ domain }}
+
+        Evidence from Literature:
+        {{ evidence_sources }}
+
+        Provide:
+        1. Supporting evidence with citations
+        2. Contradicting evidence (if any)
+        3. Strength of evidence assessment
+        4. Novelty vs existing literature
+        5. Direct quotes supporting/refuting claims
+
+        Be rigorous and cite specific papers.
+    "#
+}
+```
+
+### 3. Integration with GenerationAgent
+
+**Update:** `src/agents/generation.py`
+
+Add literature search before hypothesis generation:
+
+```python
+from src.literature.search_client import SemanticScholarClient, Paper
+from baml_client import b
+from baml_client.types import LiteratureSearchQuery, PaperInsights
+
+
+class GenerationAgent:
+    """Agent responsible for generating novel hypotheses."""
+
+    def __init__(
+        self,
+        task_queue: TaskQueue,
+        context_memory: ContextMemory,
+        llm_provider: LLMProvider,
+        literature_search_enabled: bool = True
+    ):
+        self.task_queue = task_queue
+        self.context_memory = context_memory
+        self.llm_provider = llm_provider
+        self.literature_search_enabled = literature_search_enabled
+
+        # Initialize literature search client
+        self.search_client = SemanticScholarClient() if literature_search_enabled else None
+
+    async def generate_hypothesis(
+        self,
+        research_goal: ResearchGoal,
+        generation_method: str = "literature_based"
+    ) -> Hypothesis:
+        """
+        Generate hypothesis with literature grounding.
+
+        Process:
+        1. Extract search query from research goal
+        2. Search Semantic Scholar for relevant papers
+        3. Analyze papers to extract insights
+        4. Generate hypothesis grounded in findings
+        5. Include citations in hypothesis
+        """
+
+        # Step 1: Extract search query
+        search_query = await self._extract_search_query(research_goal)
+
+        # Step 2: Search literature
+        papers = await self._search_literature(search_query)
+
+        # Step 3: Analyze papers
+        insights = await self._analyze_papers(
+            papers=papers,
+            research_goal=research_goal,
+            generation_method=generation_method
+        )
+
+        # Step 4: Generate hypothesis with citations
+        hypothesis_with_evidence = await self._generate_from_literature(
+            research_goal=research_goal,
+            insights=insights,
+            generation_method=generation_method
+        )
+
+        # Step 5: Convert to Hypothesis model with citations
+        hypothesis = self._create_hypothesis_with_citations(
+            research_goal=research_goal,
+            evidence=hypothesis_with_evidence,
+            papers=papers
+        )
+
+        # Store in context memory
+        await self.context_memory.store_hypothesis(hypothesis)
+
+        return hypothesis
+
+    async def _extract_search_query(
+        self,
+        research_goal: ResearchGoal
+    ) -> LiteratureSearchQuery:
+        """Extract optimal search query from research goal."""
+        return await b.ExtractLiteratureSearchQuery(
+            research_goal=research_goal.description,
+            domain=research_goal.domain or "general",
+            constraints=research_goal.constraints
+        )
+
+    async def _search_literature(
+        self,
+        query: LiteratureSearchQuery,
+        limit: int = 20
+    ) -> List[Paper]:
+        """Search Semantic Scholar for relevant papers."""
+        if not self.search_client:
+            return []
+
+        # Construct search string from keywords
+        search_string = " ".join(query.primary_keywords)
+
+        # Search with filters
+        papers = await self.search_client.search_papers(
+            query=search_string,
+            limit=limit,
+            year_filter=query.year_range,
+            min_citations=5  # Filter low-quality papers
+        )
+
+        return papers
+
+    async def _analyze_papers(
+        self,
+        papers: List[Paper],
+        research_goal: ResearchGoal,
+        generation_method: str
+    ) -> PaperInsights:
+        """Analyze papers to extract insights for hypothesis generation."""
+
+        # Convert papers to JSON for BAML
+        papers_json = json.dumps([
+            {
+                "title": p.title,
+                "authors": p.authors,
+                "year": p.year,
+                "abstract": p.abstract,
+                "citations": p.citation_count
+            }
+            for p in papers
+        ], indent=2)
+
+        insights = await b.AnalyzePapersForHypothesis(
+            papers=papers_json,
+            research_goal=research_goal.description,
+            generation_method=generation_method
+        )
+
+        return insights
+
+    async def _generate_from_literature(
+        self,
+        research_goal: ResearchGoal,
+        insights: PaperInsights,
+        generation_method: str
+    ) -> HypothesisWithEvidence:
+        """Generate hypothesis grounded in literature insights."""
+
+        # Convert insights to string for BAML
+        insights_str = json.dumps({
+            "key_findings": insights.key_findings,
+            "methodologies": insights.methodologies,
+            "gaps": insights.gaps_identified,
+            "mechanisms": insights.relevant_mechanisms,
+            "context": insights.citation_context
+        }, indent=2)
+
+        hypothesis = await b.GenerateHypothesisFromLiterature(
+            research_goal=research_goal.description,
+            paper_insights=insights_str,
+            generation_method=generation_method,
+            domain=research_goal.domain or "general"
+        )
+
+        return hypothesis
+
+    def _create_hypothesis_with_citations(
+        self,
+        research_goal: ResearchGoal,
+        evidence: HypothesisWithEvidence,
+        papers: List[Paper]
+    ) -> Hypothesis:
+        """Create Hypothesis object with citations from evidence."""
+
+        # Create citation map
+        paper_map = {p.paper_id: p for p in papers}
+
+        # Format citations
+        citations = []
+        for citation in evidence.supporting_papers:
+            if citation.paper_id in paper_map:
+                paper = paper_map[citation.paper_id]
+                citations.append(
+                    f"{', '.join(paper.authors[:3])} et al. ({paper.year}). "
+                    f"{paper.title}. {paper.url}"
+                )
+
+        # Create hypothesis with literature grounding
+        hypothesis = Hypothesis(
+            research_goal_id=research_goal.id,
+            summary=evidence.hypothesis_summary,
+            category="literature_based",
+            confidence_score=self._evidence_to_confidence(evidence.evidence_strength),
+            novelty_claim=evidence.novelty_vs_literature,
+            assumptions=[],  # Extract from summary if needed
+            testable_predictions=[],  # Extract from summary if needed
+            required_resources=[],  # Extract from summary if needed
+            citations=citations,
+            metadata={
+                "literature_search": True,
+                "papers_analyzed": len(papers),
+                "evidence_strength": evidence.evidence_strength,
+                "generation_method": "literature_based"
+            }
+        )
+
+        return hypothesis
+
+    def _evidence_to_confidence(self, strength: str) -> float:
+        """Convert evidence strength to confidence score."""
+        mapping = {
+            "STRONG": 0.9,
+            "MODERATE": 0.7,
+            "WEAK": 0.5,
+            "SPECULATIVE": 0.3
+        }
+        return mapping.get(strength, 0.5)
+```
+
+### 4. Optional: paper-qa Integration
+
+**File:** `src/literature/paperqa_client.py`
+
+```python
+from typing import Optional
+from paperqa import Docs, Settings, Answer
+
+
+class PaperQAClient:
+    """Client for deep literature verification using paper-qa."""
+
+    def __init__(self, paper_directory: str, llm_model: str = "gpt-4"):
+        """
+        Initialize paper-qa client.
+
+        Args:
+            paper_directory: Directory containing PDF papers
+            llm_model: LLM model to use for evidence extraction
+        """
+        self.settings = Settings(
+            paper_directory=paper_directory,
+            llm=llm_model,
+            summary_llm=llm_model
+        )
+        self.docs = Docs()
+
+    async def verify_hypothesis(
+        self,
+        hypothesis_summary: str,
+        max_sources: int = 5
+    ) -> Answer:
+        """
+        Verify hypothesis against literature using paper-qa.
+
+        Args:
+            hypothesis_summary: Hypothesis to verify
+            max_sources: Maximum number of source papers to cite
+
+        Returns:
+            Answer object with evidence and citations
+        """
+
+        # Construct verification query
+        query = f"What evidence exists for or against this claim: {hypothesis_summary}"
+
+        # Search papers and extract evidence
+        answer = await self.docs.aquery(
+            query=query,
+            settings=self.settings,
+            max_sources=max_sources
+        )
+
+        return answer
+
+    def format_evidence(self, answer: Answer) -> dict:
+        """Format paper-qa answer for hypothesis verification."""
+        return {
+            "answer": answer.answer,
+            "citations": [
+                {
+                    "text": ref.text,
+                    "source": ref.source,
+                    "page": ref.page
+                }
+                for ref in answer.references
+            ],
+            "confidence": answer.confidence,
+            "evidence_summary": answer.summary
+        }
+```
+
+**Integration with ReflectionAgent for deep verification:**
+
+```python
+class ReflectionAgent:
+    """Agent responsible for reviewing and critiquing hypotheses."""
+
+    def __init__(
+        self,
+        # ... existing params ...
+        paperqa_client: Optional[PaperQAClient] = None
+    ):
+        # ... existing init ...
+        self.paperqa_client = paperqa_client
+
+    async def review_hypothesis_with_verification(
+        self,
+        hypothesis: Hypothesis,
+        use_deep_search: bool = False
+    ) -> Review:
+        """
+        Review hypothesis with optional deep literature verification.
+
+        Args:
+            hypothesis: Hypothesis to review
+            use_deep_search: Whether to use paper-qa for deep verification
+        """
+
+        # Standard review
+        review = await self.review_hypothesis(hypothesis)
+
+        # Optional deep verification for top hypotheses
+        if use_deep_search and self.paperqa_client:
+            verification = await self.paperqa_client.verify_hypothesis(
+                hypothesis_summary=hypothesis.summary
+            )
+
+            evidence = self.paperqa_client.format_evidence(verification)
+
+            # Update review with deep evidence
+            review.metadata["deep_verification"] = evidence
+            review.metadata["verification_confidence"] = evidence["confidence"]
+
+            # Adjust review scores based on verification
+            if evidence["confidence"] > 0.8:
+                review.scores["scientific_validity"] = min(
+                    review.scores["scientific_validity"] + 0.1,
+                    1.0
+                )
+
+        return review
+```
+
+## Configuration
+
+**File:** `src/config.py`
+
+Add literature search configuration:
+
+```python
+@dataclass
+class LiteratureSearchConfig:
+    """Configuration for literature search integration."""
+
+    # Semantic Scholar settings
+    enabled: bool = True
+    semantic_scholar_api_key: Optional[str] = None  # For higher rate limits
+    max_papers_per_search: int = 20
+    min_citations: int = 5
+    year_filter: Optional[str] = None  # e.g., "2020-2024"
+
+    # paper-qa settings (optional)
+    paperqa_enabled: bool = False
+    paperqa_directory: Optional[str] = None
+    paperqa_llm_model: str = "gpt-4"
+    paperqa_max_sources: int = 5
+
+    # Performance settings
+    cache_enabled: bool = True
+    cache_ttl_hours: int = 24
+    rate_limit_delay_ms: int = 200  # Delay between requests
+
+
+# Environment variable loading
+def load_literature_config() -> LiteratureSearchConfig:
+    """Load literature search config from environment."""
+    return LiteratureSearchConfig(
+        enabled=os.getenv("LITERATURE_SEARCH_ENABLED", "true").lower() == "true",
+        semantic_scholar_api_key=os.getenv("SEMANTIC_SCHOLAR_API_KEY"),
+        max_papers_per_search=int(os.getenv("MAX_PAPERS_PER_SEARCH", "20")),
+        min_citations=int(os.getenv("MIN_PAPER_CITATIONS", "5")),
+        year_filter=os.getenv("PAPER_YEAR_FILTER"),
+
+        paperqa_enabled=os.getenv("PAPERQA_ENABLED", "false").lower() == "true",
+        paperqa_directory=os.getenv("PAPERQA_PAPER_DIR"),
+        paperqa_llm_model=os.getenv("PAPERQA_LLM_MODEL", "gpt-4"),
+        paperqa_max_sources=int(os.getenv("PAPERQA_MAX_SOURCES", "5")),
+
+        cache_enabled=os.getenv("LITERATURE_CACHE_ENABLED", "true").lower() == "true",
+        cache_ttl_hours=int(os.getenv("LITERATURE_CACHE_TTL_HOURS", "24")),
+        rate_limit_delay_ms=int(os.getenv("LITERATURE_RATE_LIMIT_MS", "200"))
+    )
+```
 
 ## Testing Requirements
 
 ### Unit Tests
 
-**File:** `tests/unit/test_tool_registry.py`
+**File:** `tests/unit/test_literature_search.py`
 
 ```python
 import pytest
-from src.llm.tool_registry import ToolRegistry, ToolHandler
+from src.literature.search_client import SemanticScholarClient, Paper
 
 
-class MockTool(ToolHandler):
-    async def execute(self, parameters):
-        return {"result": "success"}
+@pytest.mark.asyncio
+async def test_semantic_scholar_search():
+    """Test Semantic Scholar API integration."""
+    client = SemanticScholarClient()
 
-
-def test_register_tool():
-    """Test tool registration."""
-    registry = ToolRegistry()
-
-    registry.register(
-        name="mock_tool",
-        handler=MockTool(),
-        description="A mock tool for testing"
+    papers = await client.search_papers(
+        query="CRISPR gene editing",
+        limit=5
     )
 
-    assert "mock_tool" in registry.list_tools()
-    tool = registry.get_tool("mock_tool")
-    assert tool.name == "mock_tool"
+    assert len(papers) > 0
+    assert all(isinstance(p, Paper) for p in papers)
+    assert all(p.title for p in papers)
+    assert all(p.abstract for p in papers)
 
 
-def test_get_tools_for_llm():
-    """Test OpenAI function format generation."""
-    registry = ToolRegistry()
+@pytest.mark.asyncio
+async def test_search_with_filters():
+    """Test search with year and citation filters."""
+    client = SemanticScholarClient()
 
-    registry.register(
-        name="test_tool",
-        handler=MockTool(),
-        description="Test tool",
-        parameters={
-            "type": "object",
-            "properties": {
-                "param1": {"type": "string"}
-            }
-        }
+    papers = await client.search_papers(
+        query="machine learning",
+        limit=10,
+        year_filter="2020-2024",
+        min_citations=50
     )
 
-    tools = registry.get_tools_for_llm()
+    assert all(p.year >= 2020 for p in papers)
+    assert all(p.citation_count >= 50 for p in papers)
 
-    assert len(tools) == 1
-    assert tools[0]["type"] == "function"
-    assert tools[0]["function"]["name"] == "test_tool"
+
+@pytest.mark.asyncio
+async def test_literature_search_baml_functions():
+    """Test BAML functions for literature search."""
+    from baml_client import b
+
+    # Test query extraction
+    query = await b.ExtractLiteratureSearchQuery(
+        research_goal="Find treatments for liver fibrosis",
+        domain="medicine",
+        constraints=["Must be drug-based", "Published after 2020"]
+    )
+
+    assert len(query.primary_keywords) >= 3
+    assert query.domain == "medicine"
+
+    # Test paper analysis
+    papers_json = json.dumps([{
+        "title": "Novel HDAC inhibitor for fibrosis",
+        "abstract": "We discovered a new compound...",
+        "year": 2023
+    }])
+
+    insights = await b.AnalyzePapersForHypothesis(
+        papers=papers_json,
+        research_goal="Find treatments for liver fibrosis",
+        generation_method="literature_based"
+    )
+
+    assert len(insights.key_findings) > 0
 ```
 
 ### Integration Tests
 
-**File:** `tests/integration/test_tool_execution.py`
+**File:** `tests/integration/test_phase29_literature_search.py`
 
 ```python
 import pytest
-from src.llm.tool_registry import ToolRegistry
-from src.llm.tool_executor import ToolExecutor
-from src.llm.data_tool_handlers import GetHypothesisDetailsTool
+from src.agents.generation import GenerationAgent
+from src.core.models import ResearchGoal
 
 
 @pytest.mark.asyncio
-async def test_tool_execution(mock_context_memory):
-    """Test end-to-end tool execution."""
-    registry = ToolRegistry()
+async def test_generation_with_literature_search(
+    generation_agent: GenerationAgent,
+    mock_task_queue,
+    mock_context_memory
+):
+    """Test hypothesis generation with literature search."""
 
-    registry.register(
-        name="get_hypothesis_details",
-        handler=GetHypothesisDetailsTool(mock_context_memory),
-        description="Get hypothesis details"
+    research_goal = ResearchGoal(
+        description="Find novel treatments for Alzheimer's disease",
+        domain="neuroscience",
+        constraints=["Must target amyloid beta", "Published after 2020"]
     )
 
-    executor = ToolExecutor(registry)
-
-    result = await executor.execute(
-        tool_name="get_hypothesis_details",
-        parameters={"hypothesis_id": "hyp_test123"}
+    hypothesis = await generation_agent.generate_hypothesis(
+        research_goal=research_goal,
+        generation_method="literature_based"
     )
 
-    assert "id" in result
-    assert result["id"] == "hyp_test123"
+    # Verify hypothesis has literature grounding
+    assert hypothesis.citations
+    assert len(hypothesis.citations) >= 3
+    assert hypothesis.metadata.get("literature_search") is True
+    assert hypothesis.metadata.get("papers_analyzed", 0) > 0
+
+    # Verify citations are properly formatted
+    for citation in hypothesis.citations:
+        assert "et al." in citation or len(citation.split(",")) >= 2
+        assert any(str(year) in citation for year in range(2020, 2025))
+
+
+@pytest.mark.real_llm
+@pytest.mark.asyncio
+async def test_literature_search_real_api():
+    """Test actual Semantic Scholar API (real LLM test)."""
+    from src.literature.search_client import SemanticScholarClient
+
+    client = SemanticScholarClient()
+
+    papers = await client.search_papers(
+        query="CRISPR Cas9 gene editing",
+        limit=10,
+        year_filter="2023-2024",
+        min_citations=10
+    )
+
+    # Behavioral expectations
+    assert len(papers) > 0, "Should find recent CRISPR papers"
+    assert all(p.citation_count >= 10 for p in papers), "All papers should meet citation threshold"
+    assert all(2023 <= p.year <= 2024 for p in papers), "All papers should be recent"
+    assert any("CRISPR" in p.title for p in papers), "Results should be relevant"
+
+
+@pytest.mark.real_llm
+@pytest.mark.asyncio
+async def test_hypothesis_generation_with_real_literature():
+    """Test end-to-end hypothesis generation with real literature (real LLM test)."""
+    # Initialize with real clients
+    generation_agent = GenerationAgent(
+        task_queue=TaskQueue(),
+        context_memory=ContextMemory(),
+        llm_provider=ArgoLLMProvider(),
+        literature_search_enabled=True
+    )
+
+    research_goal = ResearchGoal(
+        description="Discover novel approaches to reverse aging in humans",
+        domain="biology",
+        constraints=["Must be evidence-based", "Focus on cellular mechanisms"]
+    )
+
+    hypothesis = await generation_agent.generate_hypothesis(
+        research_goal=research_goal,
+        generation_method="literature_based"
+    )
+
+    # Behavioral expectations
+    assert hypothesis.citations, "Should include citations"
+    assert len(hypothesis.citations) >= 3, "Should cite multiple papers"
+    assert "aging" in hypothesis.summary.lower(), "Should address aging"
+    assert hypothesis.confidence_score > 0.5, "Should have reasonable confidence"
+
+    # Verify citations are real papers
+    for citation in hypothesis.citations[:3]:
+        assert any(str(year) in citation for year in range(2015, 2025))
+        assert "et al." in citation or "," in citation  # Author format
 ```
 
-## Domain-Specific Tool Implementations
+## Cost Analysis
 
-### Literature Search Tools
+**With Argonne Network Access (Your Situation):**
 
-See `specs/029-scientific-literature-search.md` for:
-- SearchSemanticScholarTool (lines 468-508)
-- VerifyCitationTool (lines 510-533)
-- GetPaperDetailsTool
-- DownloadPDFTool (paper-qa)
+**Semantic Scholar API:**
+- Cost: FREE (5,000 requests per 5 minutes)
+- Speed: ~200-500ms per request
+- Coverage: 200M+ papers
 
-### Conversational AI Tools
+**Argo LLM Models:**
+- Cost: FREE (on Argonne network)
+- Models: gpt4o, claude-opus-4, gemini-2.5-pro, etc.
 
-See `specs/031-conversational-ai-architecture.md` for:
-- StartResearchTool (lines 812-837)
-- GenerateHypothesesTool (lines 839-868)
-- GetTopHypothesesTool (lines 870-906)
-- ReviewHypothesisTool
-- RankHypothesesTool
-- EvolveHypothesisTool
-- GetResearchStatusTool
+**paper-qa with Argo:**
+- Paper access: FREE (Argonne lab subscriptions)
+- LLM calls: FREE (uses Argo models, not OpenAI)
+- Embeddings: FREE (Argo supports embeddings endpoint)
+
+**Per 100 Hypotheses:**
+- Semantic Scholar search: FREE
+- BAML analysis (Argo): FREE
+- paper-qa verification (Argo): FREE
+- **Total cost: $0.00** 🎉
+
+**Recommendation:** Use BOTH Semantic Scholar AND paper-qa liberally since both are free for you!
+
+**Without Argonne Access (General Users):**
+- Semantic Scholar + BAML (OpenAI): ~$6 per 100 hypotheses
+- With paper-qa verification: ~$16-36 per 100 hypotheses
+- paper-qa only: ~$100-300 per 100 hypotheses
 
 ## Implementation Phases
 
-### Phase 7.6: Core Infrastructure (This Spec)
+### Phase 1: Semantic Scholar Integration (Required)
+**Estimated Time:** 2-3 weeks
 
 Tasks:
-1. Implement ToolRegistry with auto-schema generation
-2. Implement ToolExecutor with error handling
-3. Create data retrieval tool handlers
-4. Create system action tool handlers
-5. Implement tool_setup.py for registration
-6. Write unit tests for registry and executor
-7. Write integration tests for tool execution
-8. Update agent base class to accept ToolRegistry
+1. Implement SemanticScholarClient with async HTTP client
+2. Add BAML functions for literature search
+3. Update GenerationAgent to use literature search
+4. Add configuration for literature search settings
+5. Implement caching to avoid redundant API calls
+6. Write unit tests for search client
+7. Write integration tests for generation with literature
+8. Add real LLM tests for API validation
 
-### Phase 19: Literature Search Tools
+### Phase 2: paper-qa Integration (Optional)
+**Estimated Time:** 1-2 weeks
 
-See `specs/029-scientific-literature-search.md`
+Tasks:
+1. Implement PaperQAClient wrapper
+2. Add paper collection/indexing workflow
+3. Update ReflectionAgent with deep verification option
+4. Add selective verification for top hypotheses
+5. Write tests for paper-qa integration
+6. Document paper collection best practices
 
-### Phase 21: Conversational AI Tools
+### Phase 3: Optimization (Future)
+**Estimated Time:** 1 week
 
-See `specs/031-conversational-ai-architecture.md`
+Tasks:
+1. Implement intelligent caching strategy
+2. Add paper relevance scoring
+3. Optimize search query construction
+4. Add citation validation
+5. Implement paper recommendation system
 
 ## Success Criteria
 
-1. **Tool Registration**: All core tools registered and available
-2. **Schema Generation**: Auto-generated schemas match manual definitions
-3. **Execution**: Tools execute correctly with proper error handling
-4. **Token Reduction**: 40-60% reduction in Ranking/Evolution agents
-5. **Coverage**: >80% test coverage for tool infrastructure
-6. **Integration**: Agents can use tools without BAML fallback
+1. **Literature Grounding:** 100% of hypotheses include real paper citations
+2. **Citation Quality:** Average 3-5 citations per hypothesis
+3. **Search Relevance:** >80% of retrieved papers relevant to research goal
+4. **Performance:** Literature search adds <5 seconds to generation time
+5. **Cost:** <$0.10 per hypothesis with Semantic Scholar
+6. **Accuracy:** >90% of citations are valid (no hallucinated papers)
+7. **Coverage:** Search finds papers published in last 5 years when available
+
+## Open Questions
+
+1. Should we implement citation validation (check paper IDs actually exist)?
+2. How to handle domains with limited literature (emerging fields)?
+3. Should we cache paper abstracts locally to reduce API calls?
+4. How to prioritize recent papers vs highly-cited papers?
+5. Should paper-qa be integrated in Phase 1 or deferred to Phase 2?
 
 ## References
 
-- **BAML vs Tool Calling**: `docs/baml-vs-tool-calling.md`
-- **Literature Search Tools**: `specs/029-scientific-literature-search.md` (lines 269-694)
-- **Conversational AI Tools**: `specs/031-conversational-ai-architecture.md` (lines 456-1027)
-- **Argo Gateway**: `specs/024-argo-gateway-integration.md`
-- **LLM Abstraction**: `specs/023-llm-abstraction.md`
+- Semantic Scholar API: https://api.semanticscholar.org/
+- paper-qa: https://github.com/Future-House/paper-qa
+- Research findings: `specs-source/references/RESEARCH_SUMMARY.md`
+- Cost analysis: `specs-source/references/RESEARCH_SUMMARY.md` (Section 1.4)
+
+---
+
+### 017c integration architecture
+
+# Integration Architecture Specification
+
+**Type**: System Architecture
+**Interactions**: CLI Interface, MCP Server, All Agents, Context Memory, Task Queue
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 004-multi-agent-architecture.md - Agent collaboration patterns
+- Read: 017a-cli-interface.md - CLI technical specification
+- Read: 017b-mcp-server.md - MCP server technical specification
+
+## Purpose
+
+This specification defines the integration architecture that enables CLI and MCP interfaces to share core business logic while providing distinct user experiences. The architecture ensures consistency, reduces code duplication, and maintains the system's core principles across all interfaces.
+
+## Architecture Overview
+
+### Layered Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        User Layer                               │
+│                                                                 │
+│  ┌─────────────────────────┬──────────────────────────────┐   │
+│  │   CLI Interface         │   MCP Server Interface       │   │
+│  │   (Typer-based)         │   (FastMCP-based)            │   │
+│  │   - Commands            │   - Tools                    │   │
+│  │   - Shell interaction   │   - Resources                │   │
+│  │   - Human-friendly UX   │   - Prompt templates         │   │
+│  │   - Exit codes          │   - OAuth 2.1                │   │
+│  └─────────────────────────┴──────────────────────────────┘   │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                  Interface Adapter Layer                        │
+│                                                                 │
+│  - CLI commands → Business logic calls                          │
+│  - MCP tools → Business logic calls                             │
+│  - Format conversions (JSON, YAML, Markdown, Text)             │
+│  - Authentication handling (Local, OAuth)                      │
+│  - Error translation (Exit codes vs JSON errors)               │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                   Business Logic Layer                          │
+│                         (SHARED)                                │
+│                                                                 │
+│  ┌──────────────────┬──────────────────┬──────────────────┐    │
+│  │ ResearchManager  │ HypothesisManager│  ReviewManager   │    │
+│  │                  │                  │                  │    │
+│  │ - start          │ - generate       │ - create_review  │    │
+│  │ - get_status     │ - evolve         │ - get_review     │    │
+│  │ - list           │ - list           │ - list           │    │
+│  │ - pause/resume   │ - get_details    │                  │    │
+│  │ - export_results │                  │                  │    │
+│  └──────────────────┴──────────────────┴──────────────────┘    │
+│                                                                 │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              RankingManager                              │  │
+│  │  - run_tournament                                        │  │
+│  │  - update_elo_scores                                     │  │
+│  └──────────────────────────────────────────────────────────┘  │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                      Agent Layer                                │
+│                      (EXISTING)                                 │
+│                                                                 │
+│  SupervisorAgent, GenerationAgent, ReflectionAgent,            │
+│  RankingAgent, EvolutionAgent, ProximityAgent,                 │
+│  MetaReviewAgent                                               │
+│                                                                 │
+│  (See specs 005-012 for detailed agent behaviors)              │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                   Infrastructure Layer                          │
+│                      (EXISTING)                                 │
+│                                                                 │
+│  - TaskQueue (spec 006): Work distribution                     │
+│  - ContextMemory (spec 015): State persistence                 │
+│  - LLMProvider (specs 023, 024): BAML → Argo Gateway           │
+│  - SafetyFramework (spec 020): Multi-layer protection          │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Core Principle: Shared Business Logic
+
+### Why Share Business Logic?
+
+1. **Consistency**: CLI and MCP produce identical results for same operations
+2. **Maintainability**: Single source of truth for business rules
+3. **Testability**: Test once, works everywhere
+4. **Efficiency**: Avoid code duplication
+
+### What to Share vs. What to Separate
+
+**Shared (Business Logic Layer)**:
+- Research lifecycle management
+- Hypothesis generation/evolution logic
+- Review creation and storage
+- Tournament ranking algorithms
+- Result formatting (core logic)
+
+**Separate (Interface Adapters)**:
+- CLI command parsing
+- MCP tool definitions
+- Authentication mechanisms (local vs OAuth)
+- Output formatting (JSON vs text)
+- Error presentation (exit codes vs JSON)
+
+## Business Logic Layer
+
+### ResearchManager
+
+Central manager for research project operations.
+
+```python
+from typing import Optional
+from dataclasses import dataclass
+from datetime import datetime
+
+from src.core.context_memory import ContextMemory
+from src.core.task_queue import TaskQueue
+from src.agents.supervisor import SupervisorAgent
+from src.core.models import ResearchProject, ResearchStatus
+
+class ResearchManager:
+    """Manages research project lifecycle.
+
+    Used by BOTH CLI and MCP interfaces.
+    """
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        task_queue: TaskQueue,
+        supervisor: SupervisorAgent
+    ):
+        self.context_memory = context_memory
+        self.task_queue = task_queue
+        self.supervisor = supervisor
+
+    async def start_research(
+        self,
+        goal: str,
+        domain: Optional[str] = None,
+        hypothesis_count: int = 20
+    ) -> ResearchProject:
+        """Start new research project.
+
+        Used by:
+        - CLI: co-scientist research start
+        - MCP: start_research tool
+
+        Returns:
+            ResearchProject with id, goal, domain, status, etc.
+        """
+        # Validate goal (spec 020 - Safety Framework)
+        from src.core.safety import validate_research_goal
+        validate_research_goal(goal)  # Raises ValueError if unsafe
+
+        # Generate research ID
+        research_id = f"res_{uuid.uuid4().hex[:8]}"
+
+        # Store in Context Memory
+        await self.context_memory.set(f"research:{research_id}:goal", goal)
+        await self.context_memory.set(f"research:{research_id}:domain", domain)
+        await self.context_memory.set(f"research:{research_id}:status", "initializing")
+        await self.context_memory.set(
+            f"research:{research_id}:created_at",
+            datetime.utcnow().isoformat()
+        )
+
+        # Submit initial generation tasks via Supervisor
+        await self.supervisor.create_task(
+            agent_type="generation",
+            priority=3,
+            parameters={
+                "research_id": research_id,
+                "goal": goal,
+                "domain": domain,
+                "count": hypothesis_count
+            }
+        )
+
+        # Return project object
+        return ResearchProject(
+            id=research_id,
+            goal=goal,
+            domain=domain or "general",
+            status="initializing",
+            created_at=datetime.utcnow(),
+            hypothesis_count=0
+        )
+
+    async def get_status(self, research_id: str) -> ResearchStatus:
+        """Get research project status.
+
+        Used by:
+        - CLI: co-scientist research status
+        - MCP: get_research_status tool
+
+        Returns:
+            ResearchStatus with progress, hypothesis counts, top candidate
+        """
+        # Fetch from Context Memory
+        goal = await self.context_memory.get(f"research:{research_id}:goal")
+
+        if not goal:
+            raise ValueError(f"Research project not found: {research_id}")
+
+        status = await self.context_memory.get(f"research:{research_id}:status")
+
+        # Get hypotheses and reviews
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        all_reviews = await self.context_memory.get("reviews") or []
+
+        # Filter by research ID
+        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
+        reviews = [r for r in all_reviews if r.get("research_id") == research_id]
+
+        # Get top hypothesis
+        sorted_hyps = sorted(hypotheses, key=lambda h: h.get("elo_score", 1000), reverse=True)
+        top_hypothesis = sorted_hyps[0] if sorted_hyps else None
+
+        # Calculate progress
+        progress = len(reviews) / max(len(hypotheses), 1)
+
+        return ResearchStatus(
+            research_id=research_id,
+            goal=goal,
+            status=status,
+            progress=progress,
+            hypotheses_generated=len(hypotheses),
+            hypotheses_reviewed=len(reviews),
+            top_hypothesis=top_hypothesis
+        )
+```
+
+### HypothesisManager
+
+Central manager for hypothesis operations.
+
+```python
+class HypothesisManager:
+    """Manages hypothesis lifecycle.
+
+    Used by BOTH CLI and MCP interfaces.
+    """
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        supervisor: SupervisorAgent
+    ):
+        self.context_memory = context_memory
+        self.supervisor = supervisor
+
+    async def generate(
+        self,
+        research_id: str,
+        count: int = 10,
+        method: str = "literature_based"
+    ) -> list[Hypothesis]:
+        """Generate new hypotheses.
+
+        Used by:
+        - CLI: co-scientist hypotheses generate
+        - MCP: generate_hypotheses tool
+        """
+        # Validate parameters
+        if count > 50:
+            raise ValueError("Maximum 50 hypotheses per generation")
+
+        # Get research goal
+        goal = await self.context_memory.get(f"research:{research_id}:goal")
+        if not goal:
+            raise ValueError(f"Research not found: {research_id}")
+
+        # Submit generation task to Supervisor
+        task = await self.supervisor.create_task(
+            agent_type="generation",
+            priority=3,
+            parameters={
+                "research_id": research_id,
+                "goal": goal,
+                "count": count,
+                "method": method
+            }
+        )
+
+        # Wait for completion (blocking)
+        result = await self._wait_for_task(task.id)
+
+        # Store hypotheses in Context Memory
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        for hyp in result["hypotheses"]:
+            hyp["research_id"] = research_id
+            all_hypotheses.append(hyp)
+        await self.context_memory.set("hypotheses", all_hypotheses)
+
+        return result["hypotheses"]
+
+    async def evolve(
+        self,
+        hypothesis_id: str,
+        strategy: str = "refine"
+    ) -> Hypothesis:
+        """Evolve existing hypothesis.
+
+        Used by:
+        - CLI: co-scientist hypotheses evolve
+        - MCP: evolve_hypothesis tool
+        """
+        # Get original hypothesis
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+        hypothesis = next((h for h in all_hypotheses if h["id"] == hypothesis_id), None)
+
+        if not hypothesis:
+            raise ValueError(f"Hypothesis not found: {hypothesis_id}")
+
+        # Submit evolution task
+        task = await self.supervisor.create_task(
+            agent_type="evolution",
+            priority=2,
+            parameters={
+                "hypothesis_id": hypothesis_id,
+                "strategy": strategy
+            }
+        )
+
+        # Wait for completion
+        result = await self._wait_for_task(task.id)
+
+        # Store evolved hypothesis (new ID)
+        evolved = result["evolved_hypothesis"]
+        all_hypotheses.append(evolved)
+        await self.context_memory.set("hypotheses", all_hypotheses)
+
+        return evolved
+
+    async def list(
+        self,
+        research_id: str,
+        min_elo: Optional[float] = None,
+        status: Optional[str] = None,
+        limit: int = 50
+    ) -> list[Hypothesis]:
+        """List hypotheses with filtering.
+
+        Used by:
+        - CLI: co-scientist hypotheses list
+        - MCP: list_hypotheses tool
+        """
+        # Get all hypotheses
+        all_hypotheses = await self.context_memory.get("hypotheses") or []
+
+        # Filter by research ID
+        hypotheses = [h for h in all_hypotheses if h.get("research_id") == research_id]
+
+        # Apply filters
+        if min_elo is not None:
+            hypotheses = [h for h in hypotheses if h.get("elo_score", 0) >= min_elo]
+
+        if status is not None:
+            hypotheses = [h for h in hypotheses if h.get("status") == status]
+
+        # Sort by ELO (descending)
+        hypotheses.sort(key=lambda h: h.get("elo_score", 1000), reverse=True)
+
+        # Limit results
+        return hypotheses[:limit]
+```
+
+### ReviewManager and RankingManager
+
+Similar patterns for review and ranking operations (omitted for brevity - follow same structure).
+
+## Interface Adapters
+
+### CLI Adapter
+
+Maps CLI commands to business logic:
+
+```python
+# src/cli/commands/research.py
+from typer import Typer, Argument, Option
+from src.managers.research import ResearchManager
+
+research_app = Typer(help="Manage research projects")
+
+@research_app.command("start")
+async def start_research(
+    goal: str = Argument(..., help="Research goal"),
+    domain: Optional[str] = Option(None, "--domain"),
+    count: int = Option(20, "--count"),
+    format: str = Option("text", "--format")
+):
+    """Start a new research project."""
+    # Get shared manager
+    manager = get_research_manager()
+
+    try:
+        # Call shared business logic
+        project = await manager.start_research(goal, domain, count)
+
+        # Format for CLI output
+        if format == "json":
+            print(json.dumps(project.to_dict()))
+        elif format == "yaml":
+            print(yaml.dump(project.to_dict()))
+        else:
+            # Human-readable text
+            print(f"✓ Research started")
+            print(f"  ID: {project.id}")
+            print(f"  Status: {project.status}")
+            print(f"  Domain: {project.domain}")
+
+        sys.exit(0)  # Success
+
+    except ValueError as e:
+        # Input validation error
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(64)
+    except Exception as e:
+        # Internal error
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(70)
+```
+
+### MCP Adapter
+
+Maps MCP tools to business logic:
+
+```python
+# src/mcp/tools.py
+from fastmcp import FastMCP, Context
+from src.managers.research import ResearchManager
+
+mcp = FastMCP("AI Co-Scientist")
+
+@mcp.tool(scopes=["research:write"])
+async def start_research(
+    goal: str,
+    domain: str | None = None,
+    hypothesis_count: int = 20,
+    context: Context = None
+) -> dict:
+    """Start new research project."""
+    # Verify authentication
+    if not context.has_scope("research:write"):
+        raise PermissionError("research:write scope required")
+
+    # Log action
+    await context.log_action("start_research", {"goal": goal, "domain": domain})
+
+    # Get shared manager
+    manager = get_research_manager()
+
+    try:
+        # Call shared business logic (SAME AS CLI)
+        project = await manager.start_research(goal, domain, hypothesis_count)
+
+        # Return as dict for MCP (no CLI formatting)
+        return project.to_dict()
+
+    except ValueError as e:
+        # Return error in MCP format
+        raise CoScientistError("invalid_input", str(e))
+```
+
+## Code Organization
+
+### Directory Structure
+
+```
+src/
+├── cli/                     # CLI interface
+│   ├── __init__.py
+│   ├── main.py             # Typer app entry point
+│   ├── commands/
+│   │   ├── __init__.py
+│   │   ├── research.py     # Research commands
+│   │   ├── hypotheses.py   # Hypothesis commands
+│   │   ├── review.py       # Review commands
+│   │   └── results.py      # Results commands
+│   ├── formatters/
+│   │   ├── __init__.py
+│   │   ├── text.py         # Human-readable output
+│   │   ├── json.py         # JSON output
+│   │   └── yaml.py         # YAML output
+│   └── auth.py             # CLI authentication (local + OAuth)
+│
+├── mcp/                     # MCP server interface
+│   ├── __init__.py
+│   ├── server.py           # FastMCP server
+│   ├── tools.py            # Tool definitions
+│   ├── resources.py        # Resource definitions
+│   ├── prompts.py          # Prompt templates
+│   └── auth.py             # MCP authentication (OAuth 2.1)
+│
+├── managers/               # Business logic layer (SHARED)
+│   ├── __init__.py
+│   ├── research.py         # ResearchManager
+│   ├── hypotheses.py       # HypothesisManager
+│   ├── review.py           # ReviewManager
+│   └── ranking.py          # RankingManager
+│
+├── agents/                 # Agent layer (EXISTING)
+│   ├── supervisor.py
+│   ├── generation_agent.py
+│   ├── reflection_agent.py
+│   ├── ranking_agent.py
+│   ├── evolution_agent.py
+│   ├── proximity_agent.py
+│   └── meta_review_agent.py
+│
+└── core/                   # Infrastructure (EXISTING)
+    ├── task_queue.py
+    ├── context_memory.py
+    ├── models.py
+    └── safety.py
+```
+
+## Testing Strategy
+
+### Unit Tests (Managers)
+
+Test business logic in isolation:
+
+```python
+# tests/unit/test_research_manager.py
+import pytest
+from src.managers.research import ResearchManager
+
+@pytest.mark.asyncio
+async def test_start_research():
+    """Test ResearchManager.start_research()."""
+    manager = ResearchManager(
+        context_memory=MockContextMemory(),
+        task_queue=MockTaskQueue(),
+        supervisor=MockSupervisor()
+    )
+
+    project = await manager.start_research("Test goal", "biology")
+
+    assert project.id.startswith("res_")
+    assert project.goal == "Test goal"
+    assert project.domain == "biology"
+    assert project.status == "initializing"
+```
+
+### CLI Integration Tests
+
+Test CLI commands:
+
+```python
+# tests/integration/test_cli_research.py
+from typer.testing import CliRunner
+from src.cli.main import app
+
+runner = CliRunner()
+
+def test_research_start_json():
+    """Test CLI research start with JSON output."""
+    result = runner.invoke(app, [
+        "research", "start", "Test goal",
+        "--domain", "biology",
+        "--format", "json"
+    ])
+
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "research_id" in data
+    assert data["goal"] == "Test goal"
+```
+
+### MCP Integration Tests
+
+Test MCP tools:
+
+```python
+# tests/integration/test_mcp_research.py
+from fastmcp.testing import MCPTestClient
+
+@pytest.mark.asyncio
+async def test_start_research_tool():
+    """Test MCP start_research tool."""
+    client = MCPTestClient(mcp)
+    client.set_auth_context({
+        "user_id": "test_user",
+        "scopes": ["research:write"]
+    })
+
+    result = await client.call_tool(
+        "start_research",
+        goal="Test goal",
+        domain="biology"
+    )
+
+    assert "research_id" in result
+    assert result["goal"] == "Test goal"
+```
+
+### Consistency Tests
+
+Verify CLI and MCP produce same results:
+
+```python
+@pytest.mark.asyncio
+async def test_cli_mcp_consistency():
+    """Test CLI and MCP produce identical results."""
+    # CLI result
+    cli_result = runner.invoke(app, [
+        "research", "start", "Test goal",
+        "--format", "json"
+    ])
+    cli_data = json.loads(cli_result.stdout)
+
+    # MCP result
+    mcp_result = await mcp_client.call_tool(
+        "start_research",
+        goal="Test goal"
+    )
+
+    # Both should have same fields (IDs will differ)
+    assert set(cli_data.keys()) == set(mcp_result.keys())
+    assert cli_data["goal"] == mcp_result["goal"]
+    assert cli_data["status"] == mcp_result["status"]
+```
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- Both interfaces support human intervention
+- Transparent decision-making
+- Audit trails maintained
+
+### Safety Framework (spec 020)
+- Shared validation logic
+- Consistent safety enforcement
+- All operations logged
+
+### Scientific Success Criteria (spec 002)
+- Identical quality metrics across interfaces
+- Consistent hypothesis evaluation
+- Same ranking algorithms
+
+### Transparency (spec 002)
+- Both interfaces provide full visibility
+- State queryable from either interface
+- Complete audit trails
+
+## Migration Strategy
+
+### Phase 1: Extract Business Logic (Week 1-2)
+
+1. Create `src/managers/` directory
+2. Extract `ResearchManager` from existing code
+3. Update CLI to use `ResearchManager`
+4. Verify tests pass
+5. Repeat for other managers
+
+### Phase 2: Implement MCP Server (Week 3-4)
+
+1. Create `src/mcp/` directory
+2. Implement FastMCP server
+3. Define tools using shared managers
+4. Add OAuth 2.1 authentication
+5. Write MCP integration tests
+
+### Phase 3: Add Resources and Prompts (Week 5)
+
+1. Implement resource definitions
+2. Create prompt templates
+3. Test with Claude Desktop
+4. Document integration
+
+### Phase 4: Deployment (Week 6)
+
+1. Create Docker containers
+2. Set up Kubernetes manifests
+3. Configure CI/CD pipelines
+4. Deploy to production
+
+## Conclusion
+
+This integration architecture ensures that CLI and MCP interfaces share core business logic while providing distinct user experiences optimized for their respective audiences. The architecture:
+
+- **Eliminates duplication** through shared managers
+- **Ensures consistency** across interfaces
+- **Simplifies testing** by isolating business logic
+- **Enables future interfaces** (Web UI, API, etc.)
+- **Maintains alignment** with system principles
+
+Both interfaces interact with the same agents, Context Memory, and Task Queue, ensuring that the AI Co-Scientist system behaves consistently regardless of how it's accessed.
+
+---
+
+### 017a cli interface
+
+# CLI Interface Specification
+
+**Type**: Interface
+**Interactions**: Scientist (User), Supervisor Agent, Context Memory, All Agents
+
+## Prerequisites
+- Read: 001-system-overview.md - High-level system behavior
+- Read: 002-core-principles.md - Expert-in-the-loop design
+- Read: 017-natural-language-interface.md - Conceptual interface layer
+- Read: 019-output-formats.md - Output formatting requirements
+
+## Purpose
+
+This specification defines the command-line interface (CLI) for the AI Co-Scientist system, enabling expert developers and researchers to interact with the system through terminal commands. The CLI provides both interactive and non-interactive modes, supporting automation, scripting, and integration with development workflows.
+
+## Core Principles
+
+### Expert-First Design
+The CLI is optimized for:
+- **Expert developers** familiar with command-line tools
+- **Automation** through shell scripts and CI/CD pipelines
+- **Debugging** with transparent command execution
+- **Integration** with existing research workflows
+
+### LLM-Friendly Output
+All commands support:
+- **Structured output** (JSON, YAML) for AI assistant consumption
+- **Machine-readable** formats for programmatic parsing
+- **Proper exit codes** for shell scripting
+- **Streaming** for long-running operations
+
+### Modern CLI Patterns
+Following established conventions from:
+- **GitHub CLI** (`gh`) - JSON output, template formatting
+- **kubectl** - Resource-oriented commands, multiple output formats
+- **Terraform** - State management, plan/apply workflow
+
+## Technical Implementation
+
+### Framework
+- **Typer** (Python 3.11+) - Type hint-based CLI framework
+- **Built on Click** - Battle-tested foundation
+- **Rich** - Terminal formatting and progress indicators
+- **Pydantic** - Data validation for inputs/outputs
+
+### Installation
+```bash
+# PyPI package
+pip install co-scientist
+
+# Homebrew (macOS/Linux)
+brew install co-scientist
+
+# Binary releases
+# Download from GitHub Releases
+```
+
+## Command Structure
+
+### Top-Level Commands
+
+```
+co-scientist
+├── login                  # Authenticate (OAuth or local)
+├── logout                 # Clear authentication
+├── config                 # Manage configuration
+│   ├── get <key>          # Get configuration value
+│   ├── set <key> <value>  # Set configuration value
+│   └── list               # List all configuration
+├── research               # Research project management
+│   ├── start <goal>       # Start new research
+│   ├── status <id>        # Get project status
+│   ├── list               # List all projects
+│   ├── pause <id>         # Pause research
+│   ├── resume <id>        # Resume research
+│   └── export <id>        # Export results
+├── hypotheses             # Hypothesis operations
+│   ├── list               # List hypotheses
+│   ├── show <id>          # Show hypothesis details
+│   ├── generate           # Generate new hypotheses
+│   ├── evolve <id>        # Evolve hypothesis
+│   └── add                # Add custom hypothesis
+├── review                 # Review operations
+│   ├── create <hyp-id>    # Review hypothesis
+│   ├── show <id>          # Show review details
+│   └── list               # List reviews
+├── rank                   # Ranking operations
+│   └── tournament <research-id>  # Run tournament
+└── results                # Results and exports
+    ├── summary <research-id>     # Show summary
+    └── export <research-id>      # Export results
+```
+
+## Behavioral Contracts
+
+### Research Management
+
+#### co-scientist research start
+
+Start a new research project.
+
+**Signature**:
+```bash
+co-scientist research start <goal> [OPTIONS]
+```
+
+**Options**:
+```
+<goal>                    Research objective (required)
+--domain TEXT             Scientific domain (biology, chemistry, etc.)
+--count INTEGER           Number of hypotheses to generate [default: 20]
+--method TEXT             Generation method [default: literature_based]
+--timeout INTEGER         Maximum time in minutes
+--format TEXT             Output format (text, json, yaml) [default: text]
+--config FILE             Research configuration file
+```
+
+**Interactive Mode** (TTY detected):
+```bash
+$ co-scientist research start
+? Enter research goal: Find treatments for liver fibrosis
+? Domain (optional): biology
+? Hypothesis count: 30
+? Generation method: literature_based
+
+✓ Research started
+  ID: res_abc123
+  Status: initializing
+  Estimated time: 2.5 hours
+```
+
+**Non-Interactive Mode** (scripting):
+```bash
+$ co-scientist research start \
+    "Find treatments for liver fibrosis" \
+    --domain biology \
+    --count 30 \
+    --format json
+
+{"research_id": "res_abc123", "status": "initializing", "goal": "Find treatments for liver fibrosis", "domain": "biology", "hypothesis_count": 0, "estimated_time_hours": 2.5}
+```
+
+**Exit Codes**:
+- `0` - Research started successfully
+- `64` - Invalid research goal (too short, unsafe, etc.)
+- `70` - Internal error (LLM failure, system unavailable)
+
+**Behavior**:
+1. Validates research goal using Safety Framework (spec 020)
+2. Creates research ID and initializes Context Memory state
+3. Submits initial generation tasks to Supervisor Agent
+4. Returns immediately with research ID (non-blocking)
+5. Logs all parameters for audit trail
+
+#### co-scientist research status
+
+Get current status of a research project.
+
+**Signature**:
+```bash
+co-scientist research status <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Output format (text, json, yaml) [default: text]
+--watch                   Continuously update status (Ctrl+C to stop)
+--interval INTEGER        Update interval in seconds [default: 5]
+```
+
+**Text Output**:
+```bash
+$ co-scientist research status res_abc123
+Research: Find treatments for liver fibrosis
+Status: active
+Progress: 67% complete
+
+Hypotheses:
+  Generated: 47
+  Reviewed: 35
+  In tournament: 20
+
+Top Hypothesis:
+  ID: hyp_def456
+  Summary: Target KDM4A demethylase to reverse stellate cell activation
+  ELO: 1432
+  Status: reviewed
+
+Last Update: 2 minutes ago
+Estimated Completion: 45 minutes
+```
+
+**JSON Output**:
+```bash
+$ co-scientist research status res_abc123 --format json
+{
+  "research_id": "res_abc123",
+  "goal": "Find treatments for liver fibrosis",
+  "status": "active",
+  "progress": 0.67,
+  "hypotheses_generated": 47,
+  "hypotheses_reviewed": 35,
+  "hypotheses_in_tournament": 20,
+  "top_hypothesis": {
+    "id": "hyp_def456",
+    "summary": "Target KDM4A demethylase to reverse stellate cell activation",
+    "elo_score": 1432,
+    "status": "reviewed"
+  },
+  "last_update": "2025-10-15T14:23:00Z",
+  "estimated_completion_minutes": 45
+}
+```
+
+**Watch Mode**:
+```bash
+$ co-scientist research status res_abc123 --watch
+Research: Find treatments for liver fibrosis
+Status: active | Progress: 67% | Hypotheses: 47 | Reviews: 35
+[Updates every 5 seconds, press Ctrl+C to stop]
+```
+
+**Exit Codes**:
+- `0` - Status retrieved successfully
+- `1` - Research ID not found
+- `70` - Internal error
+
+### Hypothesis Operations
+
+#### co-scientist hypotheses list
+
+List hypotheses for a research project.
+
+**Signature**:
+```bash
+co-scientist hypotheses list [OPTIONS]
+```
+
+**Options**:
+```
+--research-id TEXT        Filter by research project
+--status TEXT             Filter by status (pending, reviewed, evolved)
+--min-elo FLOAT           Minimum ELO score
+--limit INTEGER           Maximum results [default: 50]
+--format TEXT             Output format (text, json, yaml, table) [default: table]
+--fields TEXT             Comma-separated fields for JSON output
+--sort-by TEXT            Sort field (elo, created, status) [default: elo]
+--template TEXT           Go template for custom formatting
+```
+
+**Table Output** (default):
+```bash
+$ co-scientist hypotheses list --research-id res_abc123
+ID          SUMMARY                                         ELO    STATUS
+hyp_abc     Target KDM4A demethylase                       1432   reviewed
+hyp_def     Inhibit DNMT3B methylation                     1398   reviewed
+hyp_ghi     Block TGF-β signaling pathway                  1365   pending
+hyp_jkl     Activate SIRT1 deacetylase                     1342   reviewed
+hyp_mno     Combine vitamin D + metformin                  1318   evolved
+
+Showing 5 of 47 hypotheses (use --limit to see more)
+```
+
+**JSON Output**:
+```bash
+$ co-scientist hypotheses list --research-id res_abc123 --format json --limit 2
+[
+  {
+    "id": "hyp_abc",
+    "research_id": "res_abc123",
+    "summary": "Target KDM4A demethylase",
+    "elo_score": 1432,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:00:00Z"
+  },
+  {
+    "id": "hyp_def",
+    "research_id": "res_abc123",
+    "summary": "Inhibit DNMT3B methylation",
+    "elo_score": 1398,
+    "status": "reviewed",
+    "created_at": "2025-10-15T12:05:00Z"
+  }
+]
+```
+
+**Field-Specific JSON** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --format json --fields id,summary,elo_score
+[
+  {"id": "hyp_abc", "summary": "Target KDM4A demethylase", "elo_score": 1432},
+  {"id": "hyp_def", "summary": "Inhibit DNMT3B methylation", "elo_score": 1398}
+]
+```
+
+**Template Formatting** (GitHub CLI pattern):
+```bash
+$ co-scientist hypotheses list --template "{{.id}}: {{.summary}} ({{.elo_score}})"
+hyp_abc: Target KDM4A demethylase (1432)
+hyp_def: Inhibit DNMT3B methylation (1398)
+```
+
+**jq Integration**:
+```bash
+# Get IDs of high-ELO hypotheses
+$ co-scientist hypotheses list --format json | jq '.[] | select(.elo_score > 1400) | .id'
+"hyp_abc"
+
+# Count hypotheses by status
+$ co-scientist hypotheses list --format json | jq 'group_by(.status) | map({status: .[0].status, count: length})'
+[
+  {"status": "pending", "count": 12},
+  {"status": "reviewed", "count": 35}
+]
+```
+
+**Exit Codes**:
+- `0` - Hypotheses listed successfully
+- `1` - Research ID not found
+- `70` - Internal error
+
+#### co-scientist hypotheses evolve
+
+Evolve an existing hypothesis using specified strategy.
+
+**Signature**:
+```bash
+co-scientist hypotheses evolve <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to evolve (required)
+--strategy TEXT           Evolution strategy [default: refine]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Strategies**:
+- `refine` - Improve specificity and testability
+- `combine` - Merge with complementary hypothesis
+- `simplify` - Reduce complexity while preserving insight
+- `paradigm_shift` - Challenge fundamental assumptions
+
+**Behavior**:
+1. Retrieves hypothesis from Context Memory
+2. Submits evolution task to Supervisor Agent
+3. Waits for completion (blocking operation)
+4. Returns evolved hypothesis with new ID
+5. Original hypothesis remains in system
+
+**Exit Codes**:
+- `0` - Evolution successful
+- `1` - Hypothesis ID not found
+- `64` - Invalid strategy
+- `70` - Internal error
+
+### Review Operations
+
+#### co-scientist review create
+
+Create a review for a hypothesis.
+
+**Signature**:
+```bash
+co-scientist review create <hypothesis-id> [OPTIONS]
+```
+
+**Options**:
+```
+<hypothesis-id>           Hypothesis to review (required)
+--type TEXT               Review type [default: initial]
+--format TEXT             Output format (text, json, yaml) [default: text]
+```
+
+**Review Types**:
+- `initial` - Quick initial assessment
+- `deep_verification` - Thorough literature-based review
+- `simulation` - Simulated experimental outcomes
+
+**Behavior**:
+1. Submits review task to Reflection Agent
+2. Waits for completion (blocking operation)
+3. Stores review in Context Memory
+4. Updates hypothesis ELO score if tournament active
+5. Returns review ID and summary
+
+### Results Operations
+
+#### co-scientist results export
+
+Export research results in specified format.
+
+**Signature**:
+```bash
+co-scientist results export <research-id> [OPTIONS]
+```
+
+**Options**:
+```
+<research-id>             Research project ID (required)
+--format TEXT             Export format [default: markdown]
+--output FILE             Output file path (default: stdout)
+--top-n INTEGER           Include top N hypotheses [default: 10]
+--template TEXT           Custom template file
+--include-protocols       Include experimental protocols
+```
+
+**Export Formats**:
+- `markdown` - Markdown document
+- `json` - Structured JSON
+- `yaml` - YAML format
+- `pdf` - PDF report (requires LaTeX)
+- `docx` - Word document
+- `html` - HTML report
+- `nih-aims` - NIH Specific Aims page (see spec 019)
+
+**Behavior**:
+1. Retrieves research results from Context Memory
+2. Applies formatting per spec 019 (Output Formats)
+3. Generates document with top hypotheses, reviews, protocols
+4. Writes to file or stdout
+5. Returns exit code based on success
+
+**Example**:
+```bash
+# Export to markdown file
+$ co-scientist results export res_abc123 --format markdown --output results.md
+
+# Export to JSON (stdout, pipe to jq)
+$ co-scientist results export res_abc123 --format json | jq '.top_hypotheses[0]'
+
+# Generate NIH Specific Aims page
+$ co-scientist results export res_abc123 --format nih-aims --output aims.pdf
+```
+
+## Output Formats
+
+### Format Specifications
+
+All commands support three primary output modes:
+
+#### Text Format (Human-Readable)
+- **Default** for interactive terminal usage
+- Uses **Rich** library for colored, formatted output
+- Tables with proper alignment
+- Progress indicators for long operations
+- Summary statistics and highlights
+
+#### JSON Format (Machine-Readable)
+- **Structured** data for programmatic consumption
+- **jq-compatible** for command-line processing
+- **AI assistant friendly** for Claude/GPT parsing
+- Includes all fields (not just display fields)
+- Supports field filtering with `--fields` flag
+
+#### YAML Format (Configuration-Friendly)
+- Human-readable structured format
+- Useful for configuration files
+- Easy to edit manually
+- Compatible with YAML parsers
+
+### Streaming Output
+
+For long-running operations, commands support streaming:
+
+```bash
+$ co-scientist research start "goal" --stream
+{"type": "started", "research_id": "res_abc123"}
+{"type": "status", "message": "Generating hypotheses...", "progress": 0.1}
+{"type": "hypothesis", "id": "hyp_abc", "summary": "..."}
+{"type": "hypothesis", "id": "hyp_def", "summary": "..."}
+{"type": "status", "message": "Running tournament...", "progress": 0.8}
+{"type": "complete", "research_id": "res_abc123", "hypothesis_count": 47}
+```
+
+This enables:
+- Real-time progress monitoring
+- Incremental processing
+- Early result consumption
+- Better UX for slow operations
+
+## Authentication
+
+### Authentication Modes
+
+#### Local Mode (Default)
+For single-user, local-only usage:
+
+```bash
+$ co-scientist login --local
+Username: scientist@university.edu
+Password: ********
+✓ Logged in locally
+
+# Credentials stored in ~/.co-scientist/.token (mode 0600)
+# Uses system keyring when available
+```
+
+**Security**:
+- Password hashed with bcrypt
+- Token stored in user's home directory
+- File permissions: read/write for owner only
+- Optional: Use system keychain (macOS/Linux/Windows)
+
+#### OAuth 2.1 Mode
+For multi-user, cloud-based usage:
+
+```bash
+$ co-scientist login --oauth
+Opening browser for authentication...
+[Browser opens to https://auth.co-scientist.ai]
+✓ Authenticated successfully
+Token expires: 2025-10-16 14:00:00
+```
+
+**OAuth Flow**:
+1. Generates PKCE code verifier and challenge
+2. Opens browser to authorization URL
+3. User authenticates and authorizes
+4. Receives authorization code
+5. Exchanges code for access token (with PKCE verifier)
+6. Stores access token and refresh token securely
+7. Automatically refreshes when token expires
+
+**Configuration**:
+```yaml
+# ~/.co-scientist/config.yaml
+auth:
+  mode: oauth  # or 'local'
+  oauth:
+    client_id: co-scientist-cli
+    auth_url: https://auth.co-scientist.ai/authorize
+    token_url: https://auth.co-scientist.ai/token
+    scopes:
+      - research:read
+      - research:write
+      - hypotheses:generate
+```
+
+### Logout
+
+```bash
+$ co-scientist logout
+✓ Logged out successfully
+# Clears stored tokens
+```
+
+## Configuration Management
+
+### Configuration File
+
+Located at `~/.co-scientist/config.yaml`:
+
+```yaml
+# API Configuration
+api:
+  base_url: https://api.co-scientist.ai
+  timeout: 120  # seconds
+
+# Authentication
+auth:
+  mode: local  # or 'oauth'
+  client_id: co-scientist-cli
+
+# LLM Provider
+llm:
+  provider: argo
+  default_model: o3
+  base_url: http://localhost:8000/v1  # for local development
+
+# Output Preferences
+output:
+  default_format: text  # text, json, yaml
+  color: auto  # auto, always, never
+  pager: auto  # Use pager for long output (less, more)
+  table_style: simple  # simple, grid, fancy_grid
+
+# Research Defaults
+research:
+  default_hypothesis_count: 20
+  default_generation_method: literature_based
+  default_evolution_strategy: refine
+
+# Logging
+logging:
+  level: INFO  # DEBUG, INFO, WARNING, ERROR
+  file: ~/.co-scientist/cli.log
+```
+
+### Configuration Commands
+
+```bash
+# Get single value
+$ co-scientist config get output.default_format
+text
+
+# Set single value
+$ co-scientist config set output.default_format json
+✓ Configuration updated
+
+# List all configuration
+$ co-scientist config list
+api.base_url=https://api.co-scientist.ai
+api.timeout=120
+auth.mode=local
+output.default_format=json
+...
+```
+
+## Shell Completion
+
+### Installation
+
+```bash
+# Bash
+$ co-scientist --install-completion bash
+Completion installed to ~/.bashrc
+Please restart your shell or run: source ~/.bashrc
+
+# Zsh
+$ co-scientist --install-completion zsh
+Completion installed to ~/.zshrc
+Please restart your shell or run: source ~/.zshrc
+
+# Fish
+$ co-scientist --install-completion fish
+Completion installed to ~/.config/fish/completions/
+```
+
+### Completion Features
+
+- **Command completion**: Tab-completes all commands and subcommands
+- **Option completion**: Tab-completes flags and options
+- **Dynamic value completion**: Tab-completes research IDs, hypothesis IDs from Context Memory
+- **File path completion**: Tab-completes file paths for `--output`, `--config`
+- **Help text**: Shows option descriptions during completion
+
+**Example**:
+```bash
+$ co-scientist research <TAB>
+start   status   list   pause   resume   export
+
+$ co-scientist hypotheses show <TAB>
+hyp_abc   hyp_def   hyp_ghi   # (dynamically loaded from Context Memory)
+
+$ co-scientist research start --<TAB>
+--domain   --count   --method   --timeout   --format   --config
+```
+
+## Error Handling
+
+### Exit Codes
+
+Following standard Unix conventions:
+
+```
+0   - Success
+1   - General error (resource not found, invalid operation)
+2   - Misuse of command (invalid arguments, wrong number of parameters)
+64  - Input data error (validation failed, unsafe research goal)
+65  - Input file missing (config file, template file not found)
+70  - Internal error (system failure, LLM unavailable, database error)
+130 - Interrupted by user (Ctrl+C)
+```
+
+### Error Messages
+
+**Format**:
+```bash
+Error: <clear description of what went wrong>
+Cause: <root cause if available>
+Suggestion: <actionable suggestion for resolution>
+
+Exit code: <code>
+```
+
+**Examples**:
+
+```bash
+$ co-scientist research start "short"
+Error: Research goal too short (minimum 10 characters)
+Suggestion: Provide a more detailed research objective
+Example: "Find novel therapeutic targets for liver fibrosis"
+
+Exit code: 64
+```
+
+```bash
+$ co-scientist hypotheses show hyp_invalid
+Error: Hypothesis not found: hyp_invalid
+Suggestion: Use 'co-scientist hypotheses list' to see available hypotheses
+
+Exit code: 1
+```
+
+```bash
+$ co-scientist research start "valid goal"
+Error: Failed to connect to LLM provider
+Cause: Network timeout after 30 seconds
+Suggestion: Check your internet connection or configure a local LLM provider
+See: https://docs.co-scientist.ai/setup/local-llm
+
+Exit code: 70
+```
+
+### Error Handling for Scripting
+
+Scripts can check exit codes:
+
+```bash
+#!/bin/bash
+
+if co-scientist research start "Find AML treatments" --format json > /tmp/research.json; then
+    research_id=$(jq -r '.research_id' < /tmp/research.json)
+    echo "Research started: $research_id"
+else
+    exit_code=$?
+    echo "Failed to start research (exit code: $exit_code)"
+    exit $exit_code
+fi
+```
+
+## Integration with System Components
+
+### Supervisor Agent Integration
+```python
+# CLI calls Supervisor Agent methods directly
+from src.agents.supervisor import SupervisorAgent
+
+supervisor = SupervisorAgent(
+    task_queue=task_queue,
+    context_memory=context_memory,
+    llm_provider=llm_provider
+)
+
+# CLI command implementation
+async def start_research(goal: str, domain: str = None):
+    # Create research configuration
+    research_id = generate_research_id()
+
+    # Store in Context Memory
+    await context_memory.set(f"research:{research_id}:goal", goal)
+    await context_memory.set(f"research:{research_id}:domain", domain)
+
+    # Submit initial tasks via Supervisor
+    await supervisor.create_task(
+        agent_type="generation",
+        priority=3,
+        parameters={"research_id": research_id, "goal": goal}
+    )
+
+    return research_id
+```
+
+### Context Memory Integration
+- CLI reads/writes directly to Context Memory
+- No intermediate API layer
+- Consistent state across CLI and other interfaces
+- Supports local file-based or remote database storage
+
+### Safety Framework Integration
+- All research goals validated by Safety Framework (spec 020)
+- Unsafe goals rejected with clear explanation
+- Multi-layer safety checks applied
+- Audit logging for all operations
+
+## Performance Characteristics
+
+### Response Times
+
+Target response times for CLI operations:
+
+- **Acknowledgment**: <1 second (start_research returns immediately)
+- **Status queries**: <2 seconds (read from Context Memory)
+- **List operations**: <3 seconds (for <100 items)
+- **Synchronous operations**: Variable (evolve, review - depends on LLM)
+
+### Optimization Strategies
+
+- **Lazy loading**: Only fetch data when needed
+- **Caching**: Cache Context Memory queries for repeated reads
+- **Pagination**: Limit default result counts
+- **Async operations**: Non-blocking for long tasks
+- **Progress indicators**: Show activity during waits
+
+## Testing Strategy
+
+### Unit Tests
+```python
+# tests/unit/test_cli_commands.py
+from typer.testing import CliRunner
+from src.cli.main import app
+
+runner = CliRunner()
+
+def test_research_start_json_output():
+    """Test research start with JSON output."""
+    result = runner.invoke(app, [
+        "research", "start",
+        "Find AML treatments",
+        "--domain", "oncology",
+        "--format", "json"
+    ])
+
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "research_id" in data
+    assert data["goal"] == "Find AML treatments"
+    assert data["domain"] == "oncology"
+
+def test_research_start_invalid_goal():
+    """Test research start with too-short goal."""
+    result = runner.invoke(app, [
+        "research", "start", "short"
+    ])
+
+    assert result.exit_code == 64
+    assert "too short" in result.stdout.lower()
+```
+
+### Integration Tests
+```python
+@pytest.mark.integration
+async def test_cli_full_workflow():
+    """Test complete CLI workflow."""
+    runner = CliRunner()
+
+    # Start research
+    result = runner.invoke(app, [
+        "research", "start", "Test goal", "--format", "json"
+    ])
+    assert result.exit_code == 0
+    research_id = json.loads(result.stdout)["research_id"]
+
+    # Wait for hypotheses
+    await asyncio.sleep(10)
+
+    # List hypotheses
+    result = runner.invoke(app, [
+        "hypotheses", "list",
+        "--research-id", research_id,
+        "--format", "json"
+    ])
+    assert result.exit_code == 0
+    hypotheses = json.loads(result.stdout)
+    assert len(hypotheses) > 0
+```
+
+## Example Usage Scenarios
+
+### Scenario 1: Automated Research Pipeline
+
+```bash
+#!/bin/bash
+# automated_research.sh
+
+set -e  # Exit on error
+
+# Start research
+echo "Starting research..."
+RESEARCH=$(co-scientist research start \
+    "Find novel AML therapeutic targets" \
+    --domain oncology \
+    --count 50 \
+    --format json)
+
+RESEARCH_ID=$(echo "$RESEARCH" | jq -r '.research_id')
+echo "Research ID: $RESEARCH_ID"
+
+# Wait for completion
+echo "Waiting for research to complete..."
+while true; do
+    STATUS=$(co-scientist research status "$RESEARCH_ID" --format json)
+    PROGRESS=$(echo "$STATUS" | jq -r '.progress')
+
+    echo "Progress: $(echo "$PROGRESS * 100" | bc)%"
+
+    if (( $(echo "$PROGRESS >= 1.0" | bc -l) )); then
+        break
+    fi
+
+    sleep 60  # Check every minute
+done
+
+# Export results
+echo "Exporting results..."
+co-scientist results export "$RESEARCH_ID" \
+    --format nih-aims \
+    --output "aims_${RESEARCH_ID}.pdf"
+
+echo "Research complete! Results saved to aims_${RESEARCH_ID}.pdf"
+```
+
+### Scenario 2: Hypothesis Analysis Pipeline
+
+```bash
+#!/bin/bash
+# analyze_hypotheses.sh
+
+RESEARCH_ID="$1"
+
+# Get all high-ELO hypotheses
+HIGH_ELO=$(co-scientist hypotheses list \
+    --research-id "$RESEARCH_ID" \
+    --min-elo 1400 \
+    --format json)
+
+# Extract IDs
+HYP_IDS=$(echo "$HIGH_ELO" | jq -r '.[].id')
+
+# Evolve each hypothesis
+for HYP_ID in $HYP_IDS; do
+    echo "Evolving $HYP_ID..."
+    co-scientist hypotheses evolve "$HYP_ID" \
+        --strategy refine \
+        --format json >> evolved_hypotheses.json
+done
+
+echo "Evolved hypotheses saved to evolved_hypotheses.json"
+```
+
+### Scenario 3: Daily Research Report
+
+```bash
+#!/bin/bash
+# daily_report.sh
+
+# Get all active research projects
+PROJECTS=$(co-scientist research list --status active --format json)
+
+# Generate report
+echo "# Daily Research Report - $(date)" > daily_report.md
+echo "" >> daily_report.md
+
+# For each project
+echo "$PROJECTS" | jq -c '.[]' | while read -r PROJECT; do
+    PROJECT_ID=$(echo "$PROJECT" | jq -r '.id')
+    PROJECT_GOAL=$(echo "$PROJECT" | jq -r '.goal')
+
+    echo "## $PROJECT_GOAL" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get status
+    STATUS=$(co-scientist research status "$PROJECT_ID" --format json)
+
+    echo "- Progress: $(echo "$STATUS" | jq -r '.progress * 100')%" >> daily_report.md
+    echo "- Hypotheses: $(echo "$STATUS" | jq -r '.hypotheses_generated')" >> daily_report.md
+    echo "" >> daily_report.md
+
+    # Get top 3 hypotheses
+    echo "### Top Hypotheses" >> daily_report.md
+    co-scientist hypotheses list \
+        --research-id "$PROJECT_ID" \
+        --limit 3 \
+        --format json | \
+        jq -r '.[] | "- **\(.summary)** (ELO: \(.elo_score))"' >> daily_report.md
+
+    echo "" >> daily_report.md
+done
+
+echo "Report saved to daily_report.md"
+```
+
+## Alignment with Core Principles
+
+### Expert-in-the-Loop (spec 002)
+- CLI provides full transparency into system operations
+- Expert can intervene at any point
+- All decisions traceable through audit logs
+- Manual hypothesis submission supported
+
+### Safety Framework (spec 020)
+- Research goals validated before processing
+- Unsafe hypotheses clearly marked
+- Safety overrides available to experts
+- All safety decisions logged
+
+### Scientific Success Criteria (spec 002)
+- Outputs include quality metrics (ELO, novelty, etc.)
+- Filtering by quality thresholds supported
+- Experimental protocols included in exports
+- Citations and evidence preserved
+
+### Transparency and Explainability (spec 002)
+- All operations logged
+- Decision reasoning available in verbose mode
+- State always queryable
+- Audit trail complete
+
+## Future Enhancements
+
+### Planned Features
+- **Watch mode improvements**: Real-time updates with terminal UI (like k9s)
+- **Plugin system**: Custom commands and extensions
+- **Better diff support**: Compare hypotheses, show evolution changes
+- **Batch operations**: Process multiple research projects in parallel
+- **Tab completion enhancements**: Context-aware suggestions
+- **Vim/Emacs integration**: Edit hypotheses in preferred editor
+
+### Compatibility Commitments
+- **Semantic versioning**: Breaking changes only in major versions
+- **Deprecation policy**: 6-month warning before removal
+- **Config migration**: Automatic migration for minor/patch versions
+- **Backward compatibility**: Old scripts continue working
+
+This CLI specification provides a comprehensive, modern command-line interface for the AI Co-Scientist system, enabling expert users to automate, script, and integrate the system into their research workflows while maintaining full alignment with the system's core principles and existing components.
 
 ---
 
@@ -3495,6 +7921,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Thu Oct 23 00:06:18 CDT 2025
-Task: Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 12 tasks (Update GetHypothesisDetailsTool to accept summary_only parameter, ...)
-Selected specifications:        6 of       39 total
+Generated at: Thu Oct 23 01:56:50 CDT 2025
+Task: Phase 11: Create src/tools/ranking/ directory
+Selected specifications:        9 of       39 total

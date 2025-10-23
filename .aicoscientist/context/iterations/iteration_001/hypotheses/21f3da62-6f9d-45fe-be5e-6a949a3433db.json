@@ -1,0 +1,44 @@
+{
+  "id": "21f3da62-6f9d-45fe-be5e-6a949a3433db",
+  "summary": "Hypothesis 16: Test hypothesis for performance validation",
+  "category": "other",
+  "full_description": "This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. This is a detailed description for hypothesis 16. ",
+  "novelty_claim": "Novel aspect 16",
+  "assumptions": [
+    "Assumption 0",
+    "Assumption 1",
+    "Assumption 2",
+    "Assumption 3",
+    "Assumption 4"
+  ],
+  "experimental_protocol": {
+    "objective": "Test objective 16",
+    "methodology": "Test methodology 16",
+    "required_resources": [
+      "Resource 0",
+      "Resource 1",
+      "Resource 2"
+    ],
+    "timeline": "16 weeks",
+    "success_metrics": [
+      "Metric 0",
+      "Metric 1",
+      "Metric 2"
+    ],
+    "potential_challenges": [
+      "Challenge 0",
+      "Challenge 1"
+    ],
+    "safety_considerations": [
+      "Safety 0",
+      "Safety 1"
+    ]
+  },
+  "supporting_evidence": [],
+  "confidence_score": 0.8799999999999999,
+  "generation_method": "test",
+  "created_at": "2025-10-23T00:49:49.452483",
+  "elo_rating": 1200.0,
+  "review_count": 0,
+  "evolution_count": 0
+}

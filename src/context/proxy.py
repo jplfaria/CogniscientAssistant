@@ -139,6 +139,7 @@ class HypothesisProxy:
             print(hypothesis.full_description)
         """
         if self._hypothesis is None:
+            # context.get_hypothesis() now returns Hypothesis object
             self._hypothesis = await self._context.get_hypothesis(self.id)
         return self._hypothesis
 

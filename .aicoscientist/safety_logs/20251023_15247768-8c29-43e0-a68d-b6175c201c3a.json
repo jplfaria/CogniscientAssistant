@@ -1,0 +1,17 @@
+{
+  "id": "15247768-8c29-43e0-a68d-b6175c201c3a",
+  "timestamp": "2025-10-23T05:23:05.081164+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "a30d23a9c5bdfcdb90e4e4d0a9d7455dcad9c0b866c0f773d28876114455a30b",
+  "metadata": {
+    "hypothesis_id": "85339e8b-0f83-40ba-abc3-01ff38d76c57",
+    "summary": "A short ear-EEG oddball paradigm using intra-individual P300 variability detects early cognitive decline and its modulation by low-grade systemic inflammation.",
+    "category": "diagnostic",
+    "generation_method": "assumptions",
+    "confidence_score": 0.68,
+    "num_assumptions": 3,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

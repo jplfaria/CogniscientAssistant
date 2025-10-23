@@ -1,0 +1,17 @@
+{
+  "id": "02dc7151-e2c2-4f10-a1e8-8255bbc4cfbb",
+  "timestamp": "2025-10-23T05:36:20.249800+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "24caca81031715ceb0eced45ec4d87f502116f28d18285a4bf63945a832ad264",
+  "metadata": {
+    "hypothesis_id": "8560e672-a86e-442b-917b-9feb0aee4391",
+    "summary": "Intracellular ionic gradients and macromolecular crowding tune hydration-shell oscillations that dynamically allosterically modulate enzyme catalysis independent of temperature.",
+    "category": "mechanistic",
+    "generation_method": "debate",
+    "confidence_score": 0.72,
+    "num_assumptions": 5,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

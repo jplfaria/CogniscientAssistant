@@ -1,0 +1,34 @@
+{
+  "id": "e59a6b22-5b9b-4624-87cc-99d255767c89",
+  "summary": "Scalability Test Hypothesis 6",
+  "category": "other",
+  "full_description": "Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6Description 6",
+  "novelty_claim": "Novel 6",
+  "assumptions": [
+    "Assumption 6"
+  ],
+  "experimental_protocol": {
+    "objective": "Scalability objective 6",
+    "methodology": "Scalability methodology 6",
+    "required_resources": [
+      "Resource 6"
+    ],
+    "timeline": "6 weeks",
+    "success_metrics": [
+      "Metric 6"
+    ],
+    "potential_challenges": [
+      "Challenge 6"
+    ],
+    "safety_considerations": [
+      "Safety 6"
+    ]
+  },
+  "supporting_evidence": [],
+  "confidence_score": 0.8,
+  "generation_method": "test",
+  "created_at": "2025-10-23T00:49:49.538580",
+  "elo_rating": 1200.0,
+  "review_count": 0,
+  "evolution_count": 0
+}

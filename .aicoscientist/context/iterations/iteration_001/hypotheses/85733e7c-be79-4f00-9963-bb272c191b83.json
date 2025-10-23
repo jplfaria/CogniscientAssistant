@@ -1,0 +1,44 @@
+{
+  "id": "85733e7c-be79-4f00-9963-bb272c191b83",
+  "summary": "Hypothesis 10: Test hypothesis for performance validation",
+  "category": "other",
+  "full_description": "This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. This is a detailed description for hypothesis 10. ",
+  "novelty_claim": "Novel aspect 10",
+  "assumptions": [
+    "Assumption 0",
+    "Assumption 1",
+    "Assumption 2",
+    "Assumption 3",
+    "Assumption 4"
+  ],
+  "experimental_protocol": {
+    "objective": "Test objective 10",
+    "methodology": "Test methodology 10",
+    "required_resources": [
+      "Resource 0",
+      "Resource 1",
+      "Resource 2"
+    ],
+    "timeline": "10 weeks",
+    "success_metrics": [
+      "Metric 0",
+      "Metric 1",
+      "Metric 2"
+    ],
+    "potential_challenges": [
+      "Challenge 0",
+      "Challenge 1"
+    ],
+    "safety_considerations": [
+      "Safety 0",
+      "Safety 1"
+    ]
+  },
+  "supporting_evidence": [],
+  "confidence_score": 0.7,
+  "generation_method": "test",
+  "created_at": "2025-10-23T00:51:12.483033",
+  "elo_rating": 1200.0,
+  "review_count": 0,
+  "evolution_count": 0
+}
