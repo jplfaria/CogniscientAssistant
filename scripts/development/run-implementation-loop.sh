@@ -494,7 +494,13 @@ with open('$expectations_file', 'r') as f:
 
 phase_key = 'phase_$phase'
 must_pass = set(expectations.get(phase_key, {}).get('must_pass', []))
-may_fail = set(expectations.get(phase_key, {}).get('may_fail', []))
+
+# Collect may_fail from ALL phases, not just current phase
+# This is needed because we run all integration tests, not just current phase tests
+may_fail = set()
+for phase_data in expectations.values():
+    if isinstance(phase_data, dict) and 'may_fail' in phase_data:
+        may_fail.update(phase_data['may_fail'])
 
 # Extract failed tests (both specific test names and file-level errors)
 failed_items = set()

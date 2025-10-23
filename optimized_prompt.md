@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 11: Create src/tools/ranking/ directory
+Phase 11: Create src/tools/evolution/ directory
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Create src/tools/ranking/ directory
-- [ ] Implement get_hypothesis_details tool
-- [ ] Implement get_hypothesis_reviews tool
-- [ ] Implement get_similar_hypotheses tool
-- [ ] Implement get_match_history tool
-- [ ] Implement update_elo_rating tool
-- [ ] Implement record_match_result tool
-- [ ] Write tests for ranking tools
 - [ ] Create src/tools/evolution/ directory
 - [ ] Implement get_hypothesis_weaknesses tool
+- [ ] Implement search_improvement_evidence tool
+- [ ] Implement get_complementary_hypotheses tool
+- [ ] Implement validate_evolved_hypothesis tool
+- [ ] Implement get_evolution_precedents tool
+- [ ] Write tests for evolution tools
+- [ ] Create src/tools/meta_review/ directory
+- [ ] Implement get_review_statistics tool
+- [ ] Implement get_reviews_by_pattern tool
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -1271,927 +1271,923 @@ Expected behavior under normal conditions:
 - Maintain >90% consistency in repeated evaluations
 ---
 
-### 009 ranking agent
+### 010 evolution agent
 
-# Ranking Agent Specification
+# Evolution Agent Specification
 
 **Type**: Agent  
-**Interactions**: Supervisor Agent, Context Memory, Proximity Agent  
-**Prerequisites**: 
-- Read: 007-generation-agent.md
-- Read: 008-reflection-agent.md  
-- Read: 011-proximity-agent.md (when available)
-- Understand: Elo rating system concepts
+**Interactions**: Supervisor Agent, Ranking Agent, Meta-review Agent, Context Memory, Web Search Interface
+
+## Prerequisites
+- Read: 009-ranking-agent.md - Tournament system and Elo ratings
+- Read: 012-meta-review-agent.md - Feedback synthesis (when available)
+- Understand: Hypothesis structure and tournament dynamics
 
 ## Overview
 
-The Ranking Agent evaluates and prioritizes hypotheses through a tournament-based comparison system. It maintains Elo ratings for all hypotheses and conducts pairwise comparisons to determine relative scientific merit based on novelty, correctness, and testability.
+The Evolution Agent continuously refines and improves top-ranked hypotheses through various evolutionary strategies. It creates new hypothesis variants that must compete in tournaments, enabling the system to iteratively improve research quality through natural selection of ideas.
 
 ## Core Behaviors
 
-### Tournament Management
-- Maintains an Elo-based rating system for all hypotheses
-- Organizes pairwise hypothesis comparisons
-- Prioritizes matches between similar hypotheses using proximity data
-- Updates ratings based on comparison outcomes
+### Evolution Strategies
 
-### Scientific Debate Simulation
-- Conducts multi-turn scientific debates for top-ranked hypotheses
-- Performs single-turn comparisons for lower-ranked hypotheses
-- Evaluates debates based on scientific merit criteria
-- Generates structured debate outcomes with rationale
+The Evolution Agent MUST implement four primary evolution strategies:
 
-### Rating Maintenance
-- Assigns initial Elo rating of 1200 to new hypotheses
-- Updates ratings after each comparison using standard Elo formulas
-- Maintains win/loss records for each hypothesis
-- Tracks tournament participation history
+1. **Enhancement**
+   - Identify weaknesses in existing hypotheses
+   - Search literature for supporting evidence
+   - Improve coherence, practicality, and feasibility
+   - Address invalid assumptions and reasoning gaps
+
+2. **Combination**
+   - Merge best aspects of multiple top-ranked hypotheses
+   - Create synthetic hypotheses that integrate complementary ideas
+   - Preserve strengths while mitigating weaknesses
+
+3. **Simplification**
+   - Reduce hypothesis complexity for easier testing
+   - Extract core insights from complex proposals
+   - Improve clarity without losing essential content
+
+4. **Out-of-Box Thinking**
+   - Generate divergent variations of existing hypotheses
+   - Apply analogical reasoning from other domains
+   - Explore unconventional approaches inspired by top performers
+
+### Hypothesis Protection
+
+The Evolution Agent MUST:
+- Create NEW hypothesis instances rather than modifying existing ones
+- Preserve the integrity of tournament-validated hypotheses
+- Ensure all evolved hypotheses compete for ranking
 
 ## Inputs
 
-### From Supervisor Agent
-```
-Input Structure:
-  - task_type: "evaluate_hypotheses"
-  - hypotheses_to_rank: List[hypothesis_id]
-  - tournament_config:
-    - max_comparisons: integer (resource limit)
-    - debate_depth: "multi_turn" | "single_turn"
-    - priority_threshold: float (Elo rating for multi-turn debates)
-  - context_requirements:
-    - include_proximity: boolean
-    - include_reviews: boolean
-```
-
-### From Context Memory
-```
-Retrieved Data:
-  - hypothesis_pool:
+```yaml
+evolution_task:
+  task_id: string
+  strategy: enum[enhancement, combination, simplification, out_of_box]
+  source_hypotheses:
     - hypothesis_id: string
-    - current_elo: float
-    - win_count: integer
-    - loss_count: integer
-    - last_evaluated: timestamp
-    - content: hypothesis details
-  - tournament_state:
-    - active_matches: List[match_id]
-    - completed_matches: List[match_result]
-```
-
-### From Proximity Agent
-```
-Similarity Data:
-  - similarity_graph:
-    - hypothesis_pairs: List[{h1_id, h2_id, similarity_score}]
-  - clusters:
-    - cluster_id: string
-    - member_hypotheses: List[hypothesis_id]
+      elo_rating: number
+      tournament_wins: number
+      tournament_losses: number
+      content:
+        summary: string
+        full_description: string
+        experimental_protocol: string
+        testability_score: number
+  meta_review_feedback: optional
+    synthesis: string
+    improvement_suggestions: list[string]
+  context:
+    research_goal: string
+    domain_constraints: list[string]
+    existing_hypothesis_count: number
 ```
 
 ## Outputs
 
-### Tournament Results
-```
-Output Structure:
-  - updated_ratings:
-    - hypothesis_id: string
-    - new_elo: float
-    - previous_elo: float
-    - matches_played: integer
-  - match_results:
-    - match_id: string
-    - hypothesis_1: hypothesis_id
-    - hypothesis_2: hypothesis_id
-    - winner: hypothesis_id
-    - debate_summary: string
-    - decision_rationale: string
-```
-
-### Ranking Report
-```
-Ranking Structure:
-  - ranked_hypotheses: List[
-      - rank: integer
-      - hypothesis_id: string
-      - elo_rating: float
-      - win_rate: float
-      - key_strengths: List[string]
-    ]
-  - tournament_metadata:
-    - total_matches: integer
-    - convergence_metric: float
-    - computation_time: duration
+```yaml
+evolved_hypothesis:
+  task_id: string
+  parent_hypotheses: list[string]  # IDs of source hypotheses
+  evolution_strategy: string
+  hypothesis:
+    summary: string
+    full_description: string
+    experimental_protocol: string
+    key_improvements: list[string]
+    evolution_rationale: string
+  metadata:
+    created_timestamp: datetime
+    evolution_path: string  # e.g., "enhancement->combination"
 ```
 
 ## Behavioral Contracts
 
-### Tournament Execution
-- MUST compare each hypothesis at least once when resources allow
-- MUST use proximity data to prioritize similar hypothesis comparisons
-- MUST apply multi-turn debates only for hypotheses above priority_threshold
-- MUST update Elo ratings immediately after each match
-- MUST NOT compare a hypothesis against itself
+### Enhancement Strategy
+The agent MUST:
+- Identify at least one specific weakness in the source hypothesis
+- Provide literature-backed improvements when using web search
+- Maintain the core research direction while addressing gaps
+- Document the enhancement rationale
 
-### Scientific Evaluation
-- MUST evaluate based on novelty, correctness, and testability
-- MUST generate debate content that reflects scientific discourse
-- MUST provide clear rationale for each comparison outcome
-- SHOULD mitigate ordering bias through structured debate format
-- SHOULD ensure consistent evaluation criteria across all matches
+### Combination Strategy
+The agent MUST:
+- Select 2-5 complementary hypotheses for combination
+- Identify non-conflicting elements from each source
+- Create a coherent merged hypothesis, not a simple concatenation
+- Explain how the combination improves upon individual components
 
-### Rating System
-- MUST initialize new hypotheses with Elo rating of 1200
-- MUST use standard Elo K-factor (typically 32) for rating updates
-- MUST maintain monotonic consistency in rankings
-- MUST preserve rating history for audit purposes
+### Simplification Strategy
+The agent MUST:
+- Reduce experimental complexity by at least 30%
+- Maintain the core scientific insight
+- Improve testability score
+- Document what was removed and why
+
+### Out-of-Box Strategy
+The agent MUST:
+- Generate variations that differ substantially from source
+- Apply cross-domain analogies when possible
+- Maintain scientific plausibility
+- Explain the divergent thinking approach used
 
 ## Interaction Protocols
 
-### With Supervisor Agent
-```
-1. Receive evaluation task with hypothesis list
-2. Acknowledge task and estimate completion time
-3. Report progress at 25%, 50%, 75% completion
-4. Submit final rankings with full tournament results
-5. Update task status to "completed"
-```
+### With Ranking Agent
+1. Receive top-ranked hypotheses (typically Elo rating > 1200)
+2. Access tournament performance data
+3. Submit evolved hypotheses for new tournament evaluation
+
+### With Meta-review Agent
+1. Receive synthesis of feedback patterns
+2. Incorporate improvement suggestions into evolution process
+3. Align evolution strategies with identified research gaps
+
+### With Web Search Interface
+1. Query literature for enhancement evidence
+2. Find analogies for out-of-box thinking
+3. Validate feasibility of evolved approaches
 
 ### With Context Memory
-```
-1. Query current hypothesis pool and ratings
-2. Lock hypotheses being evaluated
-3. Write match results after each comparison
-4. Update Elo ratings atomically
-5. Release locks after evaluation
-```
-
-### With Proximity Agent
-```
-1. Request similarity graph for hypothesis set
-2. Use similarity scores to create match priority queue
-3. Prefer matches between hypotheses with similarity > 0.7
-4. Fall back to random matching if no similar pairs available
-```
+1. Store evolution lineage for each hypothesis
+2. Track which strategies produce successful variants
+3. Access full tournament state and hypothesis repository
 
 ## Examples
 
-### Example 1: Multi-turn Scientific Debate
-```
+### Example 1: Enhancement Strategy
+```yaml
 Input:
-  - Hypothesis A: "CRISPR-edited T cells targeting CD19/CD22 dual antigens"
-  - Hypothesis B: "CAR-T cells with synthetic Notch receptors for tumor specificity"
-  - Current Elo: A=1450, B=1425
-  - Debate type: multi_turn
-
-Process:
-  Round 1: Opening statements highlighting key innovations
-  Round 2: Cross-examination of feasibility and safety
-  Round 3: Evidence presentation from literature
-  Round 4: Final arguments on clinical impact
+  strategy: enhancement
+  source_hypothesis:
+    summary: "JAK inhibitors for AML treatment"
+    weakness: "Limited evidence for combination therapy"
 
 Output:
-  - Winner: Hypothesis A
-  - New Elo: A=1466, B=1409
-  - Rationale: "Superior safety profile and established clinical precedent"
+  evolved_hypothesis:
+    summary: "JAK inhibitors combined with BCL-2 inhibitors for AML"
+    key_improvements:
+      - "Added synergistic BCL-2 targeting based on recent Nature paper"
+      - "Specified biomarker-driven patient selection criteria"
+    evolution_rationale: "Literature search revealed promising JAK/BCL-2 combination data in preclinical AML models"
 ```
 
-### Example 2: Tournament Organization
-```
+### Example 2: Combination Strategy
+```yaml
 Input:
-  - 10 new hypotheses for liver fibrosis treatment
-  - Max comparisons: 20
-  - Priority threshold: 1300
-
-Process:
-  1. Query proximity agent for similarity clusters
-  2. Create priority queue: similar pairs > high-rated > new
-  3. Conduct 15 single-turn comparisons
-  4. Conduct 5 multi-turn debates for top hypotheses
-  5. Update all Elo ratings
+  strategy: combination
+  source_hypotheses:
+    - "STING pathway activation for liver fibrosis"
+    - "Macrophage reprogramming in fibrotic disease"
 
 Output:
-  - Top 3 hypotheses with Elo > 1250
-  - Complete ranking of all 10 hypotheses
-  - Tournament efficiency: 0.85 (information gain per match)
+  evolved_hypothesis:
+    summary: "STING-mediated macrophage reprogramming for liver fibrosis reversal"
+    key_improvements:
+      - "Integrated STING activation with macrophage targeting"
+      - "Combined molecular mechanism with cellular approach"
+    evolution_rationale: "STING pathway can drive macrophage polarization, creating synergy"
 ```
 
-### Example 3: Bias Mitigation
-```
-Scenario: Comparing two antimicrobial resistance hypotheses
+### Example 3: Simplification Strategy
+```yaml
+Input:
+  strategy: simplification
+  source_hypothesis:
+    summary: "Multi-omics approach with proteomics, metabolomics, and transcriptomics for AMR detection"
 
-Approach:
-  - Hypothesis order randomized in debate
-  - Evaluation criteria explicitly stated upfront
-  - Both hypotheses argue from strengths first
-  - Symmetric rebuttal opportunities
-  - Decision based on predefined rubric
+Output:
+  evolved_hypothesis:
+    summary: "Targeted metabolomics panel for rapid AMR detection"
+    key_improvements:
+      - "Focused on metabolomics alone for faster results"
+      - "Reduced from 3 platforms to 1"
+      - "Decreased time to result from 72h to 6h"
+    evolution_rationale: "Metabolomics showed strongest signal in preliminary data"
+```
+
+### Example 4: Out-of-Box Strategy
+```yaml
+Input:
+  strategy: out_of_box
+  source_hypothesis:
+    summary: "Small molecule inhibitors for antimicrobial resistance"
+
+Output:
+  evolved_hypothesis:
+    summary: "Engineered bacteriophage cocktails with CRISPR payloads for precision AMR treatment"
+    key_improvements:
+      - "Shifted from chemical to biological intervention"
+      - "Applied synthetic biology approach"
+      - "Enabled strain-specific targeting"
+    evolution_rationale: "Applied viral engineering concepts from cancer immunotherapy to infectious disease"
 ```
 
 ## Performance Characteristics
 
-### Computational Efficiency
-- Single-turn comparison: ~30 seconds
-- Multi-turn debate: ~2-3 minutes  
-- Full tournament (100 hypotheses): ~20-30 minutes
-- Scales as O(n log n) with hypothesis count
+The Evolution Agent SHOULD:
+- Process evolution tasks within 60 seconds
+- Generate hypotheses that achieve >20% tournament win rate
+- Produce at least 1 successful variant per 5 attempts
+- Adapt strategy selection based on tournament feedback
 
-### Quality Metrics
-- Ranking stability: >0.9 correlation after 3n comparisons
-- Inter-rater agreement: >0.85 with human expert rankings
-- Bias detection: <0.1 correlation with hypothesis order
-- Convergence rate: Elo ratings stabilize within 5 rounds
+## Error Handling
 
-### Resource Usage
-- LLM calls: 2-8 per comparison depending on debate depth
-- Memory: O(n²) for similarity matrix, O(n) for ratings
-- Concurrent matches: Up to 10 parallel evaluations
-- State persistence: After every 5 matches
+The agent MUST handle:
+- Insufficient source hypotheses for combination (fallback to enhancement)
+- Web search failures (proceed with cached knowledge)
+- Invalid evolution strategies (log error, skip task)
+- Hypothesis generation failures (report to Supervisor, retry with different strategy)
 
-## Convergence and Termination Conditions
+## Tool Calling Enhancement (Phase 12)
 
-### Tournament Convergence Criteria
+### Why Tool Calling for Evolution?
 
-```yaml
-convergence_detection:
-  elo_stability:
-    metric: "Standard deviation of top 20% Elo ratings"
-    threshold: "< 50 points"
-    duration: "Stable for 5 consecutive iterations"
-    
-  ranking_stability:
-    metric: "Rank correlation between iterations"
-    threshold: "> 0.95 Spearman correlation"
-    duration: "3 consecutive iterations"
-    
-  match_saturation:
-    metric: "New information per match"
-    threshold: "< 0.1 bits information gain"
-    duration: "10 consecutive matches"
-```
-
-### Termination Triggers
-
-```yaml
-tournament_termination:
-  mandatory_termination:
-    - "Maximum iteration limit reached"
-    - "Resource budget exhausted"
-    - "User-requested stop"
-    
-  quality_based_termination:
-    - "Top 10 hypotheses Elo > 1600"
-    - "Clear separation between tiers (gap > 200 points)"
-    - "Convergence criteria met"
-    
-  efficiency_based_termination:
-    - "Diminishing returns detected"
-    - "All high-value matches completed"
-    - "Proximity clusters fully evaluated"
-```
-
-### Incomplete Tournament Handling
-
-```yaml
-partial_completion:
-  minimum_coverage:
-    - "Each hypothesis compared at least 3 times"
-    - "Top 30% compared at least 10 times"
-    - "All proximity pairs evaluated"
-    
-  graceful_termination:
-    - "Complete current match round"
-    - "Finalize Elo updates"
-    - "Mark confidence levels on rankings"
-    - "Document coverage gaps"
-```
-
-## Conflict Resolution Protocols
-
-### Concurrent Match Conflicts
-
-```yaml
-match_scheduling_conflicts:
-  hypothesis_locking:
-    - "Exclusive lock during comparison"
-    - "Maximum lock duration: 5 minutes"
-    - "Automatic release on timeout"
-    
-  elo_update_synchronization:
-    - "Queue Elo updates sequentially"
-    - "Batch updates every 30 seconds"
-    - "Maintain update order consistency"
-    
-  parallel_tournament_handling:
-    - "Separate Elo pools per tournament"
-    - "Merge strategies for combined rankings"
-    - "Conflict resolution via weighted average"
-```
-
-### Rating Consistency
-
-```yaml
-rating_integrity:
-  update_atomicity:
-    - "Both hypotheses updated together"
-    - "Rollback on partial failure"
-    - "Version tracking for updates"
-
-  conflict_detection:
-    - "Check for concurrent modifications"
-    - "Alert on rating anomalies"
-    - "Audit trail for all changes"
-```
-
-## Tool Calling Enhancement (Phase 11)
-
-### Why Tool Calling for Ranking?
-
-The Ranking Agent's tournament system involves:
-1. **Context-heavy comparisons** - Each debate needs full hypothesis details, reviews, and similarity data
-2. **Selective data retrieval** - LLM should only load what's needed for each specific comparison
-3. **Dynamic match prioritization** - System should adapt based on proximity and rating data
-4. **Iterative refinement** - Debates may need additional context mid-comparison
+The Evolution Agent's hypothesis refinement involves:
+1. **Selective evidence gathering** - Need recent literature only for specific gaps
+2. **Comparative analysis** - Compare with similar hypotheses for inspiration
+3. **Data-driven improvement** - Use tournament data and reviews to guide evolution
+4. **Cross-domain exploration** - Search for analogies in related fields
+5. **Validation** - Verify evolved hypothesis addresses identified weaknesses
 
 **Problem with BAML-only approach:**
 ```python
-# Every comparison loads ALL context upfront
-async def compare_hypotheses_baml_only(h1_id: str, h2_id: str):
-    # MUST load everything - can't selectively fetch
-    h1 = await context.get_hypothesis(h1_id)
-    h1_reviews = await context.get_reviews(h1_id)  # Might not need
-    h1_neighbors = await proximity.get_neighbors(h1_id)  # Might not need
-    h2 = await context.get_hypothesis(h2_id)
-    h2_reviews = await context.get_reviews(h2_id)  # Might not need
-    h2_neighbors = await proximity.get_neighbors(h2_id)  # Might not need
+# Must preload ALL context for evolution
+async def evolve_hypothesis_baml_only(hypothesis_id: str, strategy: str):
+    # Load everything upfront - can't adapt based on discoveries
+    hypothesis = await context.get_hypothesis(hypothesis_id)
+    reviews = await context.get_reviews(hypothesis_id)  # All reviews
+    similar = await proximity.get_neighbors(hypothesis_id, limit=20)  # Many neighbors
+    literature = await lit_client.search(hypothesis.domain, limit=50)  # Broad search
+    analogies = await lit_client.search_cross_domain(query, limit=30)  # Wide net
 
-    # Pass everything to LLM - wastes tokens on unused context
-    result = await b.CompareHypotheses(h1, h1_reviews, h1_neighbors, h2, ...)
+    # Massive context - most unused
+    result = await b.EvolveHypothesis(
+        hypothesis=hypothesis,
+        reviews=reviews,  # LLM only needs weaknesses, not full reviews
+        similar_hypotheses=similar,  # Only need best 2-3, not 20
+        literature=literature,  # Only need papers addressing gaps
+        analogies=analogies,  # Only need if doing out-of-box
+        strategy=strategy
+    )
 ```
 
-**Token waste:** 40-60% of loaded context unused in typical comparisons.
+**Token waste:** 50-70% of loaded context irrelevant to specific evolution strategy.
 
 **With tool calling:**
 ```python
-# LLM decides what context it needs during comparison
-result = await b.CompareHypothesesWithTools(
-    hypothesis_1_id=h1_id,
-    hypothesis_2_id=h2_id,
-    debate_depth="multi_turn"
+# LLM discovers what it needs based on strategy
+result = await b.EvolveHypothesisWithTools(
+    hypothesis_id=hypothesis_id,
+    strategy=strategy  # "enhancement", "combination", "simplification", "out_of_box"
 )
-# LLM calls tools only for context it actually needs:
-# - get_hypothesis_details(h1_id) - always needed
-# - get_hypothesis_details(h2_id) - always needed
-# - get_hypothesis_reviews(h1_id) - only if controversy detected
-# - get_similar_hypotheses(h1_id) - only if precedent needed
+# LLM adapts tool usage to strategy:
+# Enhancement: get_reviews -> search_literature -> validate_improvement
+# Combination: get_similar_hypotheses -> merge_best_elements
+# Simplification: get_reviews -> identify_core_insight
+# Out-of-box: search_cross_domain_analogies -> apply_analogy
 ```
 
 **Benefits:**
-- **40-60% token reduction** - Load only required context
-- **Adaptive depth** - LLM can deep-dive into specific aspects
-- **Iterative reasoning** - Can request more data mid-debate
-- **Context-aware** - Different comparisons need different data
+- **50-70% token reduction** - Strategy-specific context loading
+- **Data-driven evolution** - Use tournament/review data to guide improvements
+- **Adaptive search** - Iteratively refine literature queries
+- **Validation loop** - Verify improvements address actual weaknesses
 
 ### Tool Definitions
 
 ```python
-tool get_hypothesis_details(
+tool get_hypothesis_weaknesses(
     hypothesis_id: string,
-    include_embedding: bool = False
-) -> Hypothesis {
-    description: "Fetch full hypothesis details including content, Elo rating, and match history"
+    focus: string? = None  # "novelty", "correctness", "testability", or None for all
+) -> Weakness[] {
+    description: "Extract specific weaknesses from reviews and tournament debates"
 }
 
-tool get_hypothesis_reviews(
-    hypothesis_id: string,
-    review_type: string? = None  # "novelty", "correctness", "testability", or None for all
-) -> Review[] {
-    description: "Fetch reviews for a hypothesis, optionally filtered by review type"
+tool search_improvement_evidence(
+    weakness_description: string,
+    domain: string,
+    year_filter: string? = None
+) -> Paper[] {
+    description: "Search literature for evidence addressing specific hypothesis weakness"
 }
 
-tool get_similar_hypotheses(
+tool get_complementary_hypotheses(
     hypothesis_id: string,
-    min_similarity: float = 0.7,
-    limit: int = 5
+    strategy_compatibility: string  # What strategy needs: "mergeable", "simplifiable", "analogous"
 ) -> Hypothesis[] {
-    description: "Fetch hypotheses similar to given hypothesis using proximity graph"
+    description: "Find hypotheses suitable for combination or inspiration"
 }
 
-tool get_match_history(
-    hypothesis_id: string,
-    limit: int = 10
-) -> TournamentMatch[] {
-    description: "Fetch recent tournament matches for a hypothesis to understand performance trends"
+tool search_cross_domain_analogies(
+    concept: string,
+    source_domain: string,
+    target_domains: string[]
+) -> Analogy[] {
+    description: "Search for analogous concepts in different scientific domains"
 }
 
-tool get_cluster_context(
+tool validate_evolved_hypothesis(
+    evolved_hypothesis: string,
+    original_hypothesis_id: string
+) -> ValidationResult {
+    description: "Check if evolution addresses identified weaknesses and maintains scientific validity"
+}
+
+tool get_evolution_precedents(
+    strategy: string,
+    min_elo_improvement: float = 50.0
+) -> EvolutionExample[] {
+    description: "Find successful past evolutions using same strategy"
+}
+
+tool get_tournament_insights(
     hypothesis_id: string
-) -> ClusterInfo {
-    description: "Get cluster membership and cluster statistics for context"
+) -> TournamentInsights {
+    description: "Extract why hypothesis won/lost specific tournament matches"
 }
 
-tool update_elo_rating(
-    winner_id: string,
-    loser_id: string,
-    k_factor: int = 32
-) -> EloUpdate {
-    description: "Calculate and apply Elo rating updates for match result"
-}
-
-tool record_match_result(
-    hypothesis_1_id: string,
-    hypothesis_2_id: string,
-    winner_id: string,
-    debate_summary: string,
-    rationale: string
-) -> string {  # Returns match_id
-    description: "Record tournament match result with debate details"
+tool compute_hypothesis_diff(
+    original_id: string,
+    evolved_content: string
+) -> HypothesisDiff {
+    description: "Analyze what changed between original and evolved hypothesis"
 }
 ```
 
 ### Enhanced BAML Functions
 
-#### Multi-Turn Debate with Tool Calling
+#### Strategy-Adaptive Evolution with Tool Calling
 
 ```baml
-function CompareHypothesesWithTools(
-    hypothesis_1_id: string,
-    hypothesis_2_id: string,
-    debate_depth: DebateDepth
-) -> ComparisonResult {
+function EvolveHypothesisWithTools(
+    hypothesis_id: string,
+    strategy: EvolutionStrategy  # enhancement, combination, simplification, out_of_box
+) -> EvolvedHypothesis {
     client ProductionClient
 
     prompt #"
         {{ _.role("system") }}
-        You are a scientific debate moderator conducting a tournament comparison.
+        You are a hypothesis evolution specialist using one of four strategies.
 
         Available tools:
-        - get_hypothesis_details: Fetch hypothesis content and metadata
-        - get_hypothesis_reviews: Fetch existing reviews (novelty, correctness, testability)
-        - get_similar_hypotheses: Find similar hypotheses for precedent/context
-        - get_match_history: Check how hypothesis performed in past matches
-        - get_cluster_context: Understand hypothesis's cluster membership
-
-        Evaluation criteria (equal weight):
-        - Novelty: Originality and innovation
-        - Correctness: Scientific validity and feasibility
-        - Testability: Experimental validation potential
+        - get_hypothesis_weaknesses: Extract specific issues from reviews/debates
+        - search_improvement_evidence: Find literature addressing weaknesses
+        - get_complementary_hypotheses: Find hypotheses for combination/inspiration
+        - search_cross_domain_analogies: Explore analogies from other fields
+        - validate_evolved_hypothesis: Verify improvement addresses weaknesses
+        - get_evolution_precedents: Learn from successful past evolutions
+        - get_tournament_insights: Understand why hypothesis won/lost matches
+        - compute_hypothesis_diff: Analyze changes made
 
         {{ _.role("user") }}
-        Compare hypotheses and determine winner:
-        - Hypothesis 1 ID: {{ hypothesis_1_id }}
-        - Hypothesis 2 ID: {{ hypothesis_2_id }}
-        - Debate depth: {{ debate_depth }}
+        Evolve hypothesis {{ hypothesis_id }} using {{ strategy }} strategy.
 
-        PROCESS:
-        1. Fetch both hypothesis details
-        2. For multi_turn debates:
-           - Conduct structured 4-round debate
-           - Fetch reviews/context as needed during debate
-           - Check similar hypotheses if precedent needed
-        3. For single_turn debates:
-           - Quick head-to-head comparison
-           - Fetch reviews only if evaluation is unclear
-        4. Determine winner based on evaluation criteria
-        5. Provide clear rationale
+        PROCESS (strategy-specific):
+
+        ENHANCEMENT:
+        1. get_hypothesis_weaknesses to identify gaps
+        2. search_improvement_evidence for each weakness
+        3. Integrate improvements maintaining core direction
+        4. validate_evolved_hypothesis to confirm fixes
+
+        COMBINATION:
+        1. get_complementary_hypotheses (strategy_compatibility="mergeable")
+        2. Identify non-conflicting best elements
+        3. Synthesize coherent merged hypothesis
+        4. validate_evolved_hypothesis for coherence
+
+        SIMPLIFICATION:
+        1. get_hypothesis_weaknesses (focus="testability")
+        2. get_tournament_insights to find core strength
+        3. Extract essential insight, remove complexity
+        4. compute_hypothesis_diff to verify 30%+ reduction
+
+        OUT_OF_BOX:
+        1. get_tournament_insights to understand core concept
+        2. search_cross_domain_analogies for inspiration
+        3. Apply analogy to create divergent variant
+        4. validate_evolved_hypothesis for plausibility
 
         OUTPUT FORMAT:
-        - winner_id: The winning hypothesis ID
-        - rationale: Clear explanation of decision
-        - novelty_comparison: Which scored higher and why
-        - correctness_comparison: Which scored higher and why
-        - testability_comparison: Which scored higher and why
-        - confidence: HIGH/MEDIUM/LOW
+        - summary: One-line evolved hypothesis
+        - full_description: Detailed explanation
+        - experimental_protocol: How to test
+        - key_improvements: List of specific changes
+        - evolution_rationale: Why these changes help
     "#
 }
 ```
 
-#### Match Prioritization with Tool Calling
+#### Combination Strategy with Tool Calling
 
 ```baml
-function PrioritizeMatchesWithTools(
-    hypothesis_pool: string[],  # List of hypothesis IDs
-    max_comparisons: int,
-    priority_threshold: float = 1300.0
-) -> MatchSchedule {
+function CombineHypothesesWithTools(
+    primary_hypothesis_id: string,
+    max_candidates: int = 5
+) -> EvolvedHypothesis {
     client ProductionClient
 
     prompt #"
         {{ _.role("system") }}
-        You are a tournament scheduler optimizing match selection for maximum information gain.
+        You are a hypothesis synthesis specialist combining complementary ideas.
 
         Available tools:
-        - get_hypothesis_details: Check Elo ratings and match counts
-        - get_similar_hypotheses: Find similarity relationships
-        - get_cluster_context: Understand cluster structure
-        - get_match_history: Check if hypotheses already competed
-
-        Prioritization strategy:
-        1. Similar hypotheses (similarity > 0.7) - highest information gain
-        2. High-rated vs high-rated (both > priority_threshold) - multi-turn debates
-        3. New hypotheses (< 3 matches) - establish baselines
-        4. Cluster leaders vs cluster leaders - identify best clusters
+        - get_complementary_hypotheses: Find mergeable hypotheses
+        - get_tournament_insights: Understand strengths of each
+        - validate_evolved_hypothesis: Verify merged coherence
 
         {{ _.role("user") }}
-        Create match schedule for tournament:
-        - Available hypotheses: {{ hypothesis_pool | length }} hypotheses
-        - Max comparisons: {{ max_comparisons }}
-        - Priority threshold for multi-turn: {{ priority_threshold }}
+        Create combined hypothesis starting from {{ primary_hypothesis_id }}.
 
         PROCESS:
-        1. Fetch details for all hypotheses (Elo, match count)
-        2. Identify similarity clusters
-        3. Create priority queue based on strategy
-        4. Ensure minimum coverage (each hypothesis matched 3+ times)
-        5. Balance between exploration and exploitation
+        1. get_complementary_hypotheses (strategy_compatibility="mergeable", limit={{ max_candidates }})
+        2. For top 2-3 candidates:
+           - get_tournament_insights to identify strengths
+           - Assess compatibility with primary hypothesis
+        3. Synthesize merged hypothesis preserving strengths, avoiding conflicts
+        4. validate_evolved_hypothesis to ensure coherence
+
+        COMBINATION RULES:
+        - NOT simple concatenation - true synthesis
+        - Preserve core insights from each source
+        - Resolve any methodological conflicts
+        - Result should be stronger than components
 
         OUTPUT FORMAT:
-        - matches: List of (h1_id, h2_id, debate_depth)
-        - expected_info_gain: Estimated information per match
-        - coverage_gaps: Hypotheses with insufficient matches
+        - parent_hypotheses: List of combined hypothesis IDs
+        - synthesis_approach: How elements were integrated
+        - preserved_strengths: Key elements from each source
+        - resolved_conflicts: Any incompatibilities addressed
     "#
 }
 ```
 
 ### Tool Handler Implementations
 
-#### Context Retrieval Handlers
+#### Weakness Analysis Handlers
 
 ```python
-class GetHypothesisDetailsTool(ToolHandler):
-    """Fetch hypothesis details for comparison."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context = context_memory
-
-    async def execute(self, parameters: dict) -> dict:
-        """Fetch hypothesis details."""
-        hypothesis_id = parameters["hypothesis_id"]
-        include_embedding = parameters.get("include_embedding", False)
-
-        try:
-            hypothesis = await self.context.get_hypothesis(hypothesis_id)
-
-            result = {
-                "hypothesis_id": hypothesis.id,
-                "content": hypothesis.content,
-                "domain": hypothesis.domain,
-                "elo_rating": hypothesis.elo_rating,
-                "win_count": hypothesis.win_count,
-                "loss_count": hypothesis.loss_count,
-                "match_count": hypothesis.win_count + hypothesis.loss_count,
-                "created_at": hypothesis.created_at.isoformat()
-            }
-
-            if include_embedding:
-                result["embedding"] = hypothesis.embedding
-
-            return result
-
-        except Exception as e:
-            return {
-                "error": f"Failed to fetch hypothesis: {str(e)}",
-                "hypothesis_id": hypothesis_id
-            }
-
-
-class GetHypothesisReviewsTool(ToolHandler):
-    """Fetch reviews for hypothesis."""
+class GetHypothesisWeaknessesTool(ToolHandler):
+    """Extract specific weaknesses from reviews and debates."""
 
     def __init__(self, context_memory: ContextMemory):
         self.context = context_memory
 
     async def execute(self, parameters: dict) -> List[dict]:
-        """Fetch reviews, optionally filtered by type."""
+        """Extract weaknesses focusing on specific aspect if requested."""
         hypothesis_id = parameters["hypothesis_id"]
-        review_type = parameters.get("review_type")
+        focus = parameters.get("focus")  # "novelty", "correctness", "testability"
 
         try:
+            # Get reviews
             reviews = await self.context.get_reviews(hypothesis_id)
 
-            # Filter by type if specified
-            if review_type:
-                reviews = [r for r in reviews if r.review_type == review_type]
+            # Get tournament debates involving this hypothesis
+            debates = await self.context.get_hypothesis_debates(hypothesis_id)
+
+            weaknesses = []
+
+            # Extract from reviews
+            for review in reviews:
+                if focus and review.review_type != focus:
+                    continue
+
+                for weakness in review.weaknesses:
+                    weaknesses.append({
+                        "source": "review",
+                        "aspect": review.review_type,
+                        "description": weakness,
+                        "severity": review.severity if hasattr(review, 'severity') else "medium"
+                    })
+
+            # Extract from debates (losses)
+            for debate in debates:
+                if debate.winner_id != hypothesis_id:
+                    # Extract why it lost
+                    weaknesses.append({
+                        "source": "tournament",
+                        "aspect": "comparative_weakness",
+                        "description": debate.decision_rationale,
+                        "severity": "high"  # Tournament loss = significant weakness
+                    })
+
+            # Deduplicate and prioritize
+            unique_weaknesses = self._deduplicate_weaknesses(weaknesses)
+
+            return sorted(
+                unique_weaknesses,
+                key=lambda w: {"high": 0, "medium": 1, "low": 2}[w["severity"]]
+            )
+
+        except Exception as e:
+            return {
+                "error": f"Failed to extract weaknesses: {str(e)}"
+            }
+
+    def _deduplicate_weaknesses(self, weaknesses: List[dict]) -> List[dict]:
+        """Merge similar weakness descriptions."""
+        # Simple deduplication - could use semantic similarity
+        seen = set()
+        unique = []
+        for w in weaknesses:
+            key = w["description"][:50].lower()  # First 50 chars
+            if key not in seen:
+                seen.add(key)
+                unique.append(w)
+        return unique
+
+
+class SearchImprovementEvidenceTool(ToolHandler):
+    """Search literature for evidence addressing weakness."""
+
+    def __init__(self, literature_client: LiteratureClient):
+        self.lit_client = literature_client
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Search for papers addressing specific weakness."""
+        weakness = parameters["weakness_description"]
+        domain = parameters["domain"]
+        year_filter = parameters.get("year_filter")
+
+        try:
+            # Craft search query targeting the weakness
+            query = self._craft_improvement_query(weakness, domain)
+
+            papers = await self.lit_client.search_papers(
+                query=query,
+                limit=10,
+                year_filter=year_filter or "2020-2024",  # Recent papers
+                min_citations=5
+            )
 
             return [
                 {
-                    "review_id": r.id,
-                    "review_type": r.review_type,
-                    "score": r.score,
-                    "critique": r.critique,
-                    "strengths": r.strengths,
-                    "weaknesses": r.weaknesses
+                    "title": p.title,
+                    "authors": p.authors,
+                    "year": p.year,
+                    "abstract": p.abstract,
+                    "relevance": self._assess_relevance(p, weakness)
                 }
-                for r in reviews
+                for p in papers
             ]
 
         except Exception as e:
             return {
-                "error": f"Failed to fetch reviews: {str(e)}",
-                "hypothesis_id": hypothesis_id
+                "error": f"Literature search failed: {str(e)}",
+                "suggestion": "Proceed with cached knowledge"
             }
 
+    def _craft_improvement_query(self, weakness: str, domain: str) -> str:
+        """Create targeted search query."""
+        # Extract key concepts from weakness description
+        # Simplified - could use more sophisticated NLP
+        return f"{domain} {weakness}"
 
-class GetSimilarHypothesesTool(ToolHandler):
-    """Fetch similar hypotheses using proximity graph."""
+    def _assess_relevance(self, paper, weakness: str) -> str:
+        """Quick relevance check."""
+        # Check if weakness keywords in abstract
+        weakness_lower = weakness.lower()
+        abstract_lower = paper.abstract.lower()
 
-    def __init__(self, proximity_agent: ProximityAgent):
+        overlap = sum(1 for word in weakness_lower.split() if word in abstract_lower)
+        if overlap > 3:
+            return "high"
+        elif overlap > 1:
+            return "medium"
+        else:
+            return "low"
+
+
+class GetComplementaryHypothesesTool(ToolHandler):
+    """Find hypotheses suitable for combination or inspiration."""
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        proximity_agent: ProximityAgent
+    ):
+        self.context = context_memory
         self.proximity = proximity_agent
 
     async def execute(self, parameters: dict) -> List[dict]:
-        """Find similar hypotheses."""
+        """Find complementary hypotheses based on strategy needs."""
         hypothesis_id = parameters["hypothesis_id"]
-        min_similarity = parameters.get("min_similarity", 0.7)
-        limit = parameters.get("limit", 5)
+        compatibility = parameters["strategy_compatibility"]
 
         try:
-            neighbors = await self.proximity.get_neighbors(
-                hypothesis_id=hypothesis_id,
-                min_similarity=min_similarity,
-                limit=limit
-            )
+            if compatibility == "mergeable":
+                # Find similar hypotheses (complementary ideas)
+                candidates = await self.proximity.get_neighbors(
+                    hypothesis_id=hypothesis_id,
+                    min_similarity=0.6,  # Similar enough to merge
+                    max_similarity=0.85,  # But not too similar (redundant)
+                    limit=5
+                )
 
-            return [
-                {
-                    "hypothesis_id": n.hypothesis_id,
-                    "similarity_score": n.similarity,
-                    "content_preview": n.content[:200]  # First 200 chars
-                }
-                for n in neighbors
-            ]
+            elif compatibility == "simplifiable":
+                # Find simpler variants in same cluster
+                candidates = await self.proximity.get_cluster_members(
+                    hypothesis_id=hypothesis_id,
+                    sort_by="testability_score"
+                )
+
+            elif compatibility == "analogous":
+                # Find different approach to same problem
+                candidates = await self.context.get_hypotheses_by_goal(
+                    research_goal=hypothesis.research_goal,
+                    exclude_cluster=hypothesis.cluster_id
+                )
+
+            # Enrich with tournament data
+            enriched = []
+            for candidate in candidates[:5]:
+                hyp = await self.context.get_hypothesis(candidate.hypothesis_id)
+                enriched.append({
+                    "hypothesis_id": hyp.id,
+                    "summary": hyp.summary,
+                    "elo_rating": hyp.elo_rating,
+                    "similarity": candidate.similarity if hasattr(candidate, 'similarity') else None,
+                    "key_strengths": await self._extract_strengths(hyp.id)
+                })
+
+            return enriched
 
         except Exception as e:
             return {
-                "error": f"Failed to fetch similar hypotheses: {str(e)}",
-                "hypothesis_id": hypothesis_id
+                "error": f"Failed to find complementary hypotheses: {str(e)}"
             }
 
+    async def _extract_strengths(self, hypothesis_id: str) -> List[str]:
+        """Extract strengths from reviews."""
+        reviews = await self.context.get_reviews(hypothesis_id)
+        strengths = []
+        for review in reviews:
+            strengths.extend(review.strengths)
+        return strengths[:3]  # Top 3 strengths
+```
 
-class GetMatchHistoryTool(ToolHandler):
-    """Fetch tournament match history."""
+#### Validation and Analysis Handlers
+
+```python
+class ValidateEvolvedHypothesisTool(ToolHandler):
+    """Validate that evolution addresses weaknesses."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Check if evolved hypothesis fixes identified issues."""
+        evolved_text = parameters["evolved_hypothesis"]
+        original_id = parameters["original_hypothesis_id"]
+
+        try:
+            # Get original hypothesis and its weaknesses
+            original = await self.context.get_hypothesis(original_id)
+            weaknesses = await self._get_weaknesses(original_id)
+
+            # Check if each weakness addressed
+            addressed = []
+            unaddressed = []
+
+            for weakness in weaknesses:
+                if self._weakness_addressed(weakness["description"], evolved_text):
+                    addressed.append(weakness["description"])
+                else:
+                    unaddressed.append(weakness["description"])
+
+            # Check for regressions
+            regressions = await self._check_regressions(original, evolved_text)
+
+            return {
+                "validation_passed": len(unaddressed) == 0 and len(regressions) == 0,
+                "addressed_weaknesses": addressed,
+                "unaddressed_weaknesses": unaddressed,
+                "potential_regressions": regressions,
+                "improvement_score": len(addressed) / len(weaknesses) if weaknesses else 1.0
+            }
+
+        except Exception as e:
+            return {
+                "error": f"Validation failed: {str(e)}",
+                "validation_passed": False
+            }
+
+    def _weakness_addressed(self, weakness: str, evolved_text: str) -> bool:
+        """Check if weakness mentioned/addressed in evolved hypothesis."""
+        # Simplified - could use semantic similarity
+        weakness_keywords = set(weakness.lower().split())
+        evolved_keywords = set(evolved_text.lower().split())
+
+        # If evolved text mentions weakness concepts, likely addressed
+        overlap = weakness_keywords & evolved_keywords
+        return len(overlap) > 2
+
+    async def _check_regressions(self, original, evolved_text: str) -> List[str]:
+        """Check if evolution loses original strengths."""
+        # Get original strengths
+        reviews = await self.context.get_reviews(original.id)
+        strengths = []
+        for review in reviews:
+            strengths.extend(review.strengths)
+
+        # Check if strengths still present
+        regressions = []
+        for strength in strengths:
+            if not self._strength_preserved(strength, evolved_text):
+                regressions.append(strength)
+
+        return regressions
+
+    def _strength_preserved(self, strength: str, evolved_text: str) -> bool:
+        """Check if original strength maintained."""
+        strength_keywords = set(strength.lower().split())
+        evolved_keywords = set(evolved_text.lower().split())
+        overlap = strength_keywords & evolved_keywords
+        return len(overlap) > 2
+
+
+class GetEvolutionPrecedentsTool(ToolHandler):
+    """Find successful past evolutions using same strategy."""
 
     def __init__(self, context_memory: ContextMemory):
         self.context = context_memory
 
     async def execute(self, parameters: dict) -> List[dict]:
-        """Fetch recent matches."""
-        hypothesis_id = parameters["hypothesis_id"]
-        limit = parameters.get("limit", 10)
+        """Fetch evolution examples with positive outcomes."""
+        strategy = parameters["strategy"]
+        min_elo_improvement = parameters.get("min_elo_improvement", 50.0)
 
         try:
-            matches = await self.context.get_match_history(
-                hypothesis_id=hypothesis_id,
-                limit=limit
-            )
+            # Get all past evolutions using this strategy
+            evolutions = await self.context.get_evolutions_by_strategy(strategy)
 
-            return [
-                {
-                    "match_id": m.id,
-                    "opponent_id": m.opponent_id,
-                    "result": "WIN" if m.winner_id == hypothesis_id else "LOSS",
-                    "elo_before": m.elo_before,
-                    "elo_after": m.elo_after,
-                    "date": m.created_at.isoformat()
-                }
-                for m in matches
-            ]
+            # Filter by success (Elo improvement)
+            successful = []
+            for evolution in evolutions:
+                original_elo = await self._get_elo(evolution.parent_hypothesis_id)
+                evolved_elo = await self._get_elo(evolution.evolved_hypothesis_id)
+
+                if evolved_elo - original_elo >= min_elo_improvement:
+                    successful.append({
+                        "evolution_id": evolution.id,
+                        "original_summary": evolution.original_summary,
+                        "evolved_summary": evolution.evolved_summary,
+                        "elo_improvement": evolved_elo - original_elo,
+                        "key_changes": evolution.key_improvements,
+                        "rationale": evolution.evolution_rationale
+                    })
+
+            return sorted(
+                successful,
+                key=lambda x: x["elo_improvement"],
+                reverse=True
+            )[:5]  # Top 5 precedents
 
         except Exception as e:
             return {
-                "error": f"Failed to fetch match history: {str(e)}",
-                "hypothesis_id": hypothesis_id
+                "error": f"Failed to fetch precedents: {str(e)}"
             }
+
+    async def _get_elo(self, hypothesis_id: str) -> float:
+        """Get current Elo rating for hypothesis."""
+        hyp = await self.context.get_hypothesis(hypothesis_id)
+        return hyp.elo_rating
 ```
 
-#### Tournament Action Handlers
+### Integration with EvolutionAgent
 
 ```python
-class UpdateEloRatingTool(ToolHandler):
-    """Calculate and update Elo ratings."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context = context_memory
-
-    async def execute(self, parameters: dict) -> dict:
-        """Update Elo ratings for winner and loser."""
-        winner_id = parameters["winner_id"]
-        loser_id = parameters["loser_id"]
-        k_factor = parameters.get("k_factor", 32)
-
-        try:
-            # Get current ratings
-            winner = await self.context.get_hypothesis(winner_id)
-            loser = await self.context.get_hypothesis(loser_id)
-
-            # Calculate expected scores
-            expected_winner = 1 / (1 + 10 ** ((loser.elo_rating - winner.elo_rating) / 400))
-            expected_loser = 1 - expected_winner
-
-            # Calculate new ratings
-            new_winner_elo = winner.elo_rating + k_factor * (1 - expected_winner)
-            new_loser_elo = loser.elo_rating + k_factor * (0 - expected_loser)
-
-            # Update in context memory
-            await self.context.update_elo_rating(winner_id, new_winner_elo)
-            await self.context.update_elo_rating(loser_id, new_loser_elo)
-
-            return {
-                "winner": {
-                    "hypothesis_id": winner_id,
-                    "old_elo": winner.elo_rating,
-                    "new_elo": new_winner_elo,
-                    "change": new_winner_elo - winner.elo_rating
-                },
-                "loser": {
-                    "hypothesis_id": loser_id,
-                    "old_elo": loser.elo_rating,
-                    "new_elo": new_loser_elo,
-                    "change": new_loser_elo - loser.elo_rating
-                }
-            }
-
-        except Exception as e:
-            return {
-                "error": f"Failed to update Elo ratings: {str(e)}",
-                "winner_id": winner_id,
-                "loser_id": loser_id
-            }
-
-
-class RecordMatchResultTool(ToolHandler):
-    """Record tournament match result."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context = context_memory
-
-    async def execute(self, parameters: dict) -> dict:
-        """Save match result to context memory."""
-        hypothesis_1_id = parameters["hypothesis_1_id"]
-        hypothesis_2_id = parameters["hypothesis_2_id"]
-        winner_id = parameters["winner_id"]
-        debate_summary = parameters["debate_summary"]
-        rationale = parameters["rationale"]
-
-        try:
-            match_result = TournamentMatch(
-                hypothesis_1_id=hypothesis_1_id,
-                hypothesis_2_id=hypothesis_2_id,
-                winner_id=winner_id,
-                debate_summary=debate_summary,
-                rationale=rationale
-            )
-
-            match_id = await self.context.save_match_result(match_result)
-
-            return {
-                "match_id": match_id,
-                "status": "recorded",
-                "timestamp": match_result.created_at.isoformat()
-            }
-
-        except Exception as e:
-            return {
-                "error": f"Failed to record match: {str(e)}",
-                "hypotheses": [hypothesis_1_id, hypothesis_2_id]
-            }
-```
-
-### Integration with RankingAgent
-
-```python
-class RankingAgent:
-    """Tournament-based hypothesis ranking with tool calling."""
+class EvolutionAgent:
+    """Hypothesis evolution agent with tool calling enhancement."""
 
     def __init__(
         self,
         context_memory: ContextMemory,
         proximity_agent: ProximityAgent,
+        literature_client: LiteratureClient,
         tool_registry: ToolRegistry
     ):
         self.context = context_memory
         self.proximity = proximity_agent
+        self.lit_client = literature_client
         self.tool_registry = tool_registry
         self._register_tools()
 
     def _register_tools(self):
-        """Register ranking-specific tools."""
+        """Register evolution-specific tools."""
         self.tool_registry.register(
-            "get_hypothesis_details",
-            GetHypothesisDetailsTool(self.context)
+            "get_hypothesis_weaknesses",
+            GetHypothesisWeaknessesTool(self.context)
         )
         self.tool_registry.register(
-            "get_hypothesis_reviews",
-            GetHypothesisReviewsTool(self.context)
+            "search_improvement_evidence",
+            SearchImprovementEvidenceTool(self.lit_client)
         )
         self.tool_registry.register(
-            "get_similar_hypotheses",
-            GetSimilarHypothesesTool(self.proximity)
+            "get_complementary_hypotheses",
+            GetComplementaryHypothesesTool(self.context, self.proximity)
         )
         self.tool_registry.register(
-            "get_match_history",
-            GetMatchHistoryTool(self.context)
+            "validate_evolved_hypothesis",
+            ValidateEvolvedHypothesisTool(self.context)
         )
         self.tool_registry.register(
-            "update_elo_rating",
-            UpdateEloRatingTool(self.context)
-        )
-        self.tool_registry.register(
-            "record_match_result",
-            RecordMatchResultTool(self.context)
+            "get_evolution_precedents",
+            GetEvolutionPrecedentsTool(self.context)
         )
 
-    async def compare_hypotheses(
+    async def evolve_hypothesis(
         self,
-        h1_id: str,
-        h2_id: str,
-        debate_depth: DebateDepth
-    ) -> ComparisonResult:
-        """Compare two hypotheses using tool-enhanced debate."""
+        hypothesis_id: str,
+        strategy: EvolutionStrategy
+    ) -> EvolvedHypothesis:
+        """Evolve hypothesis using tool-enhanced strategy."""
         from baml_client import b
 
-        # LLM handles comparison with selective context fetching
-        result = await b.CompareHypothesesWithTools(
-            hypothesis_1_id=h1_id,
-            hypothesis_2_id=h2_id,
-            debate_depth=debate_depth
+        # LLM adapts tool usage to evolution strategy
+        evolved = await b.EvolveHypothesisWithTools(
+            hypothesis_id=hypothesis_id,
+            strategy=strategy
         )
 
-        return result
-
-    async def run_tournament(
-        self,
-        hypothesis_ids: List[str],
-        max_comparisons: int,
-        priority_threshold: float = 1300.0
-    ) -> TournamentResults:
-        """Run tournament with tool-optimized match selection."""
-        from baml_client import b
-
-        # LLM creates optimal match schedule
-        schedule = await b.PrioritizeMatchesWithTools(
-            hypothesis_pool=hypothesis_ids,
-            max_comparisons=max_comparisons,
-            priority_threshold=priority_threshold
+        # Store evolution lineage
+        await self.context.save_evolution(
+            original_id=hypothesis_id,
+            evolved_hypothesis=evolved,
+            strategy=strategy
         )
 
-        # Execute matches
-        results = []
-        for match in schedule.matches:
-            comparison = await self.compare_hypotheses(
-                h1_id=match.hypothesis_1_id,
-                h2_id=match.hypothesis_2_id,
-                debate_depth=match.debate_depth
-            )
-            results.append(comparison)
-
-        # Return final rankings
-        return await self._compile_tournament_results(results)
+        return evolved
 ```
 
-### Example Comparison Flow
+### Example Evolution Flows
 
-#### Efficient Multi-Turn Debate
+#### Enhancement Strategy Flow
 
 ```
-User requests: Compare hypothesis_A vs hypothesis_B (multi-turn)
+Task: Enhance hypothesis_A (Elo: 1280) - "JAK inhibitors for AML"
 
 LLM reasoning (via tool calls):
-1. [Calls get_hypothesis_details(hypothesis_A)]
-   -> Gets: content, Elo=1450, 12 wins, 8 losses
+1. [Calls get_hypothesis_weaknesses(hypothesis_A)]
+   -> Gets: [
+        {"description": "Limited combination therapy evidence", "severity": "high"},
+        {"description": "No biomarker selection criteria", "severity": "medium"}
+      ]
+   -> INSIGHT: Need combination data and patient selection
 
-2. [Calls get_hypothesis_details(hypothesis_B)]
-   -> Gets: content, Elo=1425, 10 wins, 7 losses
+2. [Calls search_improvement_evidence("JAK inhibitor combination AML", "oncology", "2022-2024")]
+   -> Gets: 8 papers on JAK + BCL-2 inhibitor combinations
+   -> KEY FINDING: Nature paper shows synergy in AML models
 
-3. [Starts multi-turn debate - Round 1: Opening statements]
-   -> Both hypotheses seem strong on novelty
+3. [Drafts enhanced hypothesis with BCL-2 combination + biomarkers]
 
-4. [Calls get_hypothesis_reviews(hypothesis_A, "novelty")]
-   -> Gets: Novelty score 0.85, praised for "innovative approach"
+4. [Calls validate_evolved_hypothesis(draft, hypothesis_A)]
+   -> Gets: {
+        "addressed_weaknesses": ["combination therapy", "biomarker selection"],
+        "improvement_score": 1.0
+      }
+   -> VALIDATION PASSED
 
-5. [Calls get_hypothesis_reviews(hypothesis_B, "novelty")]
-   -> Gets: Novelty score 0.78, "builds on existing work"
-   -> Decision: hypothesis_A wins on novelty
+5. [Returns evolved hypothesis]
 
-6. [Round 2: Correctness evaluation]
-   -> hypothesis_B claims strong clinical precedent
+Token savings: ~62%
+- Only fetched weakness-focused reviews (not all reviews)
+- Targeted literature search (not broad domain search)
+- Validated incrementally (not after full generation)
+```
 
-7. [Calls get_similar_hypotheses(hypothesis_B)]
-   -> Gets: 3 similar hypotheses with successful validation
-   -> Decision: hypothesis_B wins on correctness
+#### Combination Strategy Flow
 
-8. [Round 3: Testability - appears tied]
+```
+Task: Combine hypothesis_B (Elo: 1310) - "STING pathway for liver fibrosis"
 
-9. [Calls get_match_history(hypothesis_A)]
-   -> Gets: Won 8/10 recent matches on testability
-   -> Decision: hypothesis_A slightly ahead on testability
+LLM reasoning (via tool calls):
+1. [Calls get_complementary_hypotheses(hypothesis_B, "mergeable")]
+   -> Gets: 5 candidates including "Macrophage reprogramming for fibrosis"
+   -> CANDIDATE: hypothesis_C (Elo: 1295, similarity: 0.72)
 
-10. [Final decision: hypothesis_A wins 2-1]
-    [Calls update_elo_rating(hypothesis_A, hypothesis_B)]
-    [Calls record_match_result(...)]
+2. [Calls get_tournament_insights(hypothesis_B)]
+   -> Gets: Wins based on "novel mechanism", loses on "limited cell targeting"
 
-Token savings: ~55%
-- Only fetched novelty reviews (not correctness/testability)
-- Only checked similar hypotheses for hypothesis_B (not A)
-- Only checked match history for hypothesis_A (not B)
+3. [Calls get_tournament_insights(hypothesis_C)]
+   -> Gets: Wins based on "cellular approach", loses on "unclear molecular mechanism"
+
+4. [Synthesizes: STING-mediated macrophage reprogramming]
+   -> Combines B's molecular mechanism with C's cellular targeting
+
+5. [Calls validate_evolved_hypothesis(synthesis, hypothesis_B)]
+   -> Gets: No regressions, preserves strengths from both
+
+6. [Returns combined hypothesis]
+
+Token savings: ~58%
+- Only fetched top complementary candidates (not 20 neighbors)
+- Only got tournament insights for selected candidates
+- Didn't load full literature for either source
 ```
 
 ### Testing Strategy
@@ -2199,86 +2195,77 @@ Token savings: ~55%
 #### Unit Tests
 
 ```python
-# tests/unit/test_ranking_agent_tools.py
+# tests/unit/test_evolution_agent_tools.py
 
 @pytest.mark.asyncio
-async def test_get_hypothesis_details_tool():
-    """Test hypothesis details retrieval."""
+async def test_get_hypothesis_weaknesses_tool():
+    """Test weakness extraction."""
     context = MockContextMemory()
-    tool = GetHypothesisDetailsTool(context)
+    tool = GetHypothesisWeaknessesTool(context)
 
     result = await tool.execute({
         "hypothesis_id": "hyp_123",
-        "include_embedding": False
+        "focus": "correctness"
     })
 
-    assert result["hypothesis_id"] == "hyp_123"
-    assert "elo_rating" in result
-    assert "embedding" not in result
+    assert isinstance(result, list)
+    assert all("description" in w for w in result)
+    assert all("severity" in w for w in result)
 
 @pytest.mark.asyncio
-async def test_update_elo_rating_tool():
-    """Test Elo rating calculation."""
+async def test_validate_evolved_hypothesis_tool():
+    """Test evolution validation."""
     context = MockContextMemory()
-    tool = UpdateEloRatingTool(context)
+    tool = ValidateEvolvedHypothesisTool(context)
 
-    # Setup: Winner=1400, Loser=1400 (equal ratings)
     result = await tool.execute({
-        "winner_id": "hyp_winner",
-        "loser_id": "hyp_loser",
-        "k_factor": 32
+        "evolved_hypothesis": "Enhanced JAK + BCL-2 combination...",
+        "original_hypothesis_id": "hyp_123"
     })
 
-    # Winner gains ~16 points, loser loses ~16
-    assert result["winner"]["new_elo"] > 1400
-    assert result["loser"]["new_elo"] < 1400
-    assert abs(result["winner"]["change"] + result["loser"]["change"]) < 0.01
+    assert "validation_passed" in result
+    assert "addressed_weaknesses" in result
+    assert "improvement_score" in result
 ```
 
 #### Integration Tests
 
 ```python
-# tests/integration/test_phase11_ranking_real.py
+# tests/integration/test_phase12_evolution_real.py
 
 @pytest.mark.real_llm
-async def test_ranking_comparison_with_tools():
-    """Test tool-enhanced hypothesis comparison."""
-    ranking_agent = RankingAgent(context, proximity, tool_registry)
+async def test_enhancement_evolution_with_tools():
+    """Test tool-enhanced enhancement strategy."""
+    evolution_agent = EvolutionAgent(context, proximity, lit_client, tool_registry)
 
-    # Real LLM comparison with tools
-    result = await ranking_agent.compare_hypotheses(
-        h1_id="hyp_cancer_A",
-        h2_id="hyp_cancer_B",
-        debate_depth=DebateDepth.MULTI_TURN
+    # Real LLM evolution with tools
+    evolved = await evolution_agent.evolve_hypothesis(
+        hypothesis_id="hyp_jak_inhibitors",
+        strategy=EvolutionStrategy.ENHANCEMENT
     )
 
-    # Verify LLM made sensible decision
-    assert result.winner_id in ["hyp_cancer_A", "hyp_cancer_B"]
-    assert result.confidence in [Confidence.HIGH, Confidence.MEDIUM, Confidence.LOW]
-    assert len(result.rationale) > 100  # Substantive explanation
+    # Verify meaningful improvement
+    assert evolved.parent_hypotheses == ["hyp_jak_inhibitors"]
+    assert len(evolved.key_improvements) >= 1
+    assert len(evolved.evolution_rationale) > 50
 
-    # Verify tool usage
-    assert result.tool_calls_made > 2  # At least fetched both hypotheses
-    assert "get_hypothesis_details" in result.tools_used
+    # Verify tool efficiency
+    assert evolved.tool_calls_made > 2  # At least: weaknesses + evidence + validation
+    assert "get_hypothesis_weaknesses" in evolved.tools_used
 
 @pytest.mark.real_llm
-async def test_tournament_prioritization_with_tools():
-    """Test tool-enhanced match scheduling."""
-    ranking_agent = RankingAgent(context, proximity, tool_registry)
+async def test_combination_evolution_with_tools():
+    """Test tool-enhanced combination strategy."""
+    evolution_agent = EvolutionAgent(context, proximity, lit_client, tool_registry)
 
-    # Create match schedule
-    schedule = await ranking_agent._prioritize_matches_with_tools(
-        hypothesis_pool=["hyp_1", "hyp_2", "hyp_3", "hyp_4", "hyp_5"],
-        max_comparisons=10
+    evolved = await evolution_agent.evolve_hypothesis(
+        hypothesis_id="hyp_fibrosis_sting",
+        strategy=EvolutionStrategy.COMBINATION
     )
 
-    # Verify intelligent prioritization
-    assert len(schedule.matches) <= 10
-    assert schedule.expected_info_gain > 0.5  # Reasonable efficiency
-
-    # Check that similar hypotheses prioritized
-    similar_pairs = [m for m in schedule.matches if m.similarity > 0.7]
-    assert len(similar_pairs) > 0  # Should prioritize similar pairs
+    # Verify genuine combination
+    assert len(evolved.parent_hypotheses) >= 2
+    assert "get_complementary_hypotheses" in evolved.tools_used
 ```
 
 ### Performance Metrics
@@ -2287,71 +2274,74 @@ async def test_tournament_prioritization_with_tools():
 
 ```
 Without tools (BAML-only):
-- Average tokens per comparison: 3,500
-- Context loaded: Full hypothesis + all reviews + all neighbors
-- Usage: 40-60% context unused
+- All reviews: ~3,000 tokens
+- All similar hypotheses: ~8,000 tokens
+- Broad literature search: ~10,000 tokens
+- Cross-domain analogies: ~6,000 tokens
+- Total: ~27,000 tokens (regardless of strategy)
 
-With tools:
-- Average tokens per comparison: 1,800 (-48%)
-- Context loaded: Only what LLM requests
-- Usage: 90%+ context utilized
+With tools (strategy-adaptive):
+- Enhancement: ~8,000 tokens (weaknesses + evidence + validation)
+- Combination: ~10,000 tokens (complementary + insights)
+- Simplification: ~6,000 tokens (weaknesses + insights)
+- Out-of-box: ~12,000 tokens (analogies + validation)
+- Average savings: ~58%
 ```
 
 #### Quality Metrics
 
 ```
 Success criteria:
-- Ranking correlation with BAML-only: >0.95 (same quality)
-- Tool call efficiency: <10 tool calls per comparison
-- Debate coherence: Human evaluators rate >4/5
-- Elo convergence: Same rate as BAML-only
+- Evolved Elo improvement: >20% win rate vs original
+- Weakness coverage: >80% of identified issues addressed
+- Tournament success: >50% of evolutions achieve Elo > 1300
+- Validation accuracy: >90% of validated evolutions succeed in tournaments
 ```
 
 ### Migration Plan
 
-#### Week 1-2: Tool Infrastructure
-- Implement all 7 tool handlers
-- Register tools in RankingAgent
-- Write unit tests for each tool
-- Validate tool execution independently
+#### Week 1-2: Weakness Analysis Tools
+- Implement get_hypothesis_weaknesses tool
+- Implement validate_evolved_hypothesis tool
+- Write unit tests
 
-#### Week 3-4: BAML Integration
-- Implement CompareHypothesesWithTools BAML function
-- Implement PrioritizeMatchesWithTools BAML function
-- Test with mocked tools
-- Verify prompt engineering for tool selection
+#### Week 3-4: Evidence Gathering Tools
+- Implement search_improvement_evidence tool
+- Implement get_complementary_hypotheses tool
+- Test with literature APIs
 
-#### Week 5-6: Integration & Testing
-- Real LLM testing with o3-mini (cost-effective)
-- Compare rankings with BAML-only baseline
-- Measure token reduction
-- Tune tool selection prompts
+#### Week 5-6: BAML Integration
+- Implement EvolveHypothesisWithTools BAML function
+- Test each evolution strategy independently
+- Verify strategy-specific tool usage
 
-#### Week 7-8: Production Deployment
-- Deploy tool-enhanced ranking
-- Run A/B test: 50% BAML-only, 50% tools
-- Monitor quality metrics
-- Full migration if metrics satisfied
+#### Week 7-8: Production Testing
+- Real LLM testing with all strategies
+- Compare evolved hypothesis Elo vs originals
+- Measure token reduction per strategy
+- Tune validation thresholds
 
 ### Success Metrics
 
 ```yaml
-phase_11_success_criteria:
+phase_12_success_criteria:
   token_efficiency:
-    target: "40-60% reduction in tokens per comparison"
-    measurement: "Average tokens per CompareHypothesesWithTools call"
+    target: "50-70% reduction in context tokens"
+    measurement: "Average tokens per evolution strategy"
 
-  quality_preservation:
-    target: ">0.95 correlation with BAML-only rankings"
-    measurement: "Spearman correlation of final Elo rankings"
+  quality:
+    target: ">20% tournament win rate for evolved hypotheses"
+    measurement: "Evolved Elo rating vs original"
 
-  tool_usage:
-    target: "Intelligent, context-aware tool selection"
-    measurement: "Tools called only when needed, not exhaustively"
+  weakness_coverage:
+    target: ">80% of weaknesses addressed"
+    measurement: "Validation tool assessment"
 
-  convergence:
-    target: "Same or better convergence rate"
-    measurement: "Iterations to stable rankings"
+  strategy_effectiveness:
+    enhancement: ">25% Elo improvement"
+    combination: ">30% Elo improvement"
+    simplification: ">30% testability improvement"
+    out_of_box: ">15% win rate (higher variance expected)"
 ```
 ---
 
@@ -4028,1561 +4018,6 @@ Tasks:
 - LangGraph Session Management: `specs-source/references/langgraph-session-management.md`
 - Research findings: `specs-source/references/RESEARCH_SUMMARY.md` (Section 4)
 - Chat Interface spec: `specs/017d-chat-interface-implementation.md`
-
----
-
-### 029 scientific literature search
-
-# Specification 029: Scientific Literature Search Integration
-
-**Status:** Draft
-**Version:** 1.0
-**Last Updated:** 2025-10-21
-**Dependencies:** 009-generation-agent.md, 007-baml-infrastructure.md
-
-## Overview
-
-This specification defines integration of scientific literature search capabilities to ground hypothesis generation in existing research. The system uses a hybrid approach combining Semantic Scholar API (fast, free, breadth) with optional paper-qa integration (slow, expensive, depth) for verification.
-
-## Motivation
-
-**Current Limitation:** GenerationAgent creates hypotheses without grounding in actual scientific literature. This leads to:
-- Lack of real citations in generated hypotheses
-- No validation against existing research
-- Missed opportunities to build on recent findings
-- Difficulty verifying novelty claims
-
-**Solution:** Integrate literature search directly into hypothesis generation workflow to:
-- Ground hypotheses in real scientific papers
-- Provide verifiable citations
-- Detect overlaps with existing work
-- Identify research gaps in literature
-
-## Architecture
-
-### Two-Tier Search System
-
-**Tier 1: Semantic Scholar (Fast, Breadth)**
-- **What:** Free API searching 200M+ papers by keyword
-- **Returns:** Paper metadata (title, abstract, authors, citations, URLs)
-- **Use case:** Fast literature survey, find recent research trends
-- **Speed:** ~200-500ms per query
-- **Cost:** FREE (5,000 requests per 5 minutes)
-
-**Tier 2: paper-qa (Slow, Depth)**
-- **What:** RAG (Retrieval-Augmented Generation) for deep Q&A from PDFs
-- **Process:** Downloads PDFs → Chunks → Embeddings → Vector DB → Evidence extraction
-- **Use case:** Answer specific questions with exact quotes and citations
-- **Speed:** ~10-30 seconds per query (depending on paper count)
-- **Cost:** FREE (uses Argo models, not OpenAI)
-
-**Key Difference:**
-- **Semantic Scholar:** Searches paper abstracts (surface-level)
-- **paper-qa:** Searches full paper text (deep analysis)
-
-**When to use each:**
-- **Semantic Scholar ONLY:** Hypothesis generation (abstracts sufficient)
-- **paper-qa ONLY:** Deep verification, answering user questions ("Why?")
-- **BOTH:** Semantic Scholar finds papers → paper-qa downloads and analyzes them
-
-**Example workflow:**
-```python
-# Step 1: Semantic Scholar - Find relevant papers (fast)
-papers = await semantic_scholar.search("liver fibrosis treatments", limit=50)
-
-# Step 2: Generate hypotheses from abstracts (fast)
-hypotheses = await generate_hypotheses_from_papers(papers)
-
-# Step 3: paper-qa - Deep verification of top hypotheses (slow, optional)
-for hyp in top_hypotheses[:5]:
-    # Download PDFs for papers cited in hypothesis
-    pdf_papers = await download_pdfs([p for p in papers if p.id in hyp.citations])
-
-    # Use paper-qa for deep Q&A
-    docs = Docs()
-    docs.add(pdf_papers)
-
-    evidence = await docs.aquery(
-        f"What evidence supports: {hyp.claim}?"
-    )
-    # Returns: Exact quotes with page numbers, zero hallucination
-```
-
-**Architecture:**
-```
-┌─────────────────────────────────────────────────────┐
-│           Hypothesis Generation Request             │
-└────────────────────┬────────────────────────────────┘
-                     │
-                     ▼
-         ┌───────────────────────┐
-         │  Tier 1: Semantic     │
-         │  Scholar Search       │
-         │  (Fast, Breadth)      │
-         └───────────┬───────────┘
-                     │
-                     ▼
-         ┌───────────────────────┐
-         │  Extract Key Concepts │
-         │  from Abstracts       │
-         │  (BAML Function)      │
-         └───────────┬───────────┘
-                     │
-                     ▼
-         ┌───────────────────────┐
-         │  Generate Hypothesis  │
-         │  with Citations       │
-         └───────────┬───────────┘
-                     │
-                     ▼
-         ┌───────────────────────┐
-         │  Tier 2: paper-qa     │
-         │  Deep Verification    │
-         │  (Slow, Depth)        │
-         │  [Optional, top 5-10] │
-         └───────────────────────┘
-```
-
-### Phase 1: Semantic Scholar Integration (Required)
-
-**Purpose:** Fast, broad literature search for hypothesis generation
-
-**API Endpoint:** `https://api.semanticscholar.org/graph/v1/paper/search`
-
-**Rate Limits:** 5,000 requests per 5 minutes (free tier)
-
-**Search Flow:**
-1. Extract search keywords from research goal
-2. Query Semantic Scholar with relevance ranking
-3. Retrieve top 20-50 papers with abstracts
-4. Extract key concepts and findings via BAML
-5. Use findings to inform hypothesis generation
-6. Include paper citations in hypothesis
-
-### Phase 2: paper-qa Integration (Optional)
-
-**Purpose:** Deep verification for top-ranked hypotheses
-
-**Cost:** $1-3 per query (LLM costs for evidence extraction)
-
-**When to Use:**
-- After initial ranking identifies top 10 hypotheses
-- For final verification before presenting to user
-- When user explicitly requests deep literature review
-- For meta-review synthesis phase
-
-**Verification Flow:**
-1. For each top hypothesis, construct verification query
-2. paper-qa searches relevant papers in domain collection
-3. Extract evidence supporting/refuting hypothesis
-4. Generate evidence summary with exact quotes
-5. Update hypothesis with verification status
-
-## Component Details
-
-### 1. Literature Search Client
-
-**File:** `src/literature/search_client.py`
-
-```python
-from dataclasses import dataclass
-from typing import List, Optional
-import httpx
-
-
-@dataclass
-class Paper:
-    """Scientific paper metadata."""
-    paper_id: str
-    title: str
-    authors: List[str]
-    year: int
-    abstract: str
-    citation_count: int
-    url: str
-    fields_of_study: List[str]
-
-
-class SemanticScholarClient:
-    """Client for Semantic Scholar API."""
-
-    BASE_URL = "https://api.semanticscholar.org/graph/v1"
-
-    def __init__(self, api_key: Optional[str] = None):
-        """Initialize client with optional API key for higher rate limits."""
-        self.api_key = api_key
-        self.client = httpx.AsyncClient(timeout=30.0)
-
-    async def search_papers(
-        self,
-        query: str,
-        limit: int = 20,
-        fields: Optional[List[str]] = None,
-        year_filter: Optional[str] = None,
-        min_citations: int = 0
-    ) -> List[Paper]:
-        """
-        Search for papers using Semantic Scholar API.
-
-        Args:
-            query: Search query string
-            limit: Maximum number of papers to return (max 100)
-            fields: Paper fields to retrieve (default: basic metadata)
-            year_filter: Year range filter (e.g., "2020-2024")
-            min_citations: Minimum citation count filter
-
-        Returns:
-            List of Paper objects with metadata
-        """
-        if fields is None:
-            fields = [
-                "paperId", "title", "authors", "year",
-                "abstract", "citationCount", "url", "fieldsOfStudy"
-            ]
-
-        params = {
-            "query": query,
-            "limit": limit,
-            "fields": ",".join(fields)
-        }
-
-        if year_filter:
-            params["year"] = year_filter
-
-        if min_citations > 0:
-            params["minCitationCount"] = min_citations
-
-        headers = {}
-        if self.api_key:
-            headers["x-api-key"] = self.api_key
-
-        response = await self.client.get(
-            f"{self.BASE_URL}/paper/search",
-            params=params,
-            headers=headers
-        )
-        response.raise_for_status()
-
-        data = response.json()
-        return [self._parse_paper(p) for p in data.get("data", [])]
-
-    def _parse_paper(self, data: dict) -> Paper:
-        """Parse API response into Paper object."""
-        return Paper(
-            paper_id=data["paperId"],
-            title=data["title"],
-            authors=[a["name"] for a in data.get("authors", [])],
-            year=data.get("year", 0),
-            abstract=data.get("abstract", ""),
-            citation_count=data.get("citationCount", 0),
-            url=data.get("url", ""),
-            fields_of_study=data.get("fieldsOfStudy", [])
-        )
-
-    async def get_paper_details(self, paper_id: str) -> Paper:
-        """Get detailed information for a specific paper."""
-        fields = [
-            "paperId", "title", "authors", "year",
-            "abstract", "citationCount", "url", "fieldsOfStudy",
-            "references", "citations"
-        ]
-
-        headers = {}
-        if self.api_key:
-            headers["x-api-key"] = self.api_key
-
-        response = await self.client.get(
-            f"{self.BASE_URL}/paper/{paper_id}",
-            params={"fields": ",".join(fields)},
-            headers=headers
-        )
-        response.raise_for_status()
-
-        return self._parse_paper(response.json())
-```
-
-### 2. Tool Calling Integration (Argo Native Functions)
-
-**Approach:** Hybrid - BAML handles analysis, tools handle API interactions
-
-**Dependencies:** Phase 7.5 (Tool Calling Infrastructure)
-
-#### Why Tool Calling for Literature Search?
-
-Literature search is **THE perfect use case** for tool calling:
-1. **External API interactions** (Semantic Scholar)
-2. **Iterative query refinement** (LLM can refine search based on results)
-3. **Citation validation** (LLM can verify papers exist before citing)
-4. **On-demand fetching** (LLM only retrieves papers it needs)
-
-#### Tool Definitions
-
-**1. `search_semantic_scholar`**
-```python
-tool search_semantic_scholar(
-    query: string,
-    limit: int = 20,
-    year_filter: string? = None,
-    min_citations: int = 5
-) -> Paper[] {
-    description: "Search Semantic Scholar API for research papers matching query"
-
-    # Handler implementation in src/literature/tool_handlers.py
-}
-```
-
-**2. `get_paper_details`**
-```python
-tool get_paper_details(paper_id: string) -> Paper {
-    description: "Fetch full metadata for a specific paper including references and citations"
-
-    # Useful for: Getting detailed info about a specific paper
-}
-```
-
-**3. `verify_citation`**
-```python
-tool verify_citation(doi: string) -> bool {
-    description: "Check if a citation with given DOI exists in Semantic Scholar database"
-
-    # Useful for: Preventing hallucinated citations
-}
-```
-
-**4. `download_pdf`** (paper-qa integration, optional)
-```python
-tool download_pdf(paper_id: string) -> string {
-    description: "Download and index paper PDF for deep analysis, returns local_path"
-
-    # Useful for: Deep verification with paper-qa
-}
-```
-
-#### Tool-Enhanced BAML Function
-
-**File:** `baml_src/literature_search.baml`
-
-```baml
-// Tool-enhanced hypothesis generation with literature
-function GenerateHypothesisFromLiteratureWithTools(
-    research_goal: string,
-    domain: string,
-    constraints: string[]
-) -> HypothesisWithEvidence {
-    client ProductionClient
-
-    prompt #"
-        {{ _.role("system") }}
-        You are an expert scientific hypothesis generator with access to literature search tools.
-
-        Your task is to generate novel, evidence-based hypotheses grounded in recent scientific literature.
-
-        Available tools:
-        - search_semantic_scholar: Search for papers (supports year_filter, min_citations)
-        - get_paper_details: Get full metadata for specific papers
-        - verify_citation: Validate that a paper/DOI exists (use before finalizing citations)
-
-        {{ _.role("user") }}
-        Generate a hypothesis for this research:
-
-        Research Goal: {{ research_goal }}
-        Domain: {{ domain }}
-        Constraints: {{ constraints }}
-
-        PROCESS:
-        1. Use search_semantic_scholar to find relevant papers
-           - Start with broad query, then refine if needed
-           - Filter: year_filter="2020-2024" for recent research
-           - Filter: min_citations=10 for established work
-
-        2. Analyze the papers to extract key findings
-           - Identify gaps in current knowledge
-           - Note promising methodologies
-           - Find contradictions or debates
-
-        3. Generate a hypothesis that:
-           - Builds on existing findings but proposes something novel
-           - Addresses a gap or resolves a contradiction
-           - Is testable with current methods
-
-        4. Cite specific papers as evidence
-           - Include direct quotes when relevant
-           - Use verify_citation to ensure all citations are valid
-
-        5. Rate evidence strength honestly:
-           - STRONG: Multiple high-quality papers support this
-           - MODERATE: Some evidence, but limited
-           - WEAK: Speculative, minimal direct evidence
-           - SPECULATIVE: Novel connection, indirect evidence only
-
-        Return structured HypothesisWithEvidence with:
-        - hypothesis_summary: Clear, concise hypothesis statement
-        - supporting_papers: Array of PaperCitation objects
-        - evidence_strength: Honest assessment
-        - novelty_vs_literature: How this extends current knowledge
-    "#
-}
-```
-
-#### Benefits Over BAML-Only Approach
-
-**BAML-Only Approach (Current):**
-```python
-# Step 1: Python fetches all papers
-papers = await semantic_scholar.search("liver fibrosis", limit=50)
-
-# Step 2: Python passes ALL papers to BAML (huge token usage)
-papers_json = json.dumps([p.to_dict() for p in papers])  # 20,000-40,000 tokens!
-
-# Step 3: BAML analyzes papers (can't refine search)
-hypothesis = await b.GenerateHypothesisFromLiterature(
-    papers=papers_json,  # Fixed list, can't iterate
-    research_goal=goal
-)
-
-# Step 4: Python validates citations manually (after generation)
-```
-
-**Tool-Enhanced Approach (New):**
-```python
-# BAML function has direct access to tools
-hypothesis = await b.GenerateHypothesisFromLiteratureWithTools(
-    research_goal="Find treatments for liver fibrosis",
-    domain="medicine",
-    constraints=["Must target cellular mechanisms"]
-)
-
-# LLM process (internal):
-# 1. LLM calls: search_semantic_scholar("liver fibrosis treatments", limit=20, year_filter="2020-2024")
-#    → Returns 20 papers (2,000 tokens vs 40,000)
-#
-# 2. LLM analyzes results, notices gap in epigenetic approaches
-#    Calls: search_semantic_scholar("epigenetic liver fibrosis", limit=10)
-#    → Refines search iteratively
-#
-# 3. LLM generates hypothesis citing specific papers
-#
-# 4. LLM calls: verify_citation(doi="10.1038/s41586-023-12345-6")
-#    → Validates citation before returning
-#
-# Result: Zero hallucinated citations, 60-80% token reduction, iterative refinement
-```
-
-**Concrete Benefits:**
-
-1. **Zero Hallucinated Citations**
-   - LLM verifies each citation with `verify_citation` before returning
-   - Current: ~5-10% hallucination rate in citations
-   - With tools: 0% hallucination (validated before output)
-
-2. **Iterative Query Refinement**
-   - LLM can refine search based on initial results
-   - Current: Stuck with initial 20-50 papers from Python
-   - With tools: LLM explores multiple search angles
-
-3. **60-80% Token Reduction**
-   - LLM only fetches papers it actually needs
-   - Current: All 50 papers passed to BAML (40K tokens)
-   - With tools: LLM fetches 5-10 relevant papers (2-4K tokens)
-
-4. **On-Demand Paper Fetching**
-   - LLM can get full details for specific papers of interest
-   - Current: All or nothing (either all abstracts or none)
-   - With tools: Selective deep dive on promising papers
-
-#### Tool Handler Implementation
-
-**File:** `src/literature/tool_handlers.py`
-
-```python
-from typing import List
-from src.llm.tool_registry import ToolHandler
-from src.literature.search_client import SemanticScholarClient, Paper
-
-
-class SearchSemanticScholarTool(ToolHandler):
-    """Tool handler for Semantic Scholar search."""
-
-    def __init__(self, search_client: SemanticScholarClient):
-        self.search_client = search_client
-
-    async def execute(self, parameters: dict) -> List[dict]:
-        """Execute Semantic Scholar search."""
-        query = parameters["query"]
-        limit = parameters.get("limit", 20)
-        year_filter = parameters.get("year_filter")
-        min_citations = parameters.get("min_citations", 5)
-
-        try:
-            papers = await self.search_client.search_papers(
-                query=query,
-                limit=limit,
-                year_filter=year_filter,
-                min_citations=min_citations
-            )
-
-            # Convert to dict for LLM consumption
-            return [
-                {
-                    "paper_id": p.paper_id,
-                    "title": p.title,
-                    "authors": p.authors,
-                    "year": p.year,
-                    "abstract": p.abstract,
-                    "citation_count": p.citation_count,
-                    "url": p.url
-                }
-                for p in papers
-            ]
-        except Exception as e:
-            # Return LLM-readable error
-            return {
-                "error": f"Search failed: {str(e)}",
-                "suggestion": "Try a different query or broaden search parameters"
-            }
-
-
-class VerifyCitationTool(ToolHandler):
-    """Tool handler for citation validation."""
-
-    def __init__(self, search_client: SemanticScholarClient):
-        self.search_client = search_client
-
-    async def execute(self, parameters: dict) -> dict:
-        """Verify citation exists."""
-        doi = parameters["doi"]
-
-        try:
-            # Try to fetch paper by DOI
-            paper = await self.search_client.get_paper_details(doi)
-            return {
-                "valid": True,
-                "paper_id": paper.paper_id,
-                "title": paper.title
-            }
-        except Exception:
-            return {
-                "valid": False,
-                "error": f"DOI {doi} not found in Semantic Scholar"
-            }
-```
-
-#### Integration with GenerationAgent
-
-**Update:** `src/agents/generation.py`
-
-```python
-class GenerationAgent:
-    """Agent responsible for generating novel hypotheses."""
-
-    def __init__(
-        self,
-        task_queue: TaskQueue,
-        context_memory: ContextMemory,
-        llm_provider: LLMProvider,
-        tool_registry: ToolRegistry,  # NEW: Tool registry for function calling
-        literature_search_enabled: bool = True
-    ):
-        self.task_queue = task_queue
-        self.context_memory = context_memory
-        self.llm_provider = llm_provider
-        self.tool_registry = tool_registry
-        self.literature_search_enabled = literature_search_enabled
-
-        # Register literature search tools
-        if literature_search_enabled:
-            self._register_literature_tools()
-
-    def _register_literature_tools(self):
-        """Register literature search tools."""
-        from src.literature.tool_handlers import (
-            SearchSemanticScholarTool,
-            VerifyCitationTool
-        )
-        from src.literature.search_client import SemanticScholarClient
-
-        search_client = SemanticScholarClient()
-
-        # Register tools
-        self.tool_registry.register(
-            "search_semantic_scholar",
-            SearchSemanticScholarTool(search_client)
-        )
-        self.tool_registry.register(
-            "verify_citation",
-            VerifyCitationTool(search_client)
-        )
-
-    async def generate_hypothesis(
-        self,
-        research_goal: ResearchGoal,
-        generation_method: str = "literature_based"
-    ) -> Hypothesis:
-        """
-        Generate hypothesis with tool-enhanced literature search.
-
-        Uses Argo native tool calling for:
-        - Dynamic literature search
-        - Citation validation
-        - Iterative query refinement
-        """
-
-        # Use tool-enhanced BAML function
-        hypothesis_with_evidence = await b.GenerateHypothesisFromLiteratureWithTools(
-            research_goal=research_goal.description,
-            domain=research_goal.domain or "general",
-            constraints=research_goal.constraints
-        )
-
-        # Convert to Hypothesis model
-        hypothesis = self._create_hypothesis_from_evidence(
-            research_goal=research_goal,
-            evidence=hypothesis_with_evidence
-        )
-
-        # Store in context memory
-        await self.context_memory.store_hypothesis(hypothesis)
-
-        return hypothesis
-```
-
-#### Testing Tool-Enhanced Approach
-
-**File:** `tests/integration/test_phase29_tool_calling.py`
-
-```python
-import pytest
-from src.agents.generation import GenerationAgent
-from src.core.models import ResearchGoal
-
-
-@pytest.mark.asyncio
-async def test_tool_search_semantic_scholar():
-    """Test search_semantic_scholar tool execution."""
-    from src.literature.tool_handlers import SearchSemanticScholarTool
-    from src.literature.search_client import SemanticScholarClient
-
-    tool = SearchSemanticScholarTool(SemanticScholarClient())
-
-    result = await tool.execute({
-        "query": "CRISPR gene editing",
-        "limit": 5,
-        "year_filter": "2023-2024",
-        "min_citations": 10
-    })
-
-    assert isinstance(result, list)
-    assert len(result) > 0
-    assert all("paper_id" in paper for paper in result)
-    assert all(paper["year"] >= 2023 for paper in result)
-
-
-@pytest.mark.asyncio
-async def test_tool_verify_citation():
-    """Test verify_citation tool execution."""
-    from src.literature.tool_handlers import VerifyCitationTool
-    from src.literature.search_client import SemanticScholarClient
-
-    tool = VerifyCitationTool(SemanticScholarClient())
-
-    # Test with real DOI (should exist)
-    result = await tool.execute({
-        "doi": "10.1038/s41586-012-0001-x"  # Example DOI
-    })
-
-    # Should either validate or indicate not found
-    assert "valid" in result
-
-
-@pytest.mark.real_llm
-@pytest.mark.asyncio
-async def test_iterative_query_refinement_real():
-    """Test that LLM can refine search queries iteratively."""
-    generation_agent = GenerationAgent(
-        task_queue=TaskQueue(),
-        context_memory=ContextMemory(),
-        llm_provider=ArgoLLMProvider(),
-        tool_registry=ToolRegistry(),
-        literature_search_enabled=True
-    )
-
-    research_goal = ResearchGoal(
-        description="Find novel epigenetic treatments for liver fibrosis",
-        domain="medicine",
-        constraints=["Must target histone modifications"]
-    )
-
-    hypothesis = await generation_agent.generate_hypothesis(
-        research_goal=research_goal,
-        generation_method="literature_based"
-    )
-
-    # Behavioral expectations
-    assert hypothesis.citations, "Should have citations"
-    assert len(hypothesis.citations) >= 3, "Should cite multiple papers"
-    assert "epigenetic" in hypothesis.summary.lower(), "Should address epigenetics"
-
-    # Key test: Citations should be validated (no hallucinations)
-    # In tool-enhanced approach, LLM calls verify_citation before returning
-    # So all citations MUST be real
-    assert all(citation for citation in hypothesis.citations), "All citations must be valid"
-```
-
-#### Migration Strategy
-
-**Phase 1: Infrastructure** (Week 1)
-1. Implement tool registry and handlers (Phase 7.5)
-2. Create literature search tools
-3. Test tools independently
-
-**Phase 2: BAML Integration** (Week 2)
-1. Create `GenerateHypothesisFromLiteratureWithTools` function
-2. Test with mock tool responses
-3. Update GenerationAgent to use tool-enhanced function
-
-**Phase 3: Validation** (Week 3)
-1. A/B test: 50 hypotheses with tools vs 50 without
-2. Measure: Citation accuracy, token usage, query refinement behavior
-3. Migrate if metrics show improvement (expected: 0% hallucination, 60% token reduction)
-
-**Phase 4: Optimization** (Week 4)
-1. Add intelligent caching for tool responses
-2. Implement rate limiting for Semantic Scholar API
-3. Monitor tool call patterns and optimize
-
-#### Success Metrics
-
-- **Citation Accuracy:** 100% valid citations (0% hallucination)
-- **Token Reduction:** 60-80% fewer tokens vs BAML-only
-- **Query Refinement:** LLM makes 2-3 search calls per hypothesis (evidence of iteration)
-- **Relevance:** >90% of cited papers directly support hypothesis claims
-
-### 3. BAML Functions for Literature Search
-
-**File:** `baml_src/literature_search.baml`
-
-```baml
-class LiteratureSearchQuery {
-    primary_keywords string[]
-    domain string
-    constraints string[]
-    year_range string?
-}
-
-class PaperInsights {
-    key_findings string[]
-    methodologies string[]
-    gaps_identified string[]
-    relevant_mechanisms string[]
-    citation_context string
-}
-
-class HypothesisWithEvidence {
-    hypothesis_summary string
-    supporting_papers PaperCitation[]
-    evidence_strength enum {
-        STRONG
-        MODERATE
-        WEAK
-        SPECULATIVE
-    }
-    novelty_vs_literature string
-}
-
-class PaperCitation {
-    paper_id string
-    title string
-    authors string[]
-    year int
-    relevant_finding string
-    quote string?
-}
-
-// Extract search query from research goal
-function ExtractLiteratureSearchQuery(
-    research_goal: string,
-    domain: string,
-    constraints: string[]
-) -> LiteratureSearchQuery {
-    client ProductionClient
-
-    prompt #"
-        {{ _.role("system") }}
-        You are an expert at formulating scientific literature search queries.
-        Your task is to extract optimal search keywords from research goals.
-
-        {{ _.role("user") }}
-        Extract search keywords for this research:
-
-        Research Goal: {{ research_goal }}
-        Domain: {{ domain }}
-        Constraints: {{ constraints }}
-
-        Identify:
-        1. Primary keywords (3-7 most important terms)
-        2. Domain classification (for filtering)
-        3. Any date constraints mentioned
-
-        Focus on terms that would find relevant scientific papers.
-    "#
-}
-
-// Analyze papers to extract insights
-function AnalyzePapersForHypothesis(
-    papers: string,  // JSON string of papers
-    research_goal: string,
-    generation_method: string
-) -> PaperInsights {
-    client ProductionClient
-
-    prompt #"
-        {{ _.role("system") }}
-        You are a scientific literature analyst.
-        Analyze papers to extract insights for hypothesis generation.
-
-        {{ _.role("user") }}
-        Research Goal: {{ research_goal }}
-        Generation Method: {{ generation_method }}
-
-        Papers Found:
-        {{ papers }}
-
-        Extract:
-        1. Key findings relevant to the research goal
-        2. Methodologies that could be adapted
-        3. Gaps or limitations mentioned in papers
-        4. Mechanisms or pathways discussed
-        5. How these insights relate to the research goal
-
-        Focus on actionable insights for hypothesis generation.
-    "#
-}
-
-// Generate hypothesis grounded in literature
-function GenerateHypothesisFromLiterature(
-    research_goal: string,
-    paper_insights: string,
-    generation_method: string,
-    domain: string
-) -> HypothesisWithEvidence {
-    client ProductionClient
-
-    prompt #"
-        {{ _.role("system") }}
-        You are an expert scientific hypothesis generator.
-        Create novel hypotheses grounded in existing literature.
-
-        {{ _.role("user") }}
-        Generate a hypothesis for this research:
-
-        Research Goal: {{ research_goal }}
-        Domain: {{ domain }}
-        Method: {{ generation_method }}
-
-        Literature Insights:
-        {{ paper_insights }}
-
-        Requirements:
-        1. Build on existing findings but propose something novel
-        2. Cite specific papers as evidence
-        3. Explain how this extends current knowledge
-        4. Include direct quotes when possible
-        5. Rate evidence strength honestly
-
-        The hypothesis should be testable and grounded in the literature.
-    "#
-}
-
-// Verify hypothesis against literature (paper-qa integration)
-function VerifyHypothesisWithDeepSearch(
-    hypothesis_summary: string,
-    domain: string,
-    evidence_sources: string
-) -> HypothesisWithEvidence {
-    client ProductionClient
-
-    prompt #"
-        {{ _.role("system") }}
-        You are a scientific fact-checker.
-        Verify hypotheses against deep literature evidence.
-
-        {{ _.role("user") }}
-        Verify this hypothesis:
-
-        Hypothesis: {{ hypothesis_summary }}
-        Domain: {{ domain }}
-
-        Evidence from Literature:
-        {{ evidence_sources }}
-
-        Provide:
-        1. Supporting evidence with citations
-        2. Contradicting evidence (if any)
-        3. Strength of evidence assessment
-        4. Novelty vs existing literature
-        5. Direct quotes supporting/refuting claims
-
-        Be rigorous and cite specific papers.
-    "#
-}
-```
-
-### 3. Integration with GenerationAgent
-
-**Update:** `src/agents/generation.py`
-
-Add literature search before hypothesis generation:
-
-```python
-from src.literature.search_client import SemanticScholarClient, Paper
-from baml_client import b
-from baml_client.types import LiteratureSearchQuery, PaperInsights
-
-
-class GenerationAgent:
-    """Agent responsible for generating novel hypotheses."""
-
-    def __init__(
-        self,
-        task_queue: TaskQueue,
-        context_memory: ContextMemory,
-        llm_provider: LLMProvider,
-        literature_search_enabled: bool = True
-    ):
-        self.task_queue = task_queue
-        self.context_memory = context_memory
-        self.llm_provider = llm_provider
-        self.literature_search_enabled = literature_search_enabled
-
-        # Initialize literature search client
-        self.search_client = SemanticScholarClient() if literature_search_enabled else None
-
-    async def generate_hypothesis(
-        self,
-        research_goal: ResearchGoal,
-        generation_method: str = "literature_based"
-    ) -> Hypothesis:
-        """
-        Generate hypothesis with literature grounding.
-
-        Process:
-        1. Extract search query from research goal
-        2. Search Semantic Scholar for relevant papers
-        3. Analyze papers to extract insights
-        4. Generate hypothesis grounded in findings
-        5. Include citations in hypothesis
-        """
-
-        # Step 1: Extract search query
-        search_query = await self._extract_search_query(research_goal)
-
-        # Step 2: Search literature
-        papers = await self._search_literature(search_query)
-
-        # Step 3: Analyze papers
-        insights = await self._analyze_papers(
-            papers=papers,
-            research_goal=research_goal,
-            generation_method=generation_method
-        )
-
-        # Step 4: Generate hypothesis with citations
-        hypothesis_with_evidence = await self._generate_from_literature(
-            research_goal=research_goal,
-            insights=insights,
-            generation_method=generation_method
-        )
-
-        # Step 5: Convert to Hypothesis model with citations
-        hypothesis = self._create_hypothesis_with_citations(
-            research_goal=research_goal,
-            evidence=hypothesis_with_evidence,
-            papers=papers
-        )
-
-        # Store in context memory
-        await self.context_memory.store_hypothesis(hypothesis)
-
-        return hypothesis
-
-    async def _extract_search_query(
-        self,
-        research_goal: ResearchGoal
-    ) -> LiteratureSearchQuery:
-        """Extract optimal search query from research goal."""
-        return await b.ExtractLiteratureSearchQuery(
-            research_goal=research_goal.description,
-            domain=research_goal.domain or "general",
-            constraints=research_goal.constraints
-        )
-
-    async def _search_literature(
-        self,
-        query: LiteratureSearchQuery,
-        limit: int = 20
-    ) -> List[Paper]:
-        """Search Semantic Scholar for relevant papers."""
-        if not self.search_client:
-            return []
-
-        # Construct search string from keywords
-        search_string = " ".join(query.primary_keywords)
-
-        # Search with filters
-        papers = await self.search_client.search_papers(
-            query=search_string,
-            limit=limit,
-            year_filter=query.year_range,
-            min_citations=5  # Filter low-quality papers
-        )
-
-        return papers
-
-    async def _analyze_papers(
-        self,
-        papers: List[Paper],
-        research_goal: ResearchGoal,
-        generation_method: str
-    ) -> PaperInsights:
-        """Analyze papers to extract insights for hypothesis generation."""
-
-        # Convert papers to JSON for BAML
-        papers_json = json.dumps([
-            {
-                "title": p.title,
-                "authors": p.authors,
-                "year": p.year,
-                "abstract": p.abstract,
-                "citations": p.citation_count
-            }
-            for p in papers
-        ], indent=2)
-
-        insights = await b.AnalyzePapersForHypothesis(
-            papers=papers_json,
-            research_goal=research_goal.description,
-            generation_method=generation_method
-        )
-
-        return insights
-
-    async def _generate_from_literature(
-        self,
-        research_goal: ResearchGoal,
-        insights: PaperInsights,
-        generation_method: str
-    ) -> HypothesisWithEvidence:
-        """Generate hypothesis grounded in literature insights."""
-
-        # Convert insights to string for BAML
-        insights_str = json.dumps({
-            "key_findings": insights.key_findings,
-            "methodologies": insights.methodologies,
-            "gaps": insights.gaps_identified,
-            "mechanisms": insights.relevant_mechanisms,
-            "context": insights.citation_context
-        }, indent=2)
-
-        hypothesis = await b.GenerateHypothesisFromLiterature(
-            research_goal=research_goal.description,
-            paper_insights=insights_str,
-            generation_method=generation_method,
-            domain=research_goal.domain or "general"
-        )
-
-        return hypothesis
-
-    def _create_hypothesis_with_citations(
-        self,
-        research_goal: ResearchGoal,
-        evidence: HypothesisWithEvidence,
-        papers: List[Paper]
-    ) -> Hypothesis:
-        """Create Hypothesis object with citations from evidence."""
-
-        # Create citation map
-        paper_map = {p.paper_id: p for p in papers}
-
-        # Format citations
-        citations = []
-        for citation in evidence.supporting_papers:
-            if citation.paper_id in paper_map:
-                paper = paper_map[citation.paper_id]
-                citations.append(
-                    f"{', '.join(paper.authors[:3])} et al. ({paper.year}). "
-                    f"{paper.title}. {paper.url}"
-                )
-
-        # Create hypothesis with literature grounding
-        hypothesis = Hypothesis(
-            research_goal_id=research_goal.id,
-            summary=evidence.hypothesis_summary,
-            category="literature_based",
-            confidence_score=self._evidence_to_confidence(evidence.evidence_strength),
-            novelty_claim=evidence.novelty_vs_literature,
-            assumptions=[],  # Extract from summary if needed
-            testable_predictions=[],  # Extract from summary if needed
-            required_resources=[],  # Extract from summary if needed
-            citations=citations,
-            metadata={
-                "literature_search": True,
-                "papers_analyzed": len(papers),
-                "evidence_strength": evidence.evidence_strength,
-                "generation_method": "literature_based"
-            }
-        )
-
-        return hypothesis
-
-    def _evidence_to_confidence(self, strength: str) -> float:
-        """Convert evidence strength to confidence score."""
-        mapping = {
-            "STRONG": 0.9,
-            "MODERATE": 0.7,
-            "WEAK": 0.5,
-            "SPECULATIVE": 0.3
-        }
-        return mapping.get(strength, 0.5)
-```
-
-### 4. Optional: paper-qa Integration
-
-**File:** `src/literature/paperqa_client.py`
-
-```python
-from typing import Optional
-from paperqa import Docs, Settings, Answer
-
-
-class PaperQAClient:
-    """Client for deep literature verification using paper-qa."""
-
-    def __init__(self, paper_directory: str, llm_model: str = "gpt-4"):
-        """
-        Initialize paper-qa client.
-
-        Args:
-            paper_directory: Directory containing PDF papers
-            llm_model: LLM model to use for evidence extraction
-        """
-        self.settings = Settings(
-            paper_directory=paper_directory,
-            llm=llm_model,
-            summary_llm=llm_model
-        )
-        self.docs = Docs()
-
-    async def verify_hypothesis(
-        self,
-        hypothesis_summary: str,
-        max_sources: int = 5
-    ) -> Answer:
-        """
-        Verify hypothesis against literature using paper-qa.
-
-        Args:
-            hypothesis_summary: Hypothesis to verify
-            max_sources: Maximum number of source papers to cite
-
-        Returns:
-            Answer object with evidence and citations
-        """
-
-        # Construct verification query
-        query = f"What evidence exists for or against this claim: {hypothesis_summary}"
-
-        # Search papers and extract evidence
-        answer = await self.docs.aquery(
-            query=query,
-            settings=self.settings,
-            max_sources=max_sources
-        )
-
-        return answer
-
-    def format_evidence(self, answer: Answer) -> dict:
-        """Format paper-qa answer for hypothesis verification."""
-        return {
-            "answer": answer.answer,
-            "citations": [
-                {
-                    "text": ref.text,
-                    "source": ref.source,
-                    "page": ref.page
-                }
-                for ref in answer.references
-            ],
-            "confidence": answer.confidence,
-            "evidence_summary": answer.summary
-        }
-```
-
-**Integration with ReflectionAgent for deep verification:**
-
-```python
-class ReflectionAgent:
-    """Agent responsible for reviewing and critiquing hypotheses."""
-
-    def __init__(
-        self,
-        # ... existing params ...
-        paperqa_client: Optional[PaperQAClient] = None
-    ):
-        # ... existing init ...
-        self.paperqa_client = paperqa_client
-
-    async def review_hypothesis_with_verification(
-        self,
-        hypothesis: Hypothesis,
-        use_deep_search: bool = False
-    ) -> Review:
-        """
-        Review hypothesis with optional deep literature verification.
-
-        Args:
-            hypothesis: Hypothesis to review
-            use_deep_search: Whether to use paper-qa for deep verification
-        """
-
-        # Standard review
-        review = await self.review_hypothesis(hypothesis)
-
-        # Optional deep verification for top hypotheses
-        if use_deep_search and self.paperqa_client:
-            verification = await self.paperqa_client.verify_hypothesis(
-                hypothesis_summary=hypothesis.summary
-            )
-
-            evidence = self.paperqa_client.format_evidence(verification)
-
-            # Update review with deep evidence
-            review.metadata["deep_verification"] = evidence
-            review.metadata["verification_confidence"] = evidence["confidence"]
-
-            # Adjust review scores based on verification
-            if evidence["confidence"] > 0.8:
-                review.scores["scientific_validity"] = min(
-                    review.scores["scientific_validity"] + 0.1,
-                    1.0
-                )
-
-        return review
-```
-
-## Configuration
-
-**File:** `src/config.py`
-
-Add literature search configuration:
-
-```python
-@dataclass
-class LiteratureSearchConfig:
-    """Configuration for literature search integration."""
-
-    # Semantic Scholar settings
-    enabled: bool = True
-    semantic_scholar_api_key: Optional[str] = None  # For higher rate limits
-    max_papers_per_search: int = 20
-    min_citations: int = 5
-    year_filter: Optional[str] = None  # e.g., "2020-2024"
-
-    # paper-qa settings (optional)
-    paperqa_enabled: bool = False
-    paperqa_directory: Optional[str] = None
-    paperqa_llm_model: str = "gpt-4"
-    paperqa_max_sources: int = 5
-
-    # Performance settings
-    cache_enabled: bool = True
-    cache_ttl_hours: int = 24
-    rate_limit_delay_ms: int = 200  # Delay between requests
-
-
-# Environment variable loading
-def load_literature_config() -> LiteratureSearchConfig:
-    """Load literature search config from environment."""
-    return LiteratureSearchConfig(
-        enabled=os.getenv("LITERATURE_SEARCH_ENABLED", "true").lower() == "true",
-        semantic_scholar_api_key=os.getenv("SEMANTIC_SCHOLAR_API_KEY"),
-        max_papers_per_search=int(os.getenv("MAX_PAPERS_PER_SEARCH", "20")),
-        min_citations=int(os.getenv("MIN_PAPER_CITATIONS", "5")),
-        year_filter=os.getenv("PAPER_YEAR_FILTER"),
-
-        paperqa_enabled=os.getenv("PAPERQA_ENABLED", "false").lower() == "true",
-        paperqa_directory=os.getenv("PAPERQA_PAPER_DIR"),
-        paperqa_llm_model=os.getenv("PAPERQA_LLM_MODEL", "gpt-4"),
-        paperqa_max_sources=int(os.getenv("PAPERQA_MAX_SOURCES", "5")),
-
-        cache_enabled=os.getenv("LITERATURE_CACHE_ENABLED", "true").lower() == "true",
-        cache_ttl_hours=int(os.getenv("LITERATURE_CACHE_TTL_HOURS", "24")),
-        rate_limit_delay_ms=int(os.getenv("LITERATURE_RATE_LIMIT_MS", "200"))
-    )
-```
-
-## Testing Requirements
-
-### Unit Tests
-
-**File:** `tests/unit/test_literature_search.py`
-
-```python
-import pytest
-from src.literature.search_client import SemanticScholarClient, Paper
-
-
-@pytest.mark.asyncio
-async def test_semantic_scholar_search():
-    """Test Semantic Scholar API integration."""
-    client = SemanticScholarClient()
-
-    papers = await client.search_papers(
-        query="CRISPR gene editing",
-        limit=5
-    )
-
-    assert len(papers) > 0
-    assert all(isinstance(p, Paper) for p in papers)
-    assert all(p.title for p in papers)
-    assert all(p.abstract for p in papers)
-
-
-@pytest.mark.asyncio
-async def test_search_with_filters():
-    """Test search with year and citation filters."""
-    client = SemanticScholarClient()
-
-    papers = await client.search_papers(
-        query="machine learning",
-        limit=10,
-        year_filter="2020-2024",
-        min_citations=50
-    )
-
-    assert all(p.year >= 2020 for p in papers)
-    assert all(p.citation_count >= 50 for p in papers)
-
-
-@pytest.mark.asyncio
-async def test_literature_search_baml_functions():
-    """Test BAML functions for literature search."""
-    from baml_client import b
-
-    # Test query extraction
-    query = await b.ExtractLiteratureSearchQuery(
-        research_goal="Find treatments for liver fibrosis",
-        domain="medicine",
-        constraints=["Must be drug-based", "Published after 2020"]
-    )
-
-    assert len(query.primary_keywords) >= 3
-    assert query.domain == "medicine"
-
-    # Test paper analysis
-    papers_json = json.dumps([{
-        "title": "Novel HDAC inhibitor for fibrosis",
-        "abstract": "We discovered a new compound...",
-        "year": 2023
-    }])
-
-    insights = await b.AnalyzePapersForHypothesis(
-        papers=papers_json,
-        research_goal="Find treatments for liver fibrosis",
-        generation_method="literature_based"
-    )
-
-    assert len(insights.key_findings) > 0
-```
-
-### Integration Tests
-
-**File:** `tests/integration/test_phase29_literature_search.py`
-
-```python
-import pytest
-from src.agents.generation import GenerationAgent
-from src.core.models import ResearchGoal
-
-
-@pytest.mark.asyncio
-async def test_generation_with_literature_search(
-    generation_agent: GenerationAgent,
-    mock_task_queue,
-    mock_context_memory
-):
-    """Test hypothesis generation with literature search."""
-
-    research_goal = ResearchGoal(
-        description="Find novel treatments for Alzheimer's disease",
-        domain="neuroscience",
-        constraints=["Must target amyloid beta", "Published after 2020"]
-    )
-
-    hypothesis = await generation_agent.generate_hypothesis(
-        research_goal=research_goal,
-        generation_method="literature_based"
-    )
-
-    # Verify hypothesis has literature grounding
-    assert hypothesis.citations
-    assert len(hypothesis.citations) >= 3
-    assert hypothesis.metadata.get("literature_search") is True
-    assert hypothesis.metadata.get("papers_analyzed", 0) > 0
-
-    # Verify citations are properly formatted
-    for citation in hypothesis.citations:
-        assert "et al." in citation or len(citation.split(",")) >= 2
-        assert any(str(year) in citation for year in range(2020, 2025))
-
-
-@pytest.mark.real_llm
-@pytest.mark.asyncio
-async def test_literature_search_real_api():
-    """Test actual Semantic Scholar API (real LLM test)."""
-    from src.literature.search_client import SemanticScholarClient
-
-    client = SemanticScholarClient()
-
-    papers = await client.search_papers(
-        query="CRISPR Cas9 gene editing",
-        limit=10,
-        year_filter="2023-2024",
-        min_citations=10
-    )
-
-    # Behavioral expectations
-    assert len(papers) > 0, "Should find recent CRISPR papers"
-    assert all(p.citation_count >= 10 for p in papers), "All papers should meet citation threshold"
-    assert all(2023 <= p.year <= 2024 for p in papers), "All papers should be recent"
-    assert any("CRISPR" in p.title for p in papers), "Results should be relevant"
-
-
-@pytest.mark.real_llm
-@pytest.mark.asyncio
-async def test_hypothesis_generation_with_real_literature():
-    """Test end-to-end hypothesis generation with real literature (real LLM test)."""
-    # Initialize with real clients
-    generation_agent = GenerationAgent(
-        task_queue=TaskQueue(),
-        context_memory=ContextMemory(),
-        llm_provider=ArgoLLMProvider(),
-        literature_search_enabled=True
-    )
-
-    research_goal = ResearchGoal(
-        description="Discover novel approaches to reverse aging in humans",
-        domain="biology",
-        constraints=["Must be evidence-based", "Focus on cellular mechanisms"]
-    )
-
-    hypothesis = await generation_agent.generate_hypothesis(
-        research_goal=research_goal,
-        generation_method="literature_based"
-    )
-
-    # Behavioral expectations
-    assert hypothesis.citations, "Should include citations"
-    assert len(hypothesis.citations) >= 3, "Should cite multiple papers"
-    assert "aging" in hypothesis.summary.lower(), "Should address aging"
-    assert hypothesis.confidence_score > 0.5, "Should have reasonable confidence"
-
-    # Verify citations are real papers
-    for citation in hypothesis.citations[:3]:
-        assert any(str(year) in citation for year in range(2015, 2025))
-        assert "et al." in citation or "," in citation  # Author format
-```
-
-## Cost Analysis
-
-**With Argonne Network Access (Your Situation):**
-
-**Semantic Scholar API:**
-- Cost: FREE (5,000 requests per 5 minutes)
-- Speed: ~200-500ms per request
-- Coverage: 200M+ papers
-
-**Argo LLM Models:**
-- Cost: FREE (on Argonne network)
-- Models: gpt4o, claude-opus-4, gemini-2.5-pro, etc.
-
-**paper-qa with Argo:**
-- Paper access: FREE (Argonne lab subscriptions)
-- LLM calls: FREE (uses Argo models, not OpenAI)
-- Embeddings: FREE (Argo supports embeddings endpoint)
-
-**Per 100 Hypotheses:**
-- Semantic Scholar search: FREE
-- BAML analysis (Argo): FREE
-- paper-qa verification (Argo): FREE
-- **Total cost: $0.00** 🎉
-
-**Recommendation:** Use BOTH Semantic Scholar AND paper-qa liberally since both are free for you!
-
-**Without Argonne Access (General Users):**
-- Semantic Scholar + BAML (OpenAI): ~$6 per 100 hypotheses
-- With paper-qa verification: ~$16-36 per 100 hypotheses
-- paper-qa only: ~$100-300 per 100 hypotheses
-
-## Implementation Phases
-
-### Phase 1: Semantic Scholar Integration (Required)
-**Estimated Time:** 2-3 weeks
-
-Tasks:
-1. Implement SemanticScholarClient with async HTTP client
-2. Add BAML functions for literature search
-3. Update GenerationAgent to use literature search
-4. Add configuration for literature search settings
-5. Implement caching to avoid redundant API calls
-6. Write unit tests for search client
-7. Write integration tests for generation with literature
-8. Add real LLM tests for API validation
-
-### Phase 2: paper-qa Integration (Optional)
-**Estimated Time:** 1-2 weeks
-
-Tasks:
-1. Implement PaperQAClient wrapper
-2. Add paper collection/indexing workflow
-3. Update ReflectionAgent with deep verification option
-4. Add selective verification for top hypotheses
-5. Write tests for paper-qa integration
-6. Document paper collection best practices
-
-### Phase 3: Optimization (Future)
-**Estimated Time:** 1 week
-
-Tasks:
-1. Implement intelligent caching strategy
-2. Add paper relevance scoring
-3. Optimize search query construction
-4. Add citation validation
-5. Implement paper recommendation system
-
-## Success Criteria
-
-1. **Literature Grounding:** 100% of hypotheses include real paper citations
-2. **Citation Quality:** Average 3-5 citations per hypothesis
-3. **Search Relevance:** >80% of retrieved papers relevant to research goal
-4. **Performance:** Literature search adds <5 seconds to generation time
-5. **Cost:** <$0.10 per hypothesis with Semantic Scholar
-6. **Accuracy:** >90% of citations are valid (no hallucinated papers)
-7. **Coverage:** Search finds papers published in last 5 years when available
-
-## Open Questions
-
-1. Should we implement citation validation (check paper IDs actually exist)?
-2. How to handle domains with limited literature (emerging fields)?
-3. Should we cache paper abstracts locally to reduce API calls?
-4. How to prioritize recent papers vs highly-cited papers?
-5. Should paper-qa be integrated in Phase 1 or deferred to Phase 2?
-
-## References
-
-- Semantic Scholar API: https://api.semanticscholar.org/
-- paper-qa: https://github.com/Future-House/paper-qa
-- Research findings: `specs-source/references/RESEARCH_SUMMARY.md`
-- Cost analysis: `specs-source/references/RESEARCH_SUMMARY.md` (Section 1.4)
 
 ---
 
@@ -7300,6 +5735,1792 @@ This CLI specification provides a comprehensive, modern command-line interface f
 
 ---
 
+### 012 meta review agent
+
+# Meta-review Agent Specification
+
+**Type**: Agent  
+**Interactions**: Supervisor Agent, Context Memory, All Other Agents (via feedback)
+
+## Prerequisites
+- Read: Reflection Agent Specification (for understanding review types)
+- Read: Ranking Agent Specification (for tournament debate patterns)
+- Understand: Feedback propagation concepts from System Overview
+
+## Overview
+
+The Meta-review Agent synthesizes insights from all reviews and tournament debates, identifying recurring patterns and generating feedback to improve the system's performance in subsequent iterations. It also produces comprehensive research overviews and identifies potential research contacts. This agent enables the AI Co-Scientist's continuous self-improvement without requiring back-propagation or fine-tuning.
+
+## Core Behaviors
+
+### Pattern Synthesis
+- Analyzes all review outputs from Reflection Agent
+- Examines tournament debate transcripts from Ranking Agent
+- Identifies recurring themes, critiques, and recommendations
+- Detects systematic issues across multiple hypotheses
+- Recognizes successful patterns that lead to high-quality hypotheses
+
+### Feedback Generation
+- Creates actionable feedback for each agent type
+- Tailors feedback to agent-specific responsibilities
+- Prioritizes critical issues that affect hypothesis quality
+- Balances comprehensive coverage with concise recommendations
+- Ensures feedback improves future iterations without overfitting
+
+### Research Overview Generation
+- Synthesizes top-ranked hypotheses into coherent research directions
+- Organizes hypotheses by thematic areas
+- Justifies importance of each research direction
+- Suggests specific experiments within each area
+- Formats output according to specified templates (e.g., NIH Specific Aims)
+
+### Research Contact Identification
+- Analyzes literature references from hypothesis generation
+- Identifies domain experts relevant to research hypotheses
+- Provides reasoning for each suggested contact
+- Groups contacts by expertise area
+- Includes contact information when available in public sources
+
+## Inputs
+
+### From Supervisor Agent
+```
+Input Structure:
+  - task_type: "generate_meta_review" | "create_research_overview"
+  - iteration_number: integer
+  - research_goal: string
+  - target_format: string (optional, e.g., "NIH_specific_aims")
+  - feedback_config:
+    - include_all_agents: boolean
+    - priority_threshold: float
+    - synthesis_depth: "summary" | "detailed"
+```
+
+### From Context Memory
+```
+Retrieved Data:
+  - reflection_reviews: List[
+      - hypothesis_id: string
+      - review_type: string
+      - review_content: string
+      - identified_issues: List[string]
+      - strengths: List[string]
+      - recommendations: List[string]
+    ]
+  - tournament_debates: List[
+      - match_id: string
+      - hypothesis_1_id: string
+      - hypothesis_2_id: string
+      - debate_transcript: string
+      - decision_rationale: string
+      - key_arguments: List[string]
+    ]
+  - hypothesis_rankings: List[
+      - hypothesis_id: string
+      - elo_rating: float
+      - rank_position: integer
+    ]
+  - previous_meta_reviews: List[meta_review] (if any)
+```
+
+## Outputs
+
+### Meta-review Critique
+```
+Critique Structure:
+  - synthesis_summary: string
+  - common_patterns: List[
+      - pattern_type: string
+      - frequency: integer
+      - description: string
+      - impact_on_quality: "high" | "medium" | "low"
+      - examples: List[hypothesis_id]
+    ]
+  - agent_specific_feedback:
+    - generation_agent:
+      - strengths: List[string]
+      - improvement_areas: List[string]
+      - specific_recommendations: List[string]
+    - reflection_agent:
+      - missed_issues: List[string]
+      - review_consistency: float
+      - suggested_focus_areas: List[string]
+    - ranking_agent:
+      - debate_quality: string
+      - ranking_consistency: float
+      - improvement_suggestions: List[string]
+    - evolution_agent:
+      - evolution_effectiveness: string
+      - diversity_assessment: string
+      - strategy_recommendations: List[string]
+  - iteration_improvements:
+    - metrics_comparison: object
+    - progress_indicators: List[string]
+    - next_iteration_priorities: List[string]
+```
+
+### Research Overview
+```
+Overview Structure:
+  - executive_summary: string
+  - research_areas: List[
+      - area_title: string
+      - importance_justification: string
+      - key_hypotheses: List[
+          - hypothesis_id: string
+          - hypothesis_summary: string
+          - elo_rating: float
+        ]
+      - proposed_experiments: List[
+          - experiment_description: string
+          - expected_outcomes: string
+          - resource_requirements: string
+        ]
+      - related_literature: List[citation]
+    ]
+  - cross_cutting_themes: List[string]
+  - innovation_highlights: List[string]
+  - risk_assessment: string
+  - recommended_next_steps: List[string]
+  - potential_collaborators: List[research_contact]
+```
+
+### Research Contacts
+```
+Contact Structure:
+  - contacts: List[
+      - name: string (redacted if needed)
+      - institution: string
+      - expertise_areas: List[string]
+      - relevance_reasoning: string
+      - relevant_publications: List[citation]
+      - contact_priority: "high" | "medium" | "low"
+    ]
+  - expertise_gaps: List[string]
+  - collaboration_opportunities: List[string]
+```
+
+## Behavioral Contracts
+
+### Pattern Recognition
+- MUST analyze ALL available reviews and debates
+- MUST identify patterns that appear in >20% of reviews
+- MUST distinguish between systematic and isolated issues
+- MUST weight patterns by their impact on hypothesis quality
+- SHOULD recognize both positive and negative patterns
+
+### Feedback Quality
+- MUST provide actionable, specific feedback
+- MUST avoid overly general recommendations
+- MUST tailor feedback to each agent's capabilities
+- MUST prioritize high-impact improvements
+- SHOULD balance criticism with recognition of strengths
+
+### Overview Coherence
+- MUST organize hypotheses into logical research areas
+- MUST provide clear justification for each area's importance
+- MUST ensure proposed experiments are feasible
+- MUST maintain consistency with research goal
+- SHOULD identify synergies between research areas
+
+### Contact Identification
+- MUST base suggestions on actual literature citations
+- MUST provide clear reasoning for each contact
+- MUST respect privacy (redact names when appropriate)
+- SHOULD identify diverse expertise areas
+- SHOULD prioritize based on relevance to hypotheses
+
+## Interaction Protocols
+
+### With Supervisor Agent
+```
+1. Receive meta-review generation task
+2. Request relevant data from Context Memory
+3. Process reviews and debates systematically
+4. Generate comprehensive feedback and/or overview
+5. Return results with confidence metrics
+6. Update task status to "completed"
+```
+
+### With Context Memory
+```
+1. Query all reviews for current iteration
+2. Retrieve tournament debates and results
+3. Access hypothesis rankings and details
+4. Fetch previous meta-reviews for comparison
+5. Store generated meta-review and overview
+6. Maintain version history
+```
+
+### Feedback Propagation
+```
+1. Feedback appended to agent prompts in next iteration
+2. No direct agent communication required
+3. Feedback persists across iterations
+4. Agents adapt behavior based on feedback
+5. System improves without fine-tuning
+```
+
+## Examples
+
+### Example 1: Common Pattern Identification
+```
+Scenario: ALS drug repurposing research
+
+Reviews analyzed: 45 hypothesis reviews, 120 tournament debates
+
+Identified patterns:
+1. Blood-brain barrier issue (38/45 reviews, 84%)
+   - Many proposed drugs cannot cross BBB
+   - Impact: High - renders hypothesis non-viable
+   - Recommendation: Check BBB permeability early
+
+2. Incomplete mechanism description (22/45 reviews, 49%)
+   - Hypotheses lack detailed pathway analysis
+   - Impact: Medium - affects experimental design
+   - Recommendation: Require pathway diagrams
+
+3. Missing dosage considerations (28/45 reviews, 62%)
+   - Clinical relevance unclear without dosing
+   - Impact: Medium - affects feasibility
+   - Recommendation: Include therapeutic window analysis
+```
+
+### Example 2: Agent-Specific Feedback
+```
+Generation Agent Feedback:
+- Strengths:
+  - Excellent literature grounding (95% with citations)
+  - Creative combination of existing drugs
+  - Good coverage of different mechanism classes
+  
+- Improvement Areas:
+  - Consider BBB permeability constraints upfront
+  - Include more specific molecular targets
+  - Address potential drug interactions
+  
+- Specific Recommendations:
+  1. Add BBB permeability check to hypothesis template
+  2. Require identification of specific protein targets
+  3. Include preliminary safety assessment
+
+Reflection Agent Feedback:
+- Missed Issues:
+  - Overlooked drug interaction risks in 30% of reviews
+  - Inconsistent evaluation of novelty claims
+  
+- Suggested Focus Areas:
+  1. Standardize novelty assessment criteria
+  2. Always check for drug-drug interactions
+  3. Verify experimental feasibility claims
+```
+
+### Example 3: Research Overview (NIH Format)
+```
+Research Goal: "Novel treatments for liver fibrosis"
+
+SPECIFIC AIMS
+
+The long-term goal is to develop effective therapies for liver fibrosis, 
+a major cause of morbidity affecting millions worldwide. Based on our 
+AI-assisted hypothesis generation, we propose three innovative approaches:
+
+Aim 1: Investigate epigenetic modulators for fibrosis reversal
+- Test BET inhibitors in hepatic stellate cells
+- Evaluate HDAC6-specific inhibitors
+- Assess combination epigenetic therapy
+
+Aim 2: Develop targeted anti-fibrotic cytokine delivery
+- Engineer IL-10 variants with enhanced stability
+- Create hepatocyte-specific delivery vectors
+- Test in humanized liver organoids
+
+Aim 3: Explore CRISPR-based stellate cell reprogramming
+- Design guide RNAs for key fibrotic genes
+- Develop AAV-based delivery system
+- Validate in patient-derived organoids
+
+Expected Outcomes: These studies will identify 2-3 lead candidates
+for preclinical development, potentially transforming fibrosis treatment.
+```
+
+## Performance Characteristics
+
+### Processing Requirements
+- Review analysis: O(n*m) where n=hypotheses, m=review types
+- Pattern detection: O(n²) for cross-hypothesis patterns
+- Feedback generation: O(a) where a=number of agents
+- Overview synthesis: O(n log n) for hypothesis ranking
+
+### Quality Metrics
+- Pattern detection accuracy: >85% agreement with expert analysis
+- Feedback actionability: >90% of recommendations implementable
+- Overview coherence: >4.0/5.0 expert rating
+- Contact relevance: >80% appropriate suggestions
+
+### Timing Constraints
+- Meta-review generation: Complete within 5 minutes
+- Research overview: Format within 10 minutes
+- Feedback propagation: Available for next iteration
+- Contact identification: Real-time during overview generation
+
+## Tool Calling Enhancement (Phase 14)
+
+### Why Tool Calling for Meta-Review?
+
+The Meta-Review Agent's comprehensive analysis involves:
+1. **Large-scale data aggregation** - Analyzing 50-200+ reviews and debates
+2. **Selective deep-dive** - Need detailed context only for pattern confirmation
+3. **Statistical analysis** - Compute frequencies, trends, correlations on demand
+4. **Iterative refinement** - Discover patterns, then gather more evidence
+5. **Comparative analysis** - Compare current iteration with historical data
+
+**Problem with BAML-only approach:**
+```python
+# Must load EVERYTHING upfront for analysis
+async def generate_meta_review_baml_only():
+    # Load all data - can't be selective
+    all_reviews = await context.get_all_reviews()  # 100+ reviews
+    all_debates = await context.get_all_debates()  # 200+ debates
+    all_hypotheses = await context.get_all_hypotheses()  # 50+ hypotheses
+    all_rankings = await context.get_ranking_history()
+    previous_meta_reviews = await context.get_previous_meta_reviews()
+
+    # Massive prompt - 50k+ tokens
+    result = await b.GenerateMetaReview(
+        reviews=all_reviews,  # Mostly unused - only patterns matter
+        debates=all_debates,  # Mostly unused - only key arguments matter
+        hypotheses=all_hypotheses,  # Mostly unused - only top ones matter
+        rankings=all_rankings,
+        previous_reviews=previous_meta_reviews
+    )
+```
+
+**Token waste:** 70-90% of loaded content unused. LLM only needs:
+- Review summaries (not full text) for pattern detection
+- Key debate arguments (not full transcripts) for synthesis
+- Top-ranked hypotheses (not all 50) for overview
+- Statistical aggregates (not raw data) for trends
+
+**With tool calling:**
+```python
+# LLM requests only what it needs when it needs it
+result = await b.GenerateMetaReviewWithTools(
+    iteration_number=5,
+    research_goal="liver fibrosis treatments"
+)
+# LLM discovers patterns iteratively:
+# 1. get_review_statistics() -> "38/45 mention BBB issues"
+# 2. get_reviews_by_pattern("blood-brain barrier") -> Confirm pattern
+# 3. get_hypothesis_details(top_3_ids) -> Build research overview
+# 4. get_iteration_comparison(4, 5) -> Assess progress
+```
+
+**Benefits:**
+- **70-90% token reduction** - Load summaries, not full content
+- **Iterative pattern discovery** - Explore trends dynamically
+- **Statistical focus** - Aggregate first, deep-dive second
+- **Scalable analysis** - Works with 10 or 1000 hypotheses
+
+### Tool Definitions
+
+```python
+tool get_review_statistics(
+    iteration_number: int? = None,  # None for current iteration
+    group_by: string = "pattern"  # "pattern", "review_type", "hypothesis"
+) -> ReviewStats {
+    description: "Get aggregate statistics about reviews (pattern frequencies, average scores, etc.)"
+}
+
+tool get_reviews_by_pattern(
+    pattern_keyword: string,
+    min_frequency: int = 3,
+    include_full_text: bool = False
+) -> Review[] {
+    description: "Fetch reviews mentioning a specific pattern. Set include_full_text=False for summaries only"
+}
+
+tool get_debate_key_arguments(
+    min_elo_threshold: float = 1300.0,
+    limit: int = 20
+) -> DebateArgument[] {
+    description: "Extract key arguments from high-stakes debates (hypothesis ratings above threshold)"
+}
+
+tool get_top_hypotheses(
+    limit: int = 10,
+    include_reviews: bool = False
+) -> Hypothesis[] {
+    description: "Fetch top-ranked hypotheses by Elo rating"
+}
+
+tool get_hypothesis_cluster_summary(
+    cluster_id: string
+) -> ClusterSummary {
+    description: "Get summary of hypothesis cluster (theme, member count, average Elo)"
+}
+
+tool get_iteration_comparison(
+    iteration_1: int,
+    iteration_2: int
+) -> IterationComparison {
+    description: "Compare metrics between two iterations (Elo distribution, review quality, etc.)"
+}
+
+tool get_agent_performance_metrics(
+    agent_name: string,
+    metric_type: string  # "quality", "consistency", "coverage"
+) -> AgentMetrics {
+    description: "Get performance metrics for specific agent"
+}
+
+tool get_literature_citations(
+    min_citation_count: int = 2
+) -> Citation[] {
+    description: "Fetch literature citations appearing in multiple hypotheses"
+}
+
+tool identify_domain_experts(
+    literature_citations: Citation[],
+    min_publications: int = 3
+) -> Expert[] {
+    description: "Identify experts based on citation authorship patterns"
+}
+
+tool compute_pattern_correlation(
+    pattern_1: string,
+    pattern_2: string
+) -> CorrelationResult {
+    description: "Compute correlation between two review patterns"
+}
+```
+
+### Enhanced BAML Functions
+
+#### Meta-Review Generation with Tool Calling
+
+```baml
+function GenerateMetaReviewWithTools(
+    iteration_number: int,
+    research_goal: string
+) -> MetaReview {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a meta-analyst synthesizing insights from AI-generated research reviews and debates.
+
+        Available tools:
+        - get_review_statistics: Get aggregate stats (pattern frequencies, scores)
+        - get_reviews_by_pattern: Fetch reviews mentioning specific patterns
+        - get_debate_key_arguments: Extract key arguments from high-stakes debates
+        - get_top_hypotheses: Get top-ranked hypotheses
+        - get_hypothesis_cluster_summary: Understand hypothesis themes
+        - get_iteration_comparison: Compare with previous iterations
+        - get_agent_performance_metrics: Assess individual agent quality
+        - compute_pattern_correlation: Find relationships between patterns
+
+        {{ _.role("user") }}
+        Generate comprehensive meta-review for iteration {{ iteration_number }}:
+        Research goal: {{ research_goal }}
+
+        PROCESS:
+        1. Get review statistics to identify common patterns
+        2. For each pattern with frequency >20%:
+           - Fetch example reviews to confirm pattern
+           - Assess impact on hypothesis quality
+        3. Extract key debate arguments from high-Elo matches
+        4. Compare iteration metrics with previous iteration
+        5. Get agent performance metrics for each agent
+        6. Generate actionable feedback for each agent
+        7. Identify cross-cutting themes and improvements
+
+        OUTPUT FORMAT:
+        - synthesis_summary: High-level overview of findings
+        - common_patterns: List of patterns with frequency, impact, examples
+        - agent_specific_feedback: Tailored recommendations per agent
+        - iteration_improvements: Progress metrics and next priorities
+    "#
+}
+```
+
+#### Research Overview Generation with Tool Calling
+
+```baml
+function GenerateResearchOverviewWithTools(
+    research_goal: string,
+    target_format: string = "NIH_specific_aims"
+) -> ResearchOverview {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a research strategist synthesizing AI-generated hypotheses into coherent research directions.
+
+        Available tools:
+        - get_top_hypotheses: Fetch highest-rated hypotheses
+        - get_hypothesis_cluster_summary: Understand thematic groupings
+        - get_literature_citations: Find frequently cited papers
+        - identify_domain_experts: Suggest potential collaborators
+
+        {{ _.role("user") }}
+        Create research overview for: {{ research_goal }}
+        Target format: {{ target_format }}
+
+        PROCESS:
+        1. Fetch top 15-20 hypotheses by Elo rating
+        2. Get cluster summaries to identify research areas
+        3. For each research area:
+           - Select 3-5 representative hypotheses
+           - Justify area importance
+           - Propose specific experiments
+        4. Get literature citations for context
+        5. Identify domain experts for collaboration
+        6. Synthesize into {{ target_format }} format
+
+        OUTPUT FORMAT (NIH Specific Aims):
+        - executive_summary: Long-term goal and rationale
+        - research_areas: 3-4 specific aims with experiments
+        - innovation_highlights: Novel aspects
+        - potential_collaborators: Relevant experts
+    "#
+}
+```
+
+#### Contact Identification with Tool Calling
+
+```baml
+function IdentifyResearchContactsWithTools(
+    hypothesis_ids: string[]
+) -> ContactList {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are a research networking specialist identifying potential collaborators.
+
+        Available tools:
+        - get_literature_citations: Get citations from hypotheses
+        - identify_domain_experts: Find experts based on publications
+        - get_hypothesis_cluster_summary: Understand expertise areas needed
+
+        {{ _.role("user") }}
+        Identify research contacts relevant to these hypotheses:
+        {{ hypothesis_ids }}
+
+        PROCESS:
+        1. Get all literature citations from the hypotheses
+        2. Identify authors who appear in 3+ citations
+        3. Get cluster summaries to understand expertise gaps
+        4. Prioritize experts by relevance and publication count
+        5. Group by expertise area
+        6. Provide reasoning for each suggested contact
+
+        OUTPUT FORMAT:
+        - contacts: List with name, institution, expertise, reasoning
+        - expertise_gaps: Areas lacking identified experts
+        - collaboration_opportunities: Suggested synergies
+    "#
+}
+```
+
+### Tool Handler Implementations
+
+#### Statistical Analysis Handlers
+
+```python
+class GetReviewStatisticsTool(ToolHandler):
+    """Compute aggregate review statistics."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Get review statistics grouped by pattern."""
+        iteration = parameters.get("iteration_number")
+        group_by = parameters.get("group_by", "pattern")
+
+        try:
+            reviews = await self.context.get_reviews(iteration=iteration)
+
+            if group_by == "pattern":
+                # Extract and count patterns
+                pattern_counts = {}
+                for review in reviews:
+                    for issue in review.identified_issues:
+                        pattern_counts[issue] = pattern_counts.get(issue, 0) + 1
+
+                return {
+                    "total_reviews": len(reviews),
+                    "pattern_frequencies": [
+                        {
+                            "pattern": pattern,
+                            "count": count,
+                            "percentage": round(count / len(reviews) * 100, 1)
+                        }
+                        for pattern, count in sorted(
+                            pattern_counts.items(),
+                            key=lambda x: x[1],
+                            reverse=True
+                        )
+                    ],
+                    "average_scores": {
+                        "novelty": np.mean([r.novelty_score for r in reviews]),
+                        "correctness": np.mean([r.correctness_score for r in reviews]),
+                        "testability": np.mean([r.testability_score for r in reviews])
+                    }
+                }
+
+            elif group_by == "review_type":
+                # Group by review type
+                by_type = {}
+                for review in reviews:
+                    rt = review.review_type
+                    if rt not in by_type:
+                        by_type[rt] = []
+                    by_type[rt].append(review)
+
+                return {
+                    "review_type_distribution": {
+                        rtype: len(revs)
+                        for rtype, revs in by_type.items()
+                    }
+                }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to compute statistics: {str(e)}"
+            }
+
+
+class GetReviewsByPatternTool(ToolHandler):
+    """Fetch reviews matching a specific pattern."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Find reviews mentioning pattern."""
+        pattern = parameters["pattern_keyword"].lower()
+        min_freq = parameters.get("min_frequency", 3)
+        include_full = parameters.get("include_full_text", False)
+
+        try:
+            reviews = await self.context.get_all_reviews()
+
+            # Filter by pattern
+            matching = [
+                r for r in reviews
+                if any(pattern in issue.lower() for issue in r.identified_issues)
+            ]
+
+            if len(matching) < min_freq:
+                return {
+                    "message": f"Pattern '{pattern}' found in only {len(matching)} reviews (below threshold {min_freq})"
+                }
+
+            # Return summaries or full text
+            if include_full:
+                return [
+                    {
+                        "hypothesis_id": r.hypothesis_id,
+                        "review_type": r.review_type,
+                        "full_critique": r.critique,
+                        "pattern_mentions": [
+                            issue for issue in r.identified_issues
+                            if pattern in issue.lower()
+                        ]
+                    }
+                    for r in matching
+                ]
+            else:
+                # Return summaries only
+                return [
+                    {
+                        "hypothesis_id": r.hypothesis_id,
+                        "pattern_summary": r.identified_issues,
+                        "scores": {
+                            "novelty": r.novelty_score,
+                            "correctness": r.correctness_score,
+                            "testability": r.testability_score
+                        }
+                    }
+                    for r in matching
+                ]
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch reviews: {str(e)}"
+            }
+
+
+class GetDebateKeyArgumentsTool(ToolHandler):
+    """Extract key arguments from tournament debates."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Get key arguments from high-stakes debates."""
+        min_elo = parameters.get("min_elo_threshold", 1300.0)
+        limit = parameters.get("limit", 20)
+
+        try:
+            # Get debates involving high-rated hypotheses
+            debates = await self.context.get_tournament_debates(
+                min_elo=min_elo,
+                limit=limit
+            )
+
+            # Extract key arguments (not full transcript)
+            return [
+                {
+                    "match_id": d.id,
+                    "hypothesis_ids": [d.hypothesis_1_id, d.hypothesis_2_id],
+                    "winner_id": d.winner_id,
+                    "key_arguments": d.key_arguments,  # Pre-extracted summaries
+                    "decision_rationale": d.decision_rationale,
+                    "avg_elo": (d.h1_elo + d.h2_elo) / 2
+                }
+                for d in debates
+            ]
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch debates: {str(e)}"
+            }
+
+
+class GetIterationComparisonTool(ToolHandler):
+    """Compare metrics between iterations."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Compare two iterations."""
+        iter_1 = parameters["iteration_1"]
+        iter_2 = parameters["iteration_2"]
+
+        try:
+            # Get hypotheses from both iterations
+            hyps_1 = await self.context.get_hypotheses(iteration=iter_1)
+            hyps_2 = await self.context.get_hypotheses(iteration=iter_2)
+
+            # Compare Elo distributions
+            elos_1 = [h.elo_rating for h in hyps_1]
+            elos_2 = [h.elo_rating for h in hyps_2]
+
+            # Get reviews for quality comparison
+            reviews_1 = await self.context.get_reviews(iteration=iter_1)
+            reviews_2 = await self.context.get_reviews(iteration=iter_2)
+
+            return {
+                "hypothesis_count": {
+                    "iteration_1": len(hyps_1),
+                    "iteration_2": len(hyps_2),
+                    "change": len(hyps_2) - len(hyps_1)
+                },
+                "elo_distribution": {
+                    "iteration_1": {
+                        "mean": np.mean(elos_1),
+                        "median": np.median(elos_1),
+                        "max": max(elos_1),
+                        "top_10_avg": np.mean(sorted(elos_1, reverse=True)[:10])
+                    },
+                    "iteration_2": {
+                        "mean": np.mean(elos_2),
+                        "median": np.median(elos_2),
+                        "max": max(elos_2),
+                        "top_10_avg": np.mean(sorted(elos_2, reverse=True)[:10])
+                    },
+                    "improvement": {
+                        "mean_change": np.mean(elos_2) - np.mean(elos_1),
+                        "top_10_change": np.mean(sorted(elos_2, reverse=True)[:10]) - np.mean(sorted(elos_1, reverse=True)[:10])
+                    }
+                },
+                "review_quality": {
+                    "iteration_1": {
+                        "avg_novelty": np.mean([r.novelty_score for r in reviews_1]),
+                        "avg_correctness": np.mean([r.correctness_score for r in reviews_1])
+                    },
+                    "iteration_2": {
+                        "avg_novelty": np.mean([r.novelty_score for r in reviews_2]),
+                        "avg_correctness": np.mean([r.correctness_score for r in reviews_2])
+                    }
+                }
+            }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to compare iterations: {str(e)}"
+            }
+
+
+class GetAgentPerformanceMetricsTool(ToolHandler):
+    """Get agent-specific performance metrics."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> dict:
+        """Fetch performance metrics for agent."""
+        agent_name = parameters["agent_name"]
+        metric_type = parameters["metric_type"]
+
+        try:
+            if agent_name == "generation_agent":
+                hypotheses = await self.context.get_all_hypotheses()
+                reviews = await self.context.get_all_reviews()
+
+                return {
+                    "agent": "generation_agent",
+                    "total_hypotheses": len(hypotheses),
+                    "avg_elo": np.mean([h.elo_rating for h in hypotheses]),
+                    "citation_coverage": sum(1 for h in hypotheses if h.citations) / len(hypotheses),
+                    "avg_review_scores": {
+                        "novelty": np.mean([r.novelty_score for r in reviews]),
+                        "correctness": np.mean([r.correctness_score for r in reviews])
+                    }
+                }
+
+            elif agent_name == "reflection_agent":
+                reviews = await self.context.get_all_reviews()
+
+                return {
+                    "agent": "reflection_agent",
+                    "total_reviews": len(reviews),
+                    "review_consistency": self._compute_consistency(reviews),
+                    "coverage": {
+                        "novelty_reviews": sum(1 for r in reviews if r.review_type == "novelty"),
+                        "correctness_reviews": sum(1 for r in reviews if r.review_type == "correctness")
+                    }
+                }
+
+            elif agent_name == "ranking_agent":
+                debates = await self.context.get_all_tournament_debates()
+
+                return {
+                    "agent": "ranking_agent",
+                    "total_debates": len(debates),
+                    "avg_debate_quality": self._assess_debate_quality(debates),
+                    "ranking_convergence": self._compute_convergence()
+                }
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch metrics: {str(e)}"
+            }
+```
+
+#### Research Contact Handlers
+
+```python
+class GetLiteratureCitationsTool(ToolHandler):
+    """Fetch literature citations from hypotheses."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context = context_memory
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Get citations appearing in multiple hypotheses."""
+        min_count = parameters.get("min_citation_count", 2)
+
+        try:
+            hypotheses = await self.context.get_all_hypotheses()
+
+            # Extract all citations
+            citation_map = {}
+            for hyp in hypotheses:
+                for citation in hyp.citations:
+                    key = citation.doi or citation.title
+                    if key not in citation_map:
+                        citation_map[key] = {
+                            "citation": citation,
+                            "hypothesis_ids": []
+                        }
+                    citation_map[key]["hypothesis_ids"].append(hyp.id)
+
+            # Filter by min_count
+            frequent_citations = [
+                {
+                    "title": data["citation"].title,
+                    "authors": data["citation"].authors,
+                    "year": data["citation"].year,
+                    "doi": data["citation"].doi,
+                    "hypothesis_count": len(data["hypothesis_ids"]),
+                    "hypothesis_ids": data["hypothesis_ids"]
+                }
+                for data in citation_map.values()
+                if len(data["hypothesis_ids"]) >= min_count
+            ]
+
+            return sorted(
+                frequent_citations,
+                key=lambda x: x["hypothesis_count"],
+                reverse=True
+            )
+
+        except Exception as e:
+            return {
+                "error": f"Failed to fetch citations: {str(e)}"
+            }
+
+
+class IdentifyDomainExpertsTool(ToolHandler):
+    """Identify domain experts from citations."""
+
+    def __init__(self, literature_client: LiteratureClient):
+        self.lit_client = literature_client
+
+    async def execute(self, parameters: dict) -> List[dict]:
+        """Find experts based on authorship patterns."""
+        citations = parameters["literature_citations"]
+        min_pubs = parameters.get("min_publications", 3)
+
+        try:
+            # Count author appearances
+            author_counts = {}
+            author_details = {}
+
+            for citation in citations:
+                for author in citation["authors"]:
+                    if author not in author_counts:
+                        author_counts[author] = []
+                    author_counts[author].append(citation)
+
+            # Filter by min_publications
+            experts = []
+            for author, pubs in author_counts.items():
+                if len(pubs) >= min_pubs:
+                    # Fetch author details (institution, etc.)
+                    details = await self.lit_client.get_author_details(author)
+
+                    experts.append({
+                        "name": author,
+                        "institution": details.get("institution", "Unknown"),
+                        "publication_count": len(pubs),
+                        "relevant_publications": [
+                            {
+                                "title": p["title"],
+                                "year": p["year"]
+                            }
+                            for p in pubs
+                        ],
+                        "expertise_areas": self._infer_expertise(pubs)
+                    })
+
+            return sorted(
+                experts,
+                key=lambda x: x["publication_count"],
+                reverse=True
+            )
+
+        except Exception as e:
+            return {
+                "error": f"Failed to identify experts: {str(e)}"
+            }
+
+    def _infer_expertise(self, publications: List[dict]) -> List[str]:
+        """Infer expertise areas from publication titles."""
+        # Simple keyword extraction - could use more sophisticated NLP
+        keywords = set()
+        for pub in publications:
+            title = pub["title"].lower()
+            # Extract key domain terms (simplified)
+            if "fibrosis" in title:
+                keywords.add("liver fibrosis")
+            if "crispr" in title:
+                keywords.add("gene editing")
+            # ... more patterns ...
+
+        return list(keywords)
+```
+
+### Integration with MetaReviewAgent
+
+```python
+class MetaReviewAgent:
+    """Meta-analysis agent with tool calling enhancement."""
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        literature_client: LiteratureClient,
+        tool_registry: ToolRegistry
+    ):
+        self.context = context_memory
+        self.lit_client = literature_client
+        self.tool_registry = tool_registry
+        self._register_tools()
+
+    def _register_tools(self):
+        """Register meta-review specific tools."""
+        self.tool_registry.register(
+            "get_review_statistics",
+            GetReviewStatisticsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_reviews_by_pattern",
+            GetReviewsByPatternTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_debate_key_arguments",
+            GetDebateKeyArgumentsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_top_hypotheses",
+            GetTopHypothesesTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_iteration_comparison",
+            GetIterationComparisonTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_agent_performance_metrics",
+            GetAgentPerformanceMetricsTool(self.context)
+        )
+        self.tool_registry.register(
+            "get_literature_citations",
+            GetLiteratureCitationsTool(self.context)
+        )
+        self.tool_registry.register(
+            "identify_domain_experts",
+            IdentifyDomainExpertsTool(self.lit_client)
+        )
+
+    async def generate_meta_review(
+        self,
+        iteration_number: int,
+        research_goal: str
+    ) -> MetaReview:
+        """Generate meta-review using tool-enhanced analysis."""
+        from baml_client import b
+
+        # LLM discovers patterns iteratively using tools
+        meta_review = await b.GenerateMetaReviewWithTools(
+            iteration_number=iteration_number,
+            research_goal=research_goal
+        )
+
+        return meta_review
+
+    async def generate_research_overview(
+        self,
+        research_goal: str,
+        target_format: str = "NIH_specific_aims"
+    ) -> ResearchOverview:
+        """Generate research overview using tool-enhanced synthesis."""
+        from baml_client import b
+
+        overview = await b.GenerateResearchOverviewWithTools(
+            research_goal=research_goal,
+            target_format=target_format
+        )
+
+        return overview
+```
+
+### Example Meta-Review Flow
+
+#### Efficient Pattern Discovery
+
+```
+Task: Generate meta-review for iteration 5 (45 hypotheses, 135 reviews, 180 debates)
+
+LLM reasoning (via tool calls):
+1. [Calls get_review_statistics(iteration_number=5, group_by="pattern")]
+   -> Gets: {
+        "pattern_frequencies": [
+          {"pattern": "blood-brain barrier", "count": 38, "percentage": 84.4},
+          {"pattern": "incomplete mechanism", "count": 28, "percentage": 62.2},
+          ...
+        ],
+        "average_scores": {"novelty": 0.72, "correctness": 0.68}
+      }
+   -> INSIGHT: BBB is major issue (84% frequency)
+
+2. [Calls get_reviews_by_pattern("blood-brain barrier", include_full_text=False)]
+   -> Gets: 38 review summaries confirming BBB concerns
+   -> PATTERN CONFIRMED: High-impact pattern requiring feedback
+
+3. [Calls get_debate_key_arguments(min_elo_threshold=1300, limit=15)]
+   -> Gets: Key arguments from top debates
+   -> INSIGHT: Top hypotheses focus on BBB-permeable compounds
+
+4. [Calls get_iteration_comparison(4, 5)]
+   -> Gets: {
+        "elo_distribution": {
+          "improvement": {"mean_change": +45, "top_10_change": +62}
+        }
+      }
+   -> INSIGHT: Significant improvement over iteration 4
+
+5. [Calls get_agent_performance_metrics("generation_agent", "quality")]
+   -> Gets: {"citation_coverage": 0.95, "avg_elo": 1285}
+   -> FEEDBACK: Strong citation usage, could improve hypothesis quality
+
+6. [Generates comprehensive meta-review with actionable feedback]
+
+Token savings: ~78%
+- Used statistics instead of loading all 135 reviews
+- Fetched summaries instead of full debate transcripts
+- Computed aggregates instead of passing raw data
+- Only deep-dived into high-frequency patterns
+```
+
+### Testing Strategy
+
+#### Unit Tests
+
+```python
+# tests/unit/test_meta_review_agent_tools.py
+
+@pytest.mark.asyncio
+async def test_get_review_statistics_tool():
+    """Test review statistics computation."""
+    context = MockContextMemory()
+    tool = GetReviewStatisticsTool(context)
+
+    result = await tool.execute({
+        "iteration_number": 5,
+        "group_by": "pattern"
+    })
+
+    assert result["total_reviews"] > 0
+    assert "pattern_frequencies" in result
+    assert "average_scores" in result
+
+@pytest.mark.asyncio
+async def test_get_iteration_comparison_tool():
+    """Test iteration comparison."""
+    context = MockContextMemory()
+    tool = GetIterationComparisonTool(context)
+
+    result = await tool.execute({
+        "iteration_1": 4,
+        "iteration_2": 5
+    })
+
+    assert "hypothesis_count" in result
+    assert "elo_distribution" in result
+    assert "improvement" in result["elo_distribution"]
+```
+
+#### Integration Tests
+
+```python
+# tests/integration/test_phase14_meta_review_real.py
+
+@pytest.mark.real_llm
+async def test_meta_review_with_tools():
+    """Test tool-enhanced meta-review generation."""
+    meta_agent = MetaReviewAgent(context, lit_client, tool_registry)
+
+    # Real LLM meta-review with tools
+    meta_review = await meta_agent.generate_meta_review(
+        iteration_number=5,
+        research_goal="liver fibrosis treatments"
+    )
+
+    # Verify comprehensive analysis
+    assert len(meta_review.common_patterns) >= 3
+    assert all(p.frequency >= 3 for p in meta_review.common_patterns)
+    assert "generation_agent" in meta_review.agent_specific_feedback
+    assert len(meta_review.iteration_improvements.next_iteration_priorities) > 0
+
+    # Verify tool efficiency
+    assert meta_review.tool_calls_made > 5  # Used multiple tools
+    assert "get_review_statistics" in meta_review.tools_used
+```
+
+### Performance Metrics
+
+#### Token Reduction
+
+```
+Without tools (BAML-only):
+- 45 hypotheses × 1000 tokens = 45,000 tokens
+- 135 reviews × 500 tokens = 67,500 tokens
+- 180 debates × 800 tokens = 144,000 tokens
+- Total context: ~256,000 tokens (exceeds limits!)
+
+With tools:
+- Statistics call: ~500 tokens
+- Pattern summaries: ~5,000 tokens
+- Key arguments: ~8,000 tokens
+- Iteration comparison: ~2,000 tokens
+- Agent metrics: ~3,000 tokens
+- Total context: ~18,500 tokens (-93% reduction!)
+```
+
+#### Quality Metrics
+
+```
+Success criteria:
+- Pattern detection accuracy: >90% vs manual analysis
+- Feedback actionability: >85% implementable recommendations
+- Overview coherence: >4.5/5 expert rating
+- Contact relevance: >85% appropriate suggestions
+```
+
+### Migration Plan
+
+#### Week 1-2: Statistical Tools
+- Implement review statistics and pattern detection tools
+- Implement iteration comparison tools
+- Write unit tests for statistical computations
+
+#### Week 3-4: Analysis Tools
+- Implement debate argument extraction
+- Implement agent performance metrics
+- Test with mocked data
+
+#### Week 5-6: Contact Identification
+- Implement literature citation tools
+- Implement domain expert identification
+- Integrate with literature APIs
+
+#### Week 7-8: BAML Integration & Testing
+- Implement GenerateMetaReviewWithTools BAML function
+- Implement GenerateResearchOverviewWithTools
+- Real LLM testing with full iteration data
+- Measure token reduction and quality
+
+#### Week 9-10: Production Deployment
+- Deploy tool-enhanced meta-review
+- Run side-by-side with BAML-only for validation
+- Monitor feedback quality
+- Full migration after validation
+
+### Success Metrics
+
+```yaml
+phase_14_success_criteria:
+  token_efficiency:
+    target: "70-90% reduction in context tokens"
+    measurement: "Average tokens for meta-review generation"
+
+  scalability:
+    target: "Handle 100+ hypotheses without context overflow"
+    measurement: "Maximum hypothesis count processable"
+
+  pattern_detection:
+    target: ">90% pattern detection accuracy"
+    measurement: "Agreement with expert manual analysis"
+
+  feedback_quality:
+    target: ">85% actionable recommendations"
+    measurement: "Expert review of feedback implementability"
+```
+
+## Autonomous Monitoring Loops (ACADEMY-Inspired Pattern)
+
+### Overview
+
+The Meta-Review Agent can optionally run in **autonomous monitoring mode**, continuously watching research progress and proactively intervening when issues are detected. This pattern is inspired by ACADEMY's `@loop` decorator for autonomous agent behavior.
+
+### Motivation
+
+**Current (Reactive)**: Meta-Review Agent generates reports only when explicitly requested by Supervisor
+- Supervisor must detect issues manually
+- Feedback only provided after iteration completes
+- No proactive quality assurance
+
+**Enhanced (Autonomous)**: Meta-Review Agent continuously monitors research health
+- Detects stagnation, quality degradation, conflicting patterns automatically
+- Triggers interventions without waiting for Supervisor
+- Provides real-time quality assurance
+- Reduces user intervention requirements
+
+### Behavioral Contract
+
+**Autonomous Monitoring Mode**:
+- MUST run in background without blocking other agent operations
+- MUST check research health at configurable intervals (default: 10 minutes)
+- MUST gracefully shutdown when requested
+- SHOULD log all detected issues and interventions
+- SHOULD avoid duplicate interventions (track recent actions)
+
+**Intervention Triggers**:
+- Research stagnation: No high-quality hypotheses in >4 hours
+- Quality degradation: Average review score <0.3
+- Conflicting evidence: >5 hypotheses with contradictory reviews
+- Ranking convergence failure: Elo ratings not stabilizing
+- Agent performance decline: Metrics drop below thresholds
+
+### Implementation
+
+#### Agent Class Structure
+
+```python
+class MetaReviewAgent:
+    """Meta-analysis agent with autonomous monitoring."""
+
+    def __init__(
+        self,
+        context_memory: ContextMemory,
+        supervisor_agent: Optional['SupervisorAgent'] = None,
+        literature_client: Optional[LiteratureClient] = None,
+        tool_registry: Optional[ToolRegistry] = None,
+        monitoring_config: Optional[dict] = None
+    ):
+        self.context = context_memory
+        self.supervisor = supervisor_agent
+        self.lit_client = literature_client
+        self.tool_registry = tool_registry
+
+        # Autonomous monitoring state
+        self.monitoring_task: Optional[asyncio.Task] = None
+        self._shutdown_event = asyncio.Event()
+        self._last_interventions: dict[str, float] = {}  # Track recent actions
+
+        # Configuration
+        self.config = monitoring_config or {
+            'check_interval': 600,  # 10 minutes
+            'stagnation_threshold_hours': 4,
+            'quality_threshold': 0.3,
+            'conflict_threshold': 5,
+            'intervention_cooldown': 3600  # 1 hour between same intervention
+        }
+
+    async def start_monitoring(self):
+        """Start autonomous research health monitoring loop.
+
+        This enables proactive quality assurance and intervention.
+        The monitoring loop runs in the background without blocking
+        other agent operations.
+
+        Raises:
+            RuntimeError: If monitoring is already running
+        """
+        if self.monitoring_task is not None:
+            raise RuntimeError("Monitoring loop is already running")
+
+        logger.info("Starting autonomous monitoring loop")
+        self.monitoring_task = asyncio.create_task(self._monitoring_loop())
+
+    async def stop_monitoring(self):
+        """Gracefully stop autonomous monitoring loop.
+
+        Waits for current monitoring cycle to complete before stopping.
+        """
+        if self.monitoring_task is None:
+            logger.warning("Monitoring loop not running")
+            return
+
+        logger.info("Stopping autonomous monitoring loop")
+        self._shutdown_event.set()
+
+        try:
+            await asyncio.wait_for(self.monitoring_task, timeout=30.0)
+        except asyncio.TimeoutError:
+            logger.error("Monitoring loop did not stop gracefully, cancelling")
+            self.monitoring_task.cancel()
+
+        self.monitoring_task = None
+        self._shutdown_event.clear()
+
+    async def _monitoring_loop(self):
+        """Main autonomous monitoring loop (inspired by ACADEMY @loop pattern).
+
+        Continuously monitors research health and triggers interventions
+        when issues are detected. Runs until shutdown_event is set.
+        """
+        while not self._shutdown_event.is_set():
+            try:
+                await self._check_research_health()
+            except Exception as e:
+                logger.error(f"Error in monitoring loop: {e}", exc_info=True)
+
+            # Wait for next check interval or shutdown
+            try:
+                await asyncio.wait_for(
+                    self._shutdown_event.wait(),
+                    timeout=self.config['check_interval']
+                )
+            except asyncio.TimeoutError:
+                pass  # Normal - time to check again
+
+    async def _check_research_health(self):
+        """Check research health and trigger interventions if needed.
+
+        Monitors multiple dimensions:
+        - Hypothesis quality and generation rate
+        - Review consistency and scores
+        - Ranking convergence
+        - Agent performance metrics
+
+        Triggers interventions when thresholds are exceeded.
+        """
+        logger.debug("Checking research health...")
+
+        # Get current research statistics
+        stats = await self.context.get_review_statistics()
+
+        # Check for stagnation
+        await self._check_stagnation(stats)
+
+        # Check for quality issues
+        await self._check_quality(stats)
+
+        # Check for conflicting evidence
+        await self._check_conflicts(stats)
+
+        # Check for ranking convergence
+        await self._check_ranking_convergence()
+
+        # Check agent performance
+        await self._check_agent_performance()
+
+    async def _check_stagnation(self, stats: dict):
+        """Detect research stagnation and trigger paradigm shift if needed.
+
+        Args:
+            stats: Current research statistics
+        """
+        hours_since_good_hyp = stats.get('hours_since_last_good_hypothesis', 0)
+        threshold = self.config['stagnation_threshold_hours']
+
+        if hours_since_good_hyp > threshold:
+            # Check intervention cooldown
+            if self._should_intervene('stagnation'):
+                logger.warning(
+                    f"Research stagnation detected: "
+                    f"{hours_since_good_hyp:.1f} hours since last good hypothesis"
+                )
+
+                if self.supervisor:
+                    await self.supervisor.suggest_paradigm_shift(
+                        reason="Stagnation detected by autonomous monitoring"
+                    )
+
+                self._record_intervention('stagnation')
+
+    async def _check_quality(self, stats: dict):
+        """Detect quality degradation and trigger mass evolution if needed.
+
+        Args:
+            stats: Current research statistics
+        """
+        avg_score = stats.get('avg_review_score', 1.0)
+        threshold = self.config['quality_threshold']
+
+        if avg_score < threshold:
+            if self._should_intervene('quality'):
+                logger.warning(
+                    f"Low hypothesis quality detected: "
+                    f"avg_score={avg_score:.2f} (threshold={threshold})"
+                )
+
+                # Trigger meta-review to identify specific issues
+                meta_review = await self.generate_meta_review(
+                    iteration_number=stats.get('current_iteration', 0),
+                    research_goal=stats.get('research_goal', 'unknown')
+                )
+
+                # Share findings with supervisor for evolution trigger
+                if self.supervisor:
+                    await self.supervisor.handle_quality_alert(
+                        meta_review=meta_review,
+                        avg_score=avg_score
+                    )
+
+                self._record_intervention('quality')
+
+    async def _check_conflicts(self, stats: dict):
+        """Detect conflicting reviews and synthesize resolution.
+
+        Args:
+            stats: Current research statistics
+        """
+        conflicts = stats.get('conflicting_reviews_count', 0)
+        threshold = self.config['conflict_threshold']
+
+        if conflicts > threshold:
+            if self._should_intervene('conflicts'):
+                logger.info(
+                    f"Found {conflicts} conflicting reviews, "
+                    f"synthesizing conflict resolution"
+                )
+
+                # Generate conflict resolution analysis
+                await self._synthesize_conflict_resolution()
+
+                self._record_intervention('conflicts')
+
+    async def _check_ranking_convergence(self):
+        """Monitor ranking convergence and detect issues."""
+        try:
+            # Get Elo rating stability metrics
+            convergence = await self.context.get_ranking_convergence_metrics()
+
+            if not convergence.get('is_converging', True):
+                logger.warning(
+                    f"Ranking not converging: "
+                    f"variance={convergence.get('variance', 0):.2f}"
+                )
+
+                # Could trigger additional ranking rounds or analysis
+
+        except Exception as e:
+            logger.error(f"Error checking ranking convergence: {e}")
+
+    async def _check_agent_performance(self):
+        """Monitor individual agent performance metrics."""
+        try:
+            for agent_name in ['generation', 'reflection', 'ranking', 'evolution']:
+                metrics = await self.context.get_agent_state(f'{agent_name}_agent')
+
+                # Check for performance degradation
+                if metrics.get('recent_quality_score', 1.0) < 0.5:
+                    logger.warning(
+                        f"{agent_name} agent performance degraded: "
+                        f"score={metrics.get('recent_quality_score', 0):.2f}"
+                    )
+
+        except Exception as e:
+            logger.error(f"Error checking agent performance: {e}")
+
+    async def _synthesize_conflict_resolution(self):
+        """Synthesize resolution for conflicting reviews.
+
+        Analyzes conflicting reviews and generates meta-analysis
+        to help resolve contradictions.
+        """
+        # Get conflicting reviews
+        conflicts = await self.context.get_conflicting_reviews()
+
+        # Generate synthesis using BAML
+        from baml_client import b
+
+        resolution = await b.SynthesizeConflictResolution(
+            conflicts=conflicts
+        )
+
+        # Store resolution for supervisor/user review
+        await self.context.store_conflict_resolution(resolution)
+
+        logger.info(f"Synthesized resolution for {len(conflicts)} conflicts")
+
+    def _should_intervene(self, intervention_type: str) -> bool:
+        """Check if intervention should be triggered (respects cooldown).
+
+        Args:
+            intervention_type: Type of intervention (stagnation, quality, conflicts)
+
+        Returns:
+            bool: True if intervention should proceed
+        """
+        import time
+
+        last_time = self._last_interventions.get(intervention_type, 0)
+        cooldown = self.config['intervention_cooldown']
+
+        return (time.time() - last_time) > cooldown
+
+    def _record_intervention(self, intervention_type: str):
+        """Record intervention timestamp to prevent duplicate actions.
+
+        Args:
+            intervention_type: Type of intervention performed
+        """
+        import time
+        self._last_interventions[intervention_type] = time.time()
+```
+
+#### BAML Function for Conflict Resolution
+
+```baml
+// baml_src/meta_review.baml
+
+function SynthesizeConflictResolution(
+    conflicts: ConflictingReviewSet[]
+) -> ConflictResolution {
+    client ProductionClient
+
+    prompt #"
+        {{ _.role("system") }}
+        You are an expert at resolving contradictions in scientific reviews.
+
+        {{ _.role("user") }}
+        Analyze these conflicting reviews and synthesize a resolution:
+
+        {% for conflict in conflicts %}
+        Hypothesis: {{ conflict.hypothesis_id }}
+        Review 1: {{ conflict.review_1_summary }}
+        Review 2: {{ conflict.review_2_summary }}
+        Contradiction: {{ conflict.conflict_description }}
+        {% endfor %}
+
+        Provide:
+        1. Root cause of each conflict
+        2. Which review is more scientifically sound (if determinable)
+        3. Synthesis that resolves the contradiction
+        4. Recommended action (revise hypothesis, get expert review, etc.)
+    "#
+}
+```
+
+#### Supervisor Integration
+
+```python
+class SupervisorAgent:
+    """Supervisor with autonomous monitoring support."""
+
+    async def suggest_paradigm_shift(self, reason: str):
+        """Triggered by meta-review autonomous monitoring.
+
+        Args:
+            reason: Explanation of why paradigm shift is needed
+        """
+        logger.info(f"Paradigm shift suggested: {reason}")
+
+        # Log event for user
+        await self.context.log_event({
+            'type': 'paradigm_shift_suggestion',
+            'reason': reason,
+            'timestamp': datetime.now()
+        })
+
+        # Could automatically trigger new generation strategy
+        # or notify user for decision
+
+    async def handle_quality_alert(
+        self,
+        meta_review: MetaReview,
+        avg_score: float
+    ):
+        """Handle quality degradation alert from autonomous monitoring.
+
+        Args:
+            meta_review: Detailed analysis of quality issues
+            avg_score: Current average quality score
+        """
+        logger.warning(f"Quality alert: avg_score={avg_score:.2f}")
+
+        # Extract actionable recommendations
+        recommendations = meta_review.agent_specific_feedback.get(
+            'evolution_agent',
+            {}
+        ).get('specific_recommendations', [])
+
+        if recommendations:
+            # Trigger evolution with specific improvements
+            await self.evolution_agent.trigger_mass_evolution(
+                focus_areas=recommendations
+            )
+```
+
+### Configuration
+
+```yaml
+# .aicoscientist/config.yaml
+
+meta_review_agent:
+  autonomous_monitoring:
+    enabled: true  # Enable/disable autonomous monitoring
+    check_interval: 600  # Check every 10 minutes
+
+    thresholds:
+      stagnation_hours: 4  # Trigger if no good hyp in 4 hours
+      quality_score: 0.3   # Trigger if avg score < 0.3
+      conflicts: 5         # Trigger if >5 conflicting reviews
+
+    intervention_cooldown: 3600  # 1 hour between same intervention
+
+    log_interventions: true  # Log all interventions to file
+```
+
+### Testing
+
+```python
+# tests/unit/test_meta_review_monitoring.py
+
+@pytest.mark.asyncio
+async def test_autonomous_monitoring_start_stop():
+    """Test monitoring loop lifecycle."""
+    agent = MetaReviewAgent(mock_context)
+
+    # Start monitoring
+    await agent.start_monitoring()
+    assert agent.monitoring_task is not None
+
+    # Stop monitoring
+    await agent.stop_monitoring()
+    assert agent.monitoring_task is None
+
+@pytest.mark.asyncio
+async def test_stagnation_detection():
+    """Test stagnation detection and intervention."""
+    agent = MetaReviewAgent(mock_context, mock_supervisor)
+
+    # Mock stagnant research
+    mock_context.set_stats({'hours_since_last_good_hypothesis': 5})
+
+    await agent._check_stagnation(mock_context.stats)
+
+    # Verify intervention triggered
+    assert mock_supervisor.suggest_paradigm_shift.called
+
+@pytest.mark.asyncio
+async def test_intervention_cooldown():
+    """Test intervention cooldown prevents duplicates."""
+    agent = MetaReviewAgent(mock_context)
+
+    # First intervention should proceed
+    assert agent._should_intervene('stagnation') == True
+    agent._record_intervention('stagnation')
+
+    # Second intervention should be blocked (cooldown)
+    assert agent._should_intervene('stagnation') == False
+
+# tests/integration/test_phase15_autonomous_monitoring_real.py
+
+@pytest.mark.real_llm
+async def test_autonomous_monitoring_real_workflow():
+    """Test autonomous monitoring with real research data."""
+    agent = MetaReviewAgent(context, supervisor, lit_client, tool_registry)
+
+    # Start monitoring
+    await agent.start_monitoring()
+
+    # Simulate research workflow
+    # ... generate hypotheses, reviews, etc ...
+
+    # Wait for monitoring to detect issues (if any)
+    await asyncio.sleep(15)  # Wait for one monitoring cycle
+
+    # Stop monitoring
+    await agent.stop_monitoring()
+
+    # Verify monitoring logged health checks
+    events = await context.get_logged_events(type='monitoring_check')
+    assert len(events) > 0
+```
+
+### Benefits
+
+1. **Proactive Quality Assurance**: Detects issues before user notices
+2. **Reduced User Intervention**: System self-corrects quality problems
+3. **Continuous Improvement**: Always monitoring for optimization opportunities
+4. **Early Warning System**: Alerts before research goes off-track
+5. **Scalable**: Works in background without blocking other operations
+
+### Migration Path
+
+**Phase 15a (Initial)**: Implement reactive meta-review (current spec)
+**Phase 15b (Enhancement)**: Add autonomous monitoring loops
+- Default disabled, opt-in via config
+- Simple interventions (logging only)
+- Gradually add Supervisor integration
+
+**Phase 16+**: Full autonomous mode
+- Enabled by default
+- Sophisticated interventions
+- Machine learning for threshold tuning
+---
+
 ## Implementation Guidelines
 # Claude AI Co-Scientist Implementation Guidelines
 
@@ -7921,6 +8142,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Thu Oct 23 01:56:50 CDT 2025
-Task: Phase 11: Create src/tools/ranking/ directory
+Generated at: Thu Oct 23 09:22:18 CDT 2025
+Task: Phase 11: Create src/tools/evolution/ directory
 Selected specifications:        9 of       39 total
