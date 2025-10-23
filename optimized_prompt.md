@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 43 tasks (Write tests/unit/test_hypothesis_proxy.py (TDD: tests first), ...)
+Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 28 tasks (Add get_hypothesis_proxy() method to ContextMemory, ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Write tests/unit/test_hypothesis_proxy.py (TDD: tests first)
-- [ ] Test lazy loading behavior (no fetch until accessed)
-- [ ] Test caching (second access uses cached data)
-- [ ] Test summary-only access (no full load)
-- [ ] Create src/context/proxy.py
-- [ ] Implement HypothesisSummary dataclass (id, title, elo_rating, iteration, created_at)
-- [ ] Create HypothesisProxy class with lazy loading
-- [ ] Implement get_summary() method (cached, no fetch)
-- [ ] Implement get_hypothesis() method (lazy load full object)
-- [ ] Implement get_reviews() method (lazy load reviews)
+- [ ] Add get_hypothesis_proxy() method to ContextMemory
+- [ ] Implement _get_hypothesis_summary() method (load from index)
+- [ ] Create hypotheses_index.json (id → summary mapping)
+- [ ] Implement update_hypotheses_index() method (on create/modify)
+- [ ] Update store_hypothesis() to update index
+- [ ] Write tests for proxy support
+- [ ] Test proxy creation with/without summary
+- [ ] Test index creation and updates
+- [ ] Test fallback to full load if index missing
+- [ ] Add get_agent_state() method to ContextMemory
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -960,242 +960,568 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
-### 007 generation agent
+### 015 context memory
 
-# Generation Agent Specification
+# Context Memory Specification
 
-**Type**: Agent  
-**Interactions**: Supervisor Agent, Context Memory, Web Search, Meta-review Agent
+**Type**: System Component  
+**Interactions**: Supervisor Agent, All Specialized Agents, Meta-review Agent
 
 ## Prerequisites
-- Read: [001-system-overview.md] (for understanding system goals)
-- Read: [004-multi-agent-architecture.md] (for agent collaboration patterns)
-- Read: [005-supervisor-agent.md] (for task assignment and orchestration)
-- Understand: Research plan configuration from Supervisor Agent
+- Read: System Overview Specification
+- Read: Supervisor Agent Specification
+- Read: Meta-review Agent Specification
+- Understand: State persistence and recovery concepts
 
-## Overview
+## Purpose
 
-The Generation Agent initiates the research process by creating novel hypotheses and research proposals that address a given research goal. It employs multiple strategies including literature exploration, scientific debates, and iterative refinement to produce scientifically grounded and potentially groundbreaking hypotheses.
+Context Memory enables the AI Co-Scientist system to maintain state across extended computation periods, supporting iterative scientific reasoning, system recovery, and continuous improvement through feedback loops. It serves as the persistent knowledge base that allows agents to build upon previous work and learn from past iterations without requiring model retraining.
 
-## Behavior
+## Core Behaviors
 
-The Generation Agent operates as an asynchronous worker process, receiving tasks from the Supervisor Agent's queue. It generates initial focus areas and iteratively extends them into concrete hypotheses with experimental protocols.
+### State Persistence
 
-### Core Responsibilities
-1. Parse research goals and constraints from the research plan configuration
-2. Generate initial research focus areas based on the goal
-3. Create novel hypotheses through multiple generation strategies
-4. Ground hypotheses in existing literature while identifying gaps
-5. Produce structured outputs with summaries and experimental protocols
-6. Iterate based on feedback from the Meta-review Agent
+Context Memory maintains comprehensive system state through:
 
-### Generation Strategies
+- **Agent State Storage**: Preserves individual agent states between operations
+- **System Progress Tracking**: Records overall research advancement
+- **Checkpoint Management**: Creates recovery points at regular intervals
+- **Version Control**: Maintains history of state changes
+- **Data Integrity**: Ensures stored information remains consistent
 
-#### Literature Exploration via Web Search
-- Iteratively search for relevant research articles
-- Retrieve and analyze scientific publications
-- Summarize existing work to identify knowledge gaps
-- Build upon prior findings to propose novel directions
-- Maintain citations and evidence trails
+### Information Retrieval
 
-#### Simulated Scientific Debates
-- Employ self-play techniques to refine hypotheses
-- Simulate expert discussions with multiple perspectives
-- Conduct multi-turn debates leading to refined outputs
-- Challenge assumptions through dialectical reasoning
-- Synthesize opposing viewpoints into stronger hypotheses
+Context Memory provides efficient access to:
 
-#### Iterative Assumptions Identification
-- Identify testable intermediate assumptions
-- Decompose complex hypotheses into sub-assumptions
-- Use conditional reasoning to explore implications
-- Aggregate plausible assumptions into complete hypotheses
-- Ensure each assumption can lead to scientific discovery
+- **Historical Context**: Previous iterations' results and decisions
+- **Current State**: Active hypotheses, rankings, and progress
+- **Feedback History**: Meta-review insights from past cycles
+- **Statistical Summaries**: Aggregated performance metrics
+- **Configuration Data**: System parameters and settings
 
-#### Research Expansion
-- Review existing hypotheses in Context Memory
-- Analyze feedback from Meta-review Agent
-- Identify unexplored areas of the hypothesis space
-- Generate complementary or alternative approaches
-- Avoid redundancy while maintaining diversity
+### Feedback Loop Support
+
+Context Memory enables continuous improvement by:
+
+- **Storing Meta-reviews**: Preserving synthesized feedback
+- **Tracking Effectiveness**: Recording what strategies work
+- **Pattern Persistence**: Maintaining discovered patterns
+- **Evolution History**: Tracking hypothesis refinement paths
+- **Performance Metrics**: Storing agent effectiveness data
 
 ## Inputs
 
 ### From Supervisor Agent
 ```
-ResearchPlanConfiguration:
-  - goal: string (natural language research objective)
-  - constraints: list[string] (laboratory, ethical, resource constraints)
-  - preferences: dict (novelty weight, feasibility requirements)
-  - evaluation_criteria: list[string] (what constitutes success)
-  - prior_work: optional[list[document]] (PDFs, papers to consider)
+StateUpdate:
+  timestamp: datetime
+  update_type: "periodic" | "checkpoint" | "critical"
+  system_statistics:
+    total_hypotheses: integer
+    hypotheses_by_state: map[state, count]
+    pending_reviews: integer
+    tournament_progress: float (0.0-1.0)
+    agent_effectiveness: map[agent_name, metrics]
+  orchestration_state:
+    agent_weights: map[agent_name, float]
+    resource_allocation: map[agent_name, budget]
+    queue_statistics: object
+    strategic_focus: string
+  checkpoint_data:
+    in_flight_tasks: list[task_state]
+    recovery_metadata: object
 ```
 
-### From Context Memory
+### From Specialized Agents
 ```
-SystemState:
-  - existing_hypotheses: list[Hypothesis]
-  - meta_review_feedback: optional[string]
-  - generation_statistics: dict
-  - iteration_count: int
+AgentOutput:
+  agent_type: string
+  task_id: string
+  timestamp: datetime
+  results:
+    primary_output: any (agent-specific)
+    metadata: map[string, any]
+    confidence_score: float
+    resource_consumed: float
+  state_data:
+    internal_state: object (optional)
+    continuation_token: string (optional)
 ```
 
-### From Web Search Tool
+### From Meta-review Agent
 ```
-SearchResults:
-  - articles: list[ScientificArticle]
-  - relevance_scores: list[float]
-  - abstracts: list[string]
-  - full_text_available: list[bool]
+MetaReviewStorage:
+  iteration_number: integer
+  timestamp: datetime
+  critique:
+    common_patterns: list[pattern]
+    agent_feedback: map[agent_name, feedback]
+    iteration_improvements: object
+  research_overview:
+    synthesis: string
+    research_areas: list[area]
+    next_priorities: list[string]
 ```
 
 ## Outputs
 
-### Generated Hypothesis Structure
+### State Retrieval
 ```
-Hypothesis:
-  - id: string (unique identifier)
-  - summary: string (concise one-sentence description)
-  - category: string (mechanistic, therapeutic, diagnostic, etc.)
-  - full_description: string (detailed explanation)
-  - novelty_claim: string (what makes this novel)
-  - assumptions: list[string] (key assumptions made)
-  - experimental_protocol: ExperimentalProtocol
-  - supporting_evidence: list[Citation]
-  - confidence_score: float (0-1)
-  - generation_method: string (which strategy was used)
+RetrievedState:
+  request_type: "full" | "partial" | "summary"
+  timestamp_range: [start, end]
+  content:
+    system_state: object
+    agent_states: map[agent_name, state]
+    hypothesis_data: list[hypothesis]
+    tournament_results: object
+    feedback_history: list[meta_review]
 ```
 
-### Experimental Protocol Structure
+### Feedback Retrieval
 ```
-ExperimentalProtocol:
-  - objective: string
-  - methodology: string (step-by-step approach)
-  - required_resources: list[string]
-  - timeline: string (estimated duration)
-  - success_metrics: list[string]
-  - potential_challenges: list[string]
-  - safety_considerations: list[string]
-```
-
-### Summary Output for Scientists
-```
-HypothesisSummary:
-  - core_idea: string (accessible explanation)
-  - scientific_impact: string (why this matters)
-  - feasibility_assessment: string
-  - next_steps: list[string]
+FeedbackData:
+  iteration_requested: integer | "latest"
+  agent_type: string (optional filter)
+  feedback_content:
+    general_recommendations: list[string]
+    agent_specific: map[agent_name, list[string]]
+    priority_improvements: list[string]
+    success_patterns: list[pattern]
 ```
 
-## Behavior Contracts
+### Recovery Information
+```
+RecoveryState:
+  checkpoint_timestamp: datetime
+  system_configuration: object
+  active_tasks: list[task_state]
+  completed_work: summary
+  resume_points: map[component, state]
+  data_integrity: verification_result
+```
 
-### Quality Guarantees
-1. Every hypothesis MUST be grounded in scientific literature
-2. All assumptions MUST be explicitly stated
-3. Experimental protocols MUST be actionable and specific
-4. Novel aspects MUST be clearly differentiated from existing work
-5. Citations MUST be provided for all claims
+## Behavioral Contracts
 
-### Iteration Behavior
-1. WHEN receiving meta-review feedback, incorporate insights into new generations
-2. WHEN hypothesis space is saturated, explore alternative generation strategies
-3. WHEN confidence is low, conduct additional literature exploration
-4. WHEN debates reach impasse, synthesize opposing views into new hypothesis
+### Persistence Guarantees
 
-### Error Handling
-1. IF web search fails, continue with cached literature knowledge
-2. IF hypothesis generation produces duplicates, filter and regenerate
-3. IF constraints conflict, prioritize safety and ethics
-4. IF no novel hypotheses emerge, report saturation to Supervisor
+Context Memory MUST:
+- Ensure all stored data survives system restarts
+- Maintain data consistency across concurrent writes
+- Preserve sufficient history for rollback operations
+- Validate data integrity before storage
+- Handle storage failures gracefully with fallbacks
+
+### Retrieval Performance
+
+Context Memory MUST:
+- Return requested state within 500ms for recent data
+- Support efficient queries across iteration boundaries
+- Provide partial results if full retrieval would timeout
+- Cache frequently accessed data for performance
+- Index data appropriately for common query patterns
+
+### Capacity Management
+
+Context Memory MUST:
+- Implement data retention policies to prevent unbounded growth
+- Archive older iterations while maintaining accessibility
+- Compress historical data without losing fidelity
+- Monitor storage utilization and alert on thresholds
+- Support data export for external analysis
 
 ## Interaction Protocols
 
 ### With Supervisor Agent
-- RECEIVE: Task assignment with research plan configuration
-- SEND: Generated hypotheses batch
-- SEND: Progress updates and statistics
-- RECEIVE: Resource allocation adjustments
 
-### With Context Memory
-- READ: Previous hypotheses and system state
-- WRITE: New hypotheses and generation metadata
-- READ: Meta-review feedback from previous iterations
+The primary interaction pattern includes:
 
-### With Web Search Tool
-- SEND: Targeted queries for specific topics
-- RECEIVE: Relevant articles and abstracts
-- SEND: Follow-up queries based on findings
+1. **Periodic Updates**
+   - Supervisor computes comprehensive statistics
+   - Packages state into structured update
+   - Context Memory validates and stores data
+   - Acknowledgment returned with storage metadata
 
-### With Meta-review Agent (Indirect)
-- RECEIVE: Synthesized feedback via Context Memory
-- ADAPT: Generation strategies based on patterns identified
+2. **Checkpoint Creation**
+   - Supervisor initiates checkpoint request
+   - Context Memory captures full system state
+   - Creates recovery point with verification
+   - Returns checkpoint identifier
+
+3. **State Queries**
+   - Supervisor requests specific metrics
+   - Context Memory retrieves and aggregates
+   - Returns formatted response
+   - Updates access patterns for optimization
+
+### With Specialized Agents
+
+Agent interactions follow:
+
+1. **Output Storage**
+   - Agent completes task execution
+   - Formats results according to schema
+   - Submits to Context Memory
+   - Receives storage confirmation
+
+2. **Context Retrieval**
+   - Agent requests relevant history
+   - Context Memory filters by criteria
+   - Returns applicable state data
+   - Agent incorporates into processing
+
+3. **Continuation Support**
+   - Agent stores partial state
+   - Context Memory assigns continuation token
+   - Agent can resume from stored state
+   - Supports long-running operations
+
+### With Meta-review Agent
+
+Feedback loop operations:
+
+1. **Review Storage**
+   - Meta-review Agent generates critique
+   - Submits comprehensive feedback
+   - Context Memory indexes by iteration
+   - Makes available for next cycle
+
+2. **Pattern Retrieval**
+   - Meta-review requests historical patterns
+   - Context Memory aggregates across iterations
+   - Returns trend analysis data
+   - Enables pattern evolution tracking
+
+3. **Feedback Propagation**
+   - Stored feedback linked to iteration
+   - Automatically included in agent prompts
+   - Version tracking for feedback evolution
+   - Measures feedback effectiveness
+
+## Data Organization
+
+### Hierarchical Structure
+```
+ContextMemory/
+├── iterations/
+│   ├── iteration_001/
+│   │   ├── system_state.json
+│   │   ├── agent_outputs/
+│   │   ├── tournament_data/
+│   │   └── meta_review.json
+│   └── iteration_N/
+├── checkpoints/
+│   ├── checkpoint_timestamp1/
+│   └── checkpoint_timestamp2/
+├── aggregates/
+│   ├── effectiveness_metrics.json
+│   ├── pattern_history.json
+│   └── research_progress.json
+└── configuration/
+    ├── system_config.json
+    └── retention_policy.json
+```
+
+### Indexing Strategy
+
+Context Memory maintains indices for:
+
+- **Temporal Access**: Quick retrieval by timestamp
+- **Component Access**: Filter by agent or subsystem
+- **Hypothesis Tracking**: Follow hypothesis evolution
+- **Pattern Matching**: Find similar historical states
+- **Performance Queries**: Access metrics efficiently
+
+## Example Scenarios
+
+### Scenario 1: Mid-Iteration Recovery
+```
+Situation: System failure during hypothesis ranking
+Behavior:
+1. On restart, Supervisor queries latest checkpoint
+2. Context Memory returns checkpoint_id: "ckpt_20240115_1430"
+3. Retrieves in-flight task states
+4. Supervisor resumes from last consistent state
+5. Completed work preserved, only active tasks retry
+```
+
+### Scenario 2: Feedback Integration
+```
+Iteration: Moving from iteration 3 to 4
+Behavior:
+1. Meta-review Agent stores iteration 3 critique
+2. Context Memory indexes feedback by agent type
+3. Generation Agent starts iteration 4 task
+4. Automatically receives relevant feedback in prompt
+5. Adjusts hypothesis generation based on critique
+```
+
+### Scenario 3: Performance Analysis
+```
+Request: Analyze Evolution Agent effectiveness
+Behavior:
+1. Supervisor requests 10-iteration history
+2. Context Memory aggregates evolution metrics
+3. Returns improvement rates, diversity scores
+4. Identifies successful evolution strategies
+5. Adjusts Evolution Agent weighting accordingly
+```
 
 ## Performance Characteristics
 
-### Success Metrics
-- Number of novel hypotheses generated per iteration
-- Hypothesis quality scores from reviews
-- Diversity of hypothesis categories
-- Grounding quality (citation density and relevance)
-- Iteration-over-iteration improvement rate
+### Storage Requirements
+- **Per Iteration**: ~100MB for typical research goal
+- **Checkpoint Size**: ~500MB full system state
+- **Growth Rate**: Linear with iterations
+- **Compression**: 60-70% reduction for archives
+- **Retention**: Configurable based on storage limits
 
-### Resource Usage
-- Computation scales with literature search depth
-- Memory usage proportional to hypothesis count
-- API calls for web search (rate-limited)
-- LLM tokens for generation and debates
+### Access Patterns
+- **Write Frequency**: Every 1-5 minutes (configurable)
+- **Read Frequency**: Multiple times per task
+- **Query Complexity**: O(log n) for indexed data
+- **Cache Hit Rate**: >80% for recent data
+- **Concurrent Access**: Supports multiple readers
 
-## Examples
+### Reliability Measures
+- **Data Durability**: 99.99% across restarts
+- **Recovery Time**: <30 seconds from checkpoint
+- **Consistency Model**: Eventually consistent
+- **Backup Frequency**: Configurable redundancy
+- **Validation Checks**: Checksums on all writes
 
-### Example 1: Drug Repurposing for AML
-**Input**: "Identify existing FDA-approved drugs that could be repurposed for acute myeloid leukemia treatment"
+## Conflict Resolution Protocols
 
-**Output**: Hypothesis proposing KIRA6 (an IRE1α inhibitor) for AML treatment based on:
-- Literature showing ER stress in AML cells
-- KIRA6's mechanism targeting this pathway
-- Experimental protocol for in vitro validation
-- IC50 predictions in AML cell lines
+### Concurrent Write Conflicts
 
-### Example 2: Liver Fibrosis Target Discovery
-**Input**: "Discover novel epigenetic targets for treating liver fibrosis"
+```yaml
+write_conflict_handling:
+  detection_mechanism:
+    - "Version number on each record"
+    - "Timestamp with microsecond precision"
+    - "Writer identification (agent_type + task_id)"
+    
+  resolution_strategies:
+    hypothesis_updates:
+      strategy: "Merge non-conflicting fields"
+      conflicts: "Last-write-wins with version increment"
+      notification: "Log conflict for audit"
+      
+    statistical_aggregates:
+      strategy: "Accumulate all updates"
+      conflicts: "Sum or max as appropriate"
+      recalculation: "Trigger after batch"
+      
+    checkpoint_data:
+      strategy: "Exclusive lock during write"
+      timeout: "30 seconds maximum"
+      failure: "Retry with exponential backoff"
+```
 
-**Output**: Multiple hypotheses identifying specific histone deacetylases and methyltransferases with:
-- Mechanistic rationale for anti-fibrotic activity
-- Human hepatic organoid experimental protocols
-- Literature support from related fibrotic diseases
+### Read-Write Consistency
 
-### Example 3: AMR Mechanism Explanation
-**Input**: "Explain how cf-PICIs exist across multiple bacterial species"
+```yaml
+consistency_guarantees:
+  read_consistency:
+    - "Snapshot isolation for queries"
+    - "Read-your-writes guarantee"
+    - "Monotonic read consistency"
+    
+  write_ordering:
+    - "Total order based on timestamp"
+    - "Causal consistency within session"
+    - "Atomic batch operations"
+    
+  eventual_consistency:
+    window: "5 seconds maximum"
+    reconciliation: "Background process"
+    conflict_logs: "Available for analysis"
+```
 
-**Output**: Hypothesis proposing cf-PICI interaction with diverse phage tails:
-- Mechanism for expanded host range
-- Evolutionary advantages explained
-- Experimental validation approach
-- Predictions for specific bacterial species
+### Multi-Agent Coordination
 
-## Safety Considerations
+```yaml
+agent_coordination:
+  write_slots:
+    - "Reserved write windows per agent type"
+    - "Priority-based slot allocation"
+    - "Overflow handling with queueing"
+    
+  bulk_operations:
+    - "Batch writes within transaction"
+    - "All-or-nothing semantics"
+    - "Rollback on partial failure"
+    
+  notification_system:
+    - "Publish write completion events"
+    - "Subscribe to relevant updates"
+    - "Efficient change propagation"
+```
 
-1. All generated hypotheses undergo initial safety screening
-2. Experimental protocols include safety warnings
-3. Potentially dangerous research directions are flagged
-4. Ethical considerations are embedded in all outputs
-5. Dual-use research concerns trigger additional review
+## Temporal Behavior Specifications
 
-## Natural Language Examples
+### Periodic Operations
 
-### Scientist Input
-"I want to understand why certain cancer cells become resistant to immunotherapy. Focus on metabolic changes that might be involved."
+```yaml
+context_memory_timing:
+  checkpoint_creation:
+    trigger: "BOTH"
+    interval: "5 minutes OR 50 completed tasks"
+    duration: "30 seconds maximum"
+    includes:
+      - "Full system state snapshot"
+      - "In-flight task registry"
+      - "Agent state summaries"
+      - "Resource utilization"
+      
+  archive_rotation:
+    trigger: "TIME"
+    interval: "Every 24 hours"
+    actions:
+      - "Compress iterations > 7 days old"
+      - "Move to cold storage > 30 days"
+      - "Update retrieval indices"
+      
+  garbage_collection:
+    trigger: "THRESHOLD"
+    condition: "Storage > 80% capacity"
+    actions:
+      - "Remove orphaned records"
+      - "Compact fragmented storage"
+      - "Archive completed sessions"
+```
 
-### Generation Agent Process
-1. Searches literature on immunotherapy resistance
-2. Identifies metabolic pathways altered in resistant cells
-3. Conducts debate on competing mechanisms
-4. Generates hypothesis about specific metabolite accumulation
-5. Designs experimental protocol using patient-derived samples
-6. Outputs structured hypothesis with literature support
+### Access Time Guarantees
 
-### Output Summary
-"Hypothesis: Resistant cancer cells upregulate tryptophan metabolism, producing kynurenine that creates an immunosuppressive microenvironment. This can be validated by measuring metabolite levels in resistant vs. sensitive tumors and testing IDO inhibitors to restore immunotherapy response."
+```yaml
+performance_sla:
+  write_operations:
+    small_update: "< 100ms"
+    bulk_write: "< 1 second"
+    checkpoint: "< 30 seconds"
+    
+  read_operations:
+    recent_data: "< 50ms"
+    historical_query: "< 500ms"
+    complex_aggregation: "< 2 seconds"
+    
+  recovery_operations:
+    checkpoint_load: "< 30 seconds"
+    session_restore: "< 60 seconds"
+    full_recovery: "< 5 minutes"
+```
+
+## Resource Boundary Behaviors
+
+### Storage Overflow Handling
+
+```yaml
+storage_boundaries:
+  warning_threshold: "80% capacity"
+  critical_threshold: "95% capacity"
+  
+  at_warning:
+    - "Increase compression ratio"
+    - "Accelerate archival schedule"
+    - "Alert system operators"
+    
+  at_critical:
+    - "Reject non-essential writes"
+    - "Force immediate archival"
+    - "Preserve checkpoint data only"
+    - "Enter read-mostly mode"
+    
+  overflow_prevention:
+    - "Predictive capacity planning"
+    - "Automatic old data pruning"
+    - "Tiered storage migration"
+```
+
+### Memory Pressure Response
+
+```yaml
+memory_management:
+  cache_sizing:
+    normal: "20% of available memory"
+    constrained: "5% minimum cache"
+    
+  eviction_policy:
+    - "LRU for general cache"
+    - "Priority hold for checkpoints"
+    - "Immediate flush of bulk data"
+    
+  degradation_sequence:
+    1: "Reduce cache size"
+    2: "Disable read-ahead"
+    3: "Synchronous writes only"
+    4: "Essential operations only"
+```
+
+## Error Recovery Behaviors
+
+### Corruption Recovery
+
+```yaml
+corruption_handling:
+  detection:
+    - "Checksum validation on read"
+    - "Periodic integrity scans"
+    - "Cross-reference redundant copies"
+    
+  recovery_actions:
+    single_record:
+      - "Use redundant copy"
+      - "Reconstruct from log"
+      - "Mark as corrupted"
+      
+    checkpoint_corruption:
+      - "Fallback to previous checkpoint"
+      - "Rebuild from transaction log"
+      - "Partial recovery if possible"
+      
+    systemic_corruption:
+      - "Emergency shutdown"
+      - "Full integrity check"
+      - "Restore from backup"
+```
+
+### Cascading Failure Prevention
+
+```yaml
+failure_isolation:
+  component_boundaries:
+    - "Independent storage per component"
+    - "Failure domains for agent types"
+    - "Isolated checkpoint storage"
+    
+  circuit_breakers:
+    - "Disable writes after 5 failures"
+    - "Fallback to read-only mode"
+    - "Gradual recovery testing"
+    
+  backup_strategies:
+    - "Continuous replication"
+    - "Point-in-time snapshots"
+    - "Geographic distribution"
+```
+
+## Boundary Conditions
+
+### Storage Limits
+- **Maximum Size**: Configurable per deployment
+- **Retention Period**: Default 30 days active
+- **Archive Policy**: Older data compressed
+- **Quota Enforcement**: Graceful degradation
+- **Cleanup Process**: Automated maintenance
+
+### Failure Handling
+- **Storage Failures**: Fallback to secondary storage
+- **Corruption Detection**: Automatic validation
+- **Recovery Procedures**: Multiple checkpoint options
+- **Partial Failures**: Isolated component recovery
+- **Data Loss Prevention**: Redundant storage paths
+
+These specifications ensure Context Memory provides reliable, performant state management with robust conflict resolution, temporal guarantees, and error recovery, enabling the AI Co-Scientist's iterative research process and continuous improvement capabilities.
 ---
 
 ### 032 model management commands
@@ -1984,754 +2310,427 @@ def test_model_configuration_persistence():
 
 ---
 
-### 034 academy patterns implementation
+### 028 system states and transitions
 
-# ACADEMY-Inspired Patterns for AI Co-Scientist
+# System States and Transitions Specification
 
-**Status:** Active - To Be Implemented
-**Version:** 1.0
-**Last Updated:** 2025-10-22
-**Related Docs:**
-- `docs/architecture-comparison-academy.md` - Full architecture comparison
-- `specs-source/references/academy-federated-agents-2025.pdf` - ACADEMY paper
+**Type**: System-wide Behaviors  
+**Status**: Core Specification
 
-## Overview
+## Prerequisites
+- Read: 003-research-workflow.md (session lifecycle)
+- Read: 005-supervisor-agent.md (orchestration states)
+- Read: 021-validation-criteria.md (quality states)
 
-This document specifies three ACADEMY-inspired patterns that will be integrated into AI Co-Scientist to improve scalability, efficiency, and proactive behavior:
+## Purpose
 
-1. **Autonomous Monitoring Loops** - Continuous background monitoring for quality assurance
-2. **Proxy References for Large Data** - Lazy loading to reduce memory and improve performance
-3. **Explicit State Separation** - Clear distinction between ephemeral and persistent state
+This specification defines all system states, valid transitions between states, and the complete lifecycle of key entities (research sessions, hypotheses, tasks). Clear state definitions ensure predictable behavior and proper error recovery.
 
-These patterns are adopted from ACADEMY (Federated Agent Middleware) but implemented in our single-process architecture without the full distributed systems complexity.
+## Research Session States
 
-## Pattern 1: Autonomous Monitoring Loops
+### State Definitions
 
-### Specification Reference
-- **Primary**: Phase 15 (Meta-Review Agent) - `specs/012-meta-review-agent.md`
-- **Supporting**: Phase 8 (Supervisor Agent) - `specs/008-supervisor-agent.md`
-
-### Implementation Details
-
-See `specs/012-meta-review-agent.md` - "Autonomous Monitoring Loops" section for full implementation.
-
-**Key Points:**
-- Meta-Review Agent runs background monitoring loop
-- Checks research health every 10 minutes (configurable)
-- Triggers automatic interventions (paradigm shifts, evolution, conflict resolution)
-- Uses `asyncio.create_task()` for non-blocking execution
-- Graceful shutdown via `asyncio.Event()`
-
-**Testing Requirements:**
-- `tests/unit/test_meta_review_monitoring.py` - Lifecycle, intervention triggers
-- `tests/integration/test_phase15_autonomous_monitoring_real.py` - Real workflow testing
-
-**Implementation Phase:** Phase 15b (after basic meta-review in 15a)
-
-## Pattern 2: Proxy References for Large Data
-
-### Specification Reference
-- **Primary**: Phase 4 (Context Memory) - `specs/015-context-memory.md`
-- **Used By**: All agent phases (9-15) that fetch hypothesis data
-
-### Motivation
-
-**Problem**: Agents load full hypothesis objects with all reviews, matches, and lineage upfront
-- High memory usage (50+ hypotheses × 10-20 KB each = 500 KB-1 MB in memory)
-- Slow operations (serialize/deserialize everything)
-- Wasteful (agent may only need summary data)
-
-**Solution**: Return lightweight proxy objects that load data on-demand
-
-### HypothesisProxy Implementation
-
-```python
-# src/context/proxy.py
-
-from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, List
-from dataclasses import dataclass
-
-if TYPE_CHECKING:
-    from src.context.memory import ContextMemory
-    from src.models.hypothesis import Hypothesis
-    from src.models.review import Review
-    from src.models.tournament import TournamentMatch
-
-
-@dataclass
-class HypothesisSummary:
-    """Minimal hypothesis information for initial comparison."""
-    id: str
-    title: str
-    elo_rating: float
-    generation_iteration: int
-    created_at: str
-
-
-class HypothesisProxy:
-    """Lightweight reference to hypothesis with lazy loading.
-
-    This class provides on-demand access to hypothesis data, reducing
-    memory usage and improving performance for operations that don't
-    need full hypothesis details.
-
-    Inspired by ACADEMY's ProxyStore pattern for large data transfer.
-    """
-
-    def __init__(
-        self,
-        hypothesis_id: str,
-        context_memory: 'ContextMemory',
-        summary: Optional[HypothesisSummary] = None
-    ):
-        """Initialize proxy with hypothesis ID and context memory.
-
-        Args:
-            hypothesis_id: Unique identifier for hypothesis
-            context_memory: Context memory instance for data fetching
-            summary: Optional pre-loaded summary data
-        """
-        self.id = hypothesis_id
-        self._context = context_memory
-        self._summary = summary
-
-        # Lazy-loaded data (None until fetched)
-        self._hypothesis: Optional['Hypothesis'] = None
-        self._reviews: Optional[List['Review']] = None
-        self._matches: Optional[List['TournamentMatch']] = None
-        self._lineage: Optional[List['Hypothesis']] = None
-        self._cluster_id: Optional[str] = None
-
-    async def get_summary(self) -> HypothesisSummary:
-        """Get minimal summary (cached, no fetch needed if provided at init).
-
-        Returns:
-            HypothesisSummary: Basic hypothesis information
-        """
-        if self._summary is None:
-            # Load minimal data only
-            hyp = await self.get_hypothesis()
-            self._summary = HypothesisSummary(
-                id=hyp.id,
-                title=hyp.title,
-                elo_rating=hyp.elo_rating,
-                generation_iteration=hyp.generation_iteration,
-                created_at=hyp.created_at.isoformat()
-            )
-        return self._summary
-
-    async def get_hypothesis(self) -> 'Hypothesis':
-        """Lazy load full hypothesis data.
-
-        Returns:
-            Hypothesis: Complete hypothesis object
-        """
-        if self._hypothesis is None:
-            self._hypothesis = await self._context.get_hypothesis(self.id)
-        return self._hypothesis
-
-    async def get_reviews(self) -> List['Review']:
-        """Lazy load hypothesis reviews.
-
-        Returns:
-            List[Review]: All reviews for this hypothesis
-        """
-        if self._reviews is None:
-            self._reviews = await self._context.get_reviews(self.id)
-        return self._reviews
-
-    async def get_matches(self) -> List['TournamentMatch']:
-        """Lazy load tournament match history.
-
-        Returns:
-            List[TournamentMatch]: All tournament matches involving this hypothesis
-        """
-        if self._matches is None:
-            self._matches = await self._context.get_match_history(self.id)
-        return self._matches
-
-    async def get_lineage(self) -> List['Hypothesis']:
-        """Lazy load hypothesis evolution lineage.
-
-        Returns:
-            List[Hypothesis]: Ancestor hypotheses (evolved from)
-        """
-        if self._lineage is None:
-            self._lineage = await self._context.get_hypothesis_lineage(self.id)
-        return self._lineage
-
-    async def get_cluster_id(self) -> Optional[str]:
-        """Lazy load cluster assignment.
-
-        Returns:
-            Optional[str]: Cluster ID if hypothesis is clustered
-        """
-        if self._cluster_id is None:
-            self._cluster_id = await self._context.get_hypothesis_cluster(self.id)
-        return self._cluster_id
-
-    def to_dict(self) -> dict:
-        """Convert to dictionary for serialization (summary only).
-
-        Returns:
-            dict: Serializable representation with minimal data
-        """
-        return {
-            'id': self.id,
-            'proxy': True,  # Flag indicating this is a proxy
-            'summary': self._summary.__dict__ if self._summary else None
-        }
-
-    async def resolve_all(self) -> 'Hypothesis':
-        """Fully resolve all lazy-loaded data.
-
-        Useful for operations that definitely need everything.
-
-        Returns:
-            Hypothesis: Full hypothesis with all data loaded
-        """
-        hypothesis = await self.get_hypothesis()
-
-        # Pre-load all related data
-        await self.get_reviews()
-        await self.get_matches()
-        await self.get_lineage()
-        await self.get_cluster_id()
-
-        return hypothesis
+```yaml
+session_states:
+  INITIALIZING:
+    description: "Session created, parsing research goal"
+    allowed_duration: "60 seconds maximum"
+    next_states: ["ACTIVE", "FAILED", "REJECTED"]
+    
+  ACTIVE:
+    description: "Normal operation, generating and evaluating hypotheses"
+    allowed_duration: "24 hours maximum"
+    next_states: ["PAUSED", "TERMINATING", "FAILED"]
+    
+  PAUSED:
+    description: "Temporarily suspended by user or system"
+    allowed_duration: "7 days maximum"
+    next_states: ["ACTIVE", "TERMINATING", "EXPIRED"]
+    
+  TERMINATING:
+    description: "Gracefully shutting down, completing final tasks"
+    allowed_duration: "5 minutes maximum"
+    next_states: ["COMPLETED", "FAILED"]
+    
+  COMPLETED:
+    description: "Successfully finished, results available"
+    allowed_duration: "Permanent (archived after 30 days)"
+    next_states: ["ARCHIVED"]
+    
+  FAILED:
+    description: "Unrecoverable error occurred"
+    allowed_duration: "Permanent (archived after 7 days)"
+    next_states: ["ARCHIVED"]
+    
+  REJECTED:
+    description: "Failed safety check or invalid goal"
+    allowed_duration: "Permanent (archived after 1 day)"
+    next_states: ["ARCHIVED"]
+    
+  EXPIRED:
+    description: "Paused session exceeded time limit"
+    allowed_duration: "Permanent (archived after 7 days)"
+    next_states: ["ARCHIVED"]
+    
+  ARCHIVED:
+    description: "Moved to long-term storage"
+    allowed_duration: "Permanent"
+    next_states: []
 ```
 
-### Context Memory Integration
+### State Transition Rules
 
-```python
-# src/context/memory.py
-
-class ContextMemory:
-    """Context memory with proxy support."""
-
-    async def get_hypothesis_proxy(
-        self,
-        hypothesis_id: str,
-        include_summary: bool = True
-    ) -> HypothesisProxy:
-        """Get lightweight proxy instead of full hypothesis.
-
-        Args:
-            hypothesis_id: Hypothesis identifier
-            include_summary: Pre-load summary data (avoids extra fetch)
-
-        Returns:
-            HypothesisProxy: Lazy-loading proxy object
-        """
-        summary = None
-        if include_summary:
-            # Load minimal data only (from index file, not full hypothesis)
-            summary = await self._get_hypothesis_summary(hypothesis_id)
-
-        return HypothesisProxy(
-            hypothesis_id=hypothesis_id,
-            context_memory=self,
-            summary=summary
-        )
-
-    async def _get_hypothesis_summary(self, hypothesis_id: str) -> HypothesisSummary:
-        """Get hypothesis summary from index (fast, no full load).
-
-        Args:
-            hypothesis_id: Hypothesis identifier
-
-        Returns:
-            HypothesisSummary: Minimal hypothesis data
-        """
-        # Load from hypotheses index file (small JSON with all summaries)
-        index_file = self.base_path / "hypotheses_index.json"
-        if index_file.exists():
-            with open(index_file, 'r') as f:
-                index = json.load(f)
-                if hypothesis_id in index:
-                    data = index[hypothesis_id]
-                    return HypothesisSummary(**data)
-
-        # Fallback: load full hypothesis (slower)
-        hyp = await self.get_hypothesis(hypothesis_id)
-        return HypothesisSummary(
-            id=hyp.id,
-            title=hyp.title,
-            elo_rating=hyp.elo_rating,
-            generation_iteration=hyp.generation_iteration,
-            created_at=hyp.created_at.isoformat()
-        )
-
-    async def update_hypotheses_index(self, hypothesis: 'Hypothesis'):
-        """Update the summary index when hypothesis is created/modified.
-
-        Args:
-            hypothesis: Hypothesis to add/update in index
-        """
-        index_file = self.base_path / "hypotheses_index.json"
-
-        # Load existing index
-        if index_file.exists():
-            with open(index_file, 'r') as f:
-                index = json.load(f)
-        else:
-            index = {}
-
-        # Update entry
-        index[hypothesis.id] = {
-            'id': hypothesis.id,
-            'title': hypothesis.title,
-            'elo_rating': hypothesis.elo_rating,
-            'generation_iteration': hypothesis.generation_iteration,
-            'created_at': hypothesis.created_at.isoformat()
-        }
-
-        # Save index
-        with open(index_file, 'w') as f:
-            json.dump(index, f, indent=2)
+```yaml
+session_transitions:
+  INITIALIZING_to_ACTIVE:
+    conditions:
+      - "Research goal parsed successfully"
+      - "Safety check passed"
+      - "Resources allocated"
+    actions:
+      - "Queue initial hypothesis generation"
+      - "Start iteration counter"
+      - "Begin logging activities"
+      
+  INITIALIZING_to_REJECTED:
+    conditions:
+      - "Safety check failed"
+      - "Invalid research goal format"
+      - "Prohibited research area"
+    actions:
+      - "Log rejection reason"
+      - "Notify user with explanation"
+      - "Clean up allocated resources"
+      
+  ACTIVE_to_PAUSED:
+    conditions:
+      - "User pause request"
+      - "System maintenance required"
+      - "Resource constraints"
+    actions:
+      - "Complete current agent operations"
+      - "Checkpoint all state"
+      - "Release non-essential resources"
+      
+  PAUSED_to_ACTIVE:
+    conditions:
+      - "User resume request"
+      - "Resources available"
+      - "Within pause time limit"
+    actions:
+      - "Restore from checkpoint"
+      - "Reallocate resources"
+      - "Resume task queue processing"
+      
+  ACTIVE_to_TERMINATING:
+    conditions:
+      - "Terminal state reached"
+      - "User stop request"
+      - "Maximum duration exceeded"
+    actions:
+      - "Stop accepting new tasks"
+      - "Complete in-flight operations"
+      - "Generate final report"
 ```
 
-### Agent Usage Pattern
+## Hypothesis States
 
-```python
-# Example: RankingAgent using proxies
+### Lifecycle States
 
-class RankingAgent:
-    """Ranking agent with proxy-based data loading."""
-
-    async def compare_hypotheses(
-        self,
-        hypothesis_a_id: str,
-        hypothesis_b_id: str
-    ) -> ComparisonResult:
-        """Compare hypotheses using proxy pattern.
-
-        Tools can fetch data on-demand through proxy.
-        """
-        # Get proxies (lightweight - just IDs and summaries)
-        proxy_a = await self.context.get_hypothesis_proxy(hypothesis_a_id)
-        proxy_b = await self.context.get_hypothesis_proxy(hypothesis_b_id)
-
-        # Tool calling with proxies
-        # LLM decides what data it actually needs
-        comparison = await self._compare_with_tools(proxy_a, proxy_b)
-
-        return comparison
-
-    async def _compare_with_tools(
-        self,
-        proxy_a: HypothesisProxy,
-        proxy_b: HypothesisProxy
-    ) -> ComparisonResult:
-        """Comparison with tools that fetch through proxy.
-
-        Tools call proxy methods to get data on-demand.
-        """
-        from baml_client import b
-
-        # Pass proxy IDs to BAML
-        # Tools registered with ability to access proxies
-        return await b.CompareHypothesesWithTools(
-            hypothesis_a_id=proxy_a.id,
-            hypothesis_b_id=proxy_b.id
-        )
+```yaml
+hypothesis_states:
+  GENERATED:
+    description: "Newly created, awaiting review"
+    timeout: "5 minutes to enter review"
+    next_states: ["UNDER_REVIEW", "DISCARDED"]
+    
+  UNDER_REVIEW:
+    description: "Being evaluated by Reflection Agent"
+    timeout: "10 minutes maximum"
+    next_states: ["REVIEWED", "UNSAFE", "FAILED_REVIEW"]
+    
+  REVIEWED:
+    description: "Passed initial review, awaiting ranking"
+    timeout: "None"
+    next_states: ["RANKED", "DISCARDED"]
+    
+  RANKED:
+    description: "Has Elo rating, participating in tournaments"
+    timeout: "None"
+    next_states: ["EVOLVING", "SELECTED", "STALE", "DISCARDED"]
+    
+  EVOLVING:
+    description: "Being enhanced by Evolution Agent"
+    timeout: "5 minutes"
+    next_states: ["RANKED", "FAILED_EVOLUTION"]
+    
+  SELECTED:
+    description: "Chosen for final output"
+    timeout: "None"
+    next_states: ["FINALIZED"]
+    
+  STALE:
+    description: "No improvement for multiple cycles"
+    timeout: "Until pruning"
+    next_states: ["DISCARDED", "ARCHIVED"]
+    
+  UNSAFE:
+    description: "Failed safety review"
+    timeout: "Immediate"
+    next_states: ["QUARANTINED"]
+    
+  DISCARDED:
+    description: "Removed from active consideration"
+    timeout: "1 hour until permanent deletion"
+    next_states: ["DELETED"]
+    
+  FINALIZED:
+    description: "Included in final output"
+    timeout: "None"
+    next_states: ["ARCHIVED"]
 ```
 
-### Tool Handler with Proxy Support
+### State Transition Triggers
 
-```python
-# src/tools/hypothesis_tools.py
-
-class GetHypothesisDetailsTool(ToolHandler):
-    """Get hypothesis details with proxy-aware loading."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context = context_memory
-
-    async def execute(self, parameters: dict) -> dict:
-        """Fetch hypothesis data on-demand.
-
-        Args:
-            parameters: {
-                'hypothesis_id': str,
-                'include_reviews': bool = False,
-                'include_matches': bool = False,
-                'summary_only': bool = False
-            }
-
-        Returns:
-            dict: Hypothesis data (minimal or full based on parameters)
-        """
-        hyp_id = parameters['hypothesis_id']
-        summary_only = parameters.get('summary_only', False)
-
-        if summary_only:
-            # Return just summary (fast)
-            proxy = await self.context.get_hypothesis_proxy(hyp_id)
-            summary = await proxy.get_summary()
-            return summary.__dict__
-        else:
-            # Fetch full hypothesis
-            proxy = await self.context.get_hypothesis_proxy(hyp_id, include_summary=False)
-            hypothesis = await proxy.get_hypothesis()
-
-            result = hypothesis.to_dict()
-
-            # Optionally include related data
-            if parameters.get('include_reviews', False):
-                reviews = await proxy.get_reviews()
-                result['reviews'] = [r.to_dict() for r in reviews]
-
-            if parameters.get('include_matches', False):
-                matches = await proxy.get_matches()
-                result['matches'] = [m.to_dict() for m in matches]
-
-            return result
+```yaml
+hypothesis_transitions:
+  quality_based:
+    to_STALE: "No Elo improvement for 3 evolution cycles"
+    to_SELECTED: "Top 10% by Elo AND confidence > 0.7"
+    to_DISCARDED: "Bottom 20% when at capacity"
+    
+  safety_based:
+    to_UNSAFE: "Any safety flag raised"
+    to_QUARANTINED: "Potential dual-use identified"
+    
+  timeout_based:
+    to_FAILED_REVIEW: "Review timeout exceeded"
+    to_FAILED_EVOLUTION: "Evolution timeout exceeded"
+    to_DISCARDED: "Stuck in state > timeout"
 ```
 
-### Benefits
+## Task States
 
-1. **Memory Efficiency**: Load only data actually needed (50-80% reduction)
-2. **Performance**: Faster operations (summary-only comparisons ~5x faster)
-3. **Scalability**: Handle 100+ hypotheses without memory issues
-4. **Flexibility**: Agents choose granularity of data loading
+### Task Queue States
 
-### Testing Requirements
-
-```python
-# tests/unit/test_hypothesis_proxy.py
-
-@pytest.mark.asyncio
-async def test_hypothesis_proxy_lazy_loading():
-    """Test that proxy delays loading until accessed."""
-    context = MockContextMemory()
-    proxy = HypothesisProxy("hyp_abc123", context)
-
-    # No data loaded yet
-    assert proxy._hypothesis is None
-    assert proxy._reviews is None
-
-    # Access triggers load
-    hyp = await proxy.get_hypothesis()
-    assert hyp is not None
-    assert proxy._hypothesis is hyp  # Cached
-
-    # Second access uses cache (no fetch)
-    hyp2 = await proxy.get_hypothesis()
-    assert hyp2 is hyp  # Same object
-
-@pytest.mark.asyncio
-async def test_proxy_summary_only():
-    """Test summary-only access (no full load)."""
-    context = MockContextMemory()
-    proxy = await context.get_hypothesis_proxy("hyp_abc123", include_summary=True)
-
-    # Summary available without full load
-    summary = await proxy.get_summary()
-    assert summary.id == "hyp_abc123"
-    assert summary.title is not None
-
-    # Full hypothesis not loaded
-    assert proxy._hypothesis is None
+```yaml
+task_states:
+  QUEUED:
+    description: "Waiting for available worker"
+    timeout: "Based on priority"
+    next_states: ["ASSIGNED", "EXPIRED", "CANCELLED"]
+    
+  ASSIGNED:
+    description: "Allocated to specific worker"
+    timeout: "30 seconds to start"
+    next_states: ["RUNNING", "FAILED_TO_START"]
+    
+  RUNNING:
+    description: "Actively being processed"
+    timeout: "Agent-specific (see temporal behaviors)"
+    next_states: ["COMPLETED", "FAILED", "TIMEOUT"]
+    
+  COMPLETED:
+    description: "Successfully finished"
+    timeout: "5 minutes until cleanup"
+    next_states: ["ACKNOWLEDGED", "ARCHIVED"]
+    
+  FAILED:
+    description: "Error during execution"
+    timeout: "Immediate"
+    next_states: ["RETRY_QUEUED", "PERMANENTLY_FAILED"]
+    
+  TIMEOUT:
+    description: "Exceeded time limit"
+    timeout: "Immediate"
+    next_states: ["RETRY_QUEUED", "PERMANENTLY_FAILED"]
+    
+  RETRY_QUEUED:
+    description: "Waiting for retry attempt"
+    timeout: "Based on backoff"
+    next_states: ["ASSIGNED", "PERMANENTLY_FAILED"]
+    
+  PERMANENTLY_FAILED:
+    description: "All retries exhausted"
+    timeout: "1 hour until cleanup"
+    next_states: ["ARCHIVED"]
+    
+  CANCELLED:
+    description: "Explicitly cancelled"
+    timeout: "Immediate cleanup"
+    next_states: ["ARCHIVED"]
 ```
 
-### Implementation Phase
+### Task Retry State Machine
 
-- **Phase 4b** (after basic ContextMemory in 4a): Implement HypothesisProxy
-- **Phase 9+**: Update all agents to use proxies instead of full objects
-
-## Pattern 3: Explicit State Separation
-
-### Specification Reference
-- **Applies To**: All agent phases (8-15)
-
-### Motivation
-
-**Problem**: Ambiguous state management in agent classes
-- Unclear what persists across restarts
-- Hard to test (don't know what to reset)
-- Difficult to debug (where is state stored?)
-
-**Solution**: Explicit separation of ephemeral vs persistent state
-
-### Agent State Structure
-
-```python
-# All agents follow this pattern
-
-class AgentBase:
-    """Base class for agents with explicit state separation."""
-
-    def __init__(self, context_memory: ContextMemory, agent_name: str):
-        self.context = context_memory
-        self.agent_name = agent_name
-
-        # === EPHEMERAL STATE (reset on restart, not shared) ===
-        self.cache: dict = {}  # In-memory performance cache
-        self.request_count: int = 0  # Session statistics
-        self.temp_data: List = []  # Temporary processing data
-
-        # === PERSISTENT STATE (survives restart, potentially shared) ===
-        # Load from context memory
-        persistent = self.context.get_agent_state(agent_name)
-        self.total_processed: int = persistent.get('total_processed', 0)
-        self.performance_metrics: dict = persistent.get('metrics', {})
-        self.configuration: dict = persistent.get('config', {})
-
-    async def save_state(self):
-        """Persist important state to context memory."""
-        await self.context.update_agent_state(self.agent_name, {
-            'total_processed': self.total_processed,
-            'metrics': self.performance_metrics,
-            'config': self.configuration
-        })
-
-    def reset_ephemeral_state(self):
-        """Reset ephemeral state (for testing or restart)."""
-        self.cache = {}
-        self.request_count = 0
-        self.temp_data = []
+```yaml
+retry_behavior:
+  attempts_allowed: 3
+  
+  backoff_sequence:
+    attempt_1: "5 seconds"
+    attempt_2: "30 seconds"
+    attempt_3: "120 seconds"
+    
+  retry_conditions:
+    RETRY: ["timeout", "worker_failure", "temporary_error"]
+    NO_RETRY: ["invalid_input", "safety_violation", "permanent_error"]
+    
+  state_preservation:
+    on_retry: "Maintain task context and parameters"
+    on_failure: "Archive for debugging"
 ```
 
-### Context Memory Agent State Management
+## System Component States
 
-```python
-# src/context/memory.py
+### Agent States
 
-class ContextMemory:
-    """Context memory with agent state management."""
-
-    def get_agent_state(self, agent_name: str) -> dict:
-        """Get persistent state for an agent.
-
-        Args:
-            agent_name: Name of agent (e.g., 'generation_agent')
-
-        Returns:
-            dict: Persistent state data
-        """
-        state_file = self.base_path / f"agent_state_{agent_name}.json"
-        if state_file.exists():
-            with open(state_file, 'r') as f:
-                return json.load(f)
-        return {}
-
-    async def update_agent_state(self, agent_name: str, state: dict):
-        """Save persistent state for an agent.
-
-        Args:
-            agent_name: Name of agent
-            state: State data to persist
-        """
-        state_file = self.base_path / f"agent_state_{agent_name}.json"
-
-        # Merge with existing state
-        existing = self.get_agent_state(agent_name)
-        existing.update(state)
-
-        # Save atomically
-        temp_file = state_file.with_suffix('.tmp')
-        with open(temp_file, 'w') as f:
-            json.dump(existing, f, indent=2)
-        temp_file.replace(state_file)
-
-        logger.debug(f"Saved state for {agent_name}")
+```yaml
+agent_states:
+  IDLE:
+    description: "Ready for work"
+    next_states: ["PROCESSING", "DISABLED"]
+    
+  PROCESSING:
+    description: "Actively working on task"
+    next_states: ["IDLE", "ERROR", "OVERLOADED"]
+    
+  OVERLOADED:
+    description: "Queue full, rejecting new work"
+    next_states: ["PROCESSING", "ERROR"]
+    
+  ERROR:
+    description: "Recoverable error state"
+    next_states: ["IDLE", "DISABLED"]
+    
+  DISABLED:
+    description: "Administratively disabled"
+    next_states: ["IDLE"]
 ```
 
-### Example: GenerationAgent with State Separation
+### Worker Process States
 
-```python
-# src/agents/generation_agent.py
-
-class GenerationAgent:
-    """Hypothesis generation agent with explicit state management."""
-
-    def __init__(self, context_memory: ContextMemory):
-        self.context = context_memory
-
-        # === EPHEMERAL STATE ===
-        # These are reset every time the agent restarts
-        # Used for performance optimization, temporary calculations
-        self.cache: dict = {}  # In-memory cache for recent results
-        self.request_count: int = 0  # How many requests this session
-        self.temp_papers: List = []  # Temporary literature search results
-
-        # === PERSISTENT STATE ===
-        # These survive across restarts and track long-term performance
-        agent_state = self.context.get_agent_state('generation_agent')
-
-        self.total_generated: int = agent_state.get('total_generated', 0)
-        self.strategy_stats: dict = agent_state.get('strategy_performance', {
-            'literature_based': {'count': 0, 'avg_elo': 0},
-            'debate': {'count': 0, 'avg_elo': 0},
-            'assumptions': {'count': 0, 'avg_elo': 0},
-            'expansion': {'count': 0, 'avg_elo': 0}
-        })
-        self.cumulative_avg_elo: float = agent_state.get('cumulative_avg_elo', 0.0)
-
-    async def generate_hypothesis(
-        self,
-        research_goal: str,
-        strategy: str = "literature_based"
-    ) -> Hypothesis:
-        """Generate hypothesis and update both ephemeral and persistent state."""
-        from baml_client import b
-
-        # Use ephemeral cache if available
-        cache_key = f"{research_goal}:{strategy}"
-        if cache_key in self.cache:
-            logger.debug("Using cached generation")
-            return self.cache[cache_key]
-
-        # Generate hypothesis
-        hypothesis = await b.GenerateHypothesis(
-            research_goal=research_goal,
-            strategy=strategy
-        )
-
-        # Update ephemeral state
-        self.cache[cache_key] = hypothesis
-        self.request_count += 1
-
-        # Update persistent state
-        self.total_generated += 1
-        self.strategy_stats[strategy]['count'] += 1
-
-        # Save persistent state periodically
-        if self.total_generated % 10 == 0:
-            await self.save_state()
-
-        return hypothesis
-
-    async def save_state(self):
-        """Persist important state to context memory."""
-        await self.context.update_agent_state('generation_agent', {
-            'total_generated': self.total_generated,
-            'strategy_performance': self.strategy_stats,
-            'cumulative_avg_elo': self.cumulative_avg_elo
-        })
-
-    def reset_cache(self):
-        """Reset ephemeral state (for testing or memory management)."""
-        self.cache = {}
-        self.temp_papers = []
-        self.request_count = 0
+```yaml
+worker_states:
+  STARTING:
+    timeout: "30 seconds"
+    next_states: ["READY", "FAILED_START"]
+    
+  READY:
+    description: "Available for task assignment"
+    next_states: ["BUSY", "SHUTTING_DOWN"]
+    
+  BUSY:
+    description: "Processing assigned task"
+    next_states: ["READY", "CRASHED"]
+    
+  SHUTTING_DOWN:
+    description: "Graceful termination"
+    timeout: "60 seconds"
+    next_states: ["TERMINATED"]
+    
+  CRASHED:
+    description: "Unexpected termination"
+    next_states: ["RESTARTING", "TERMINATED"]
+    
+  TERMINATED:
+    description: "Process ended"
+    next_states: []
 ```
 
-### Benefits
+## Conflict Resolution States
 
-1. **Clarity**: Obvious what persists vs what's temporary
-2. **Testability**: Easy to reset ephemeral state between tests
-3. **Debugging**: Know where to look for state issues
-4. **Performance**: Conscious decisions about what to persist
-5. **Future-Proof**: Preparation for distributed deployment (clear state boundaries)
+### Concurrent Access States
 
-### Testing Requirements
-
-```python
-# tests/unit/test_agent_state_separation.py
-
-def test_ephemeral_state_not_persisted():
-    """Test that ephemeral state is not saved."""
-    context = MockContextMemory()
-    agent = GenerationAgent(context)
-
-    # Modify ephemeral state
-    agent.cache['test'] = 'value'
-    agent.request_count = 5
-
-    # Save state
-    agent.save_state()
-
-    # Create new agent instance
-    agent2 = GenerationAgent(context)
-
-    # Ephemeral state reset
-    assert agent2.cache == {}
-    assert agent2.request_count == 0
-
-def test_persistent_state_survives():
-    """Test that persistent state is saved and loaded."""
-    context = MockContextMemory()
-    agent = GenerationAgent(context)
-
-    # Modify persistent state
-    agent.total_generated = 100
-    agent.strategy_stats['literature_based']['count'] = 50
-
-    # Save state
-    agent.save_state()
-
-    # Create new agent instance
-    agent2 = GenerationAgent(context)
-
-    # Persistent state loaded
-    assert agent2.total_generated == 100
-    assert agent2.strategy_stats['literature_based']['count'] == 50
+```yaml
+resource_conflict_states:
+  AVAILABLE:
+    description: "Resource free for use"
+    next_states: ["LOCKED", "RESERVED"]
+    
+  LOCKED:
+    description: "Exclusive access granted"
+    timeout: "Based on operation"
+    next_states: ["AVAILABLE", "FORCE_RELEASED"]
+    
+  RESERVED:
+    description: "Queued for future access"
+    timeout: "30 seconds"
+    next_states: ["LOCKED", "TIMEOUT_RELEASED"]
+    
+  FORCE_RELEASED:
+    description: "Lock broken due to timeout"
+    next_states: ["AVAILABLE"]
 ```
 
-### Implementation Phase
+## State Monitoring and Enforcement
 
-- **Phase 4c** (after ContextMemory): Add agent state management methods
-- **Phase 8+**: Update all agents to follow explicit state separation pattern
+### State Invariants
 
-## Implementation Timeline
+```yaml
+invariants:
+  session_level:
+    - "Only one session state active at a time"
+    - "Completed sessions cannot return to active"
+    - "Failed states are terminal except for retry"
+    
+  hypothesis_level:
+    - "Safety violations immediately transition to UNSAFE"
+    - "Cannot evolve hypotheses not yet ranked"
+    - "Selected hypotheses are immutable"
+    
+  system_level:
+    - "Worker count within min/max bounds"
+    - "No orphaned tasks (all tasks have owner)"
+    - "State transitions are atomic"
+```
 
-### Phase 4b-c: Context Memory Enhancements
-- [ ] Implement HypothesisProxy class
-- [ ] Add proxy support to ContextMemory
-- [ ] Create hypotheses_index.json for fast summaries
-- [ ] Add agent state management (get_agent_state, update_agent_state)
-- [ ] Write unit tests for proxy and state management
+### State Change Notifications
 
-### Phase 8+: Agent Updates (State Separation)
-- [ ] Update SupervisorAgent with explicit state separation
-- [ ] Update GenerationAgent with explicit state separation
-- [ ] Update ReflectionAgent with explicit state separation
-- [ ] Update RankingAgent with explicit state separation
-- [ ] Update EvolutionAgent with explicit state separation
-- [ ] Update ProximityAgent with explicit state separation
+```yaml
+notifications:
+  user_visible:
+    - "Session state changes"
+    - "Hypothesis selection"
+    - "Error states"
+    
+  system_internal:
+    - "All state transitions"
+    - "Timeout warnings"
+    - "Resource state changes"
+    
+  audit_log:
+    - "State transition timestamp"
+    - "Trigger condition"
+    - "Actor (user/system/timeout)"
+```
 
-### Phase 9+: Agent Updates (Proxy Usage)
-- [ ] Update GenerationAgent to use proxies
-- [ ] Update ReflectionAgent to use proxies
-- [ ] Update RankingAgent to use proxies (major benefit)
-- [ ] Update EvolutionAgent to use proxies (major benefit)
-- [ ] Update ProximityAgent to use proxies
-- [ ] Update tool handlers to work with proxies
+## Recovery from Invalid States
 
-### Phase 15b: Autonomous Monitoring
-- [ ] Implement autonomous monitoring loop in MetaReviewAgent
-- [ ] Add monitoring configuration to config files
-- [ ] Integrate with SupervisorAgent for interventions
-- [ ] Write unit and integration tests for monitoring
+### Detection and Correction
 
-## Success Metrics
+```yaml
+invalid_state_handling:
+  detection:
+    - "Periodic state validation sweep"
+    - "Transition validation before execution"
+    - "Timeout enforcement threads"
+    
+  correction_actions:
+    zombie_tasks: "Force transition to FAILED"
+    orphaned_hypotheses: "Move to DISCARDED"
+    stuck_sessions: "Transition to TERMINATING"
+    invalid_transitions: "Revert to previous valid state"
+```
 
-### Proxy References
-- **Memory Reduction**: 50-80% reduction in hypothesis data loaded
-- **Performance**: 3-5x faster for summary-only operations
-- **Scalability**: Handle 100+ hypotheses without memory issues
+## Observable State Behaviors
 
-### State Separation
-- **Clarity**: 100% of agent state clearly marked ephemeral or persistent
-- **Testability**: All agents can reset ephemeral state for testing
-- **Reliability**: No unexpected state persistence issues
-
-### Autonomous Monitoring
-- **Detection Rate**: >90% of quality issues detected automatically
-- **Intervention Quality**: >85% of interventions improve research trajectory
-- **User Satisfaction**: Reduced manual intervention required
-
-## References
-
-- **ACADEMY Paper**: `specs-source/references/academy-federated-agents-2025.pdf`
-- **Architecture Comparison**: `docs/architecture-comparison-academy.md`
-- **BAML vs Tool Calling**: `docs/baml-vs-tool-calling.md`
-- **Context Memory Spec**: `specs/015-context-memory.md`
-- **Meta-Review Spec**: `specs/012-meta-review-agent.md`
-
+Systems MUST provide:
+- Real-time state visualization
+- State transition history
+- Time spent in each state
+- State-based metrics and alerts
+- Debugging information for invalid states
 ---
 
 ## Implementation Guidelines
@@ -3355,6 +3354,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Wed Oct 22 16:33:01 CDT 2025
-Task: Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 43 tasks (Write tests/unit/test_hypothesis_proxy.py (TDD: tests first), ...)
+Generated at: Wed Oct 22 22:00:57 CDT 2025
+Task: Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 28 tasks (Add get_hypothesis_proxy() method to ContextMemory, ...)
 Selected specifications:        6 of       39 total

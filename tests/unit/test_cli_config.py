@@ -73,7 +73,7 @@ class TestLLMConfig:
         config = LLMConfig()
 
         assert config.provider == "argo"
-        assert config.default_model == "o3"
+        assert config.default_model == "gpt5"  # Updated to gpt5 (current default)
         assert config.base_url == "http://localhost:8000/v1"
 
     def test_llm_config_custom_provider(self) -> None:

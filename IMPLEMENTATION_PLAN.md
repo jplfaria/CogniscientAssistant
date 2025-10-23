@@ -131,24 +131,24 @@ This plan breaks down the implementation into atomic, testable units following T
 - [x] Implement resolve_all() method (pre-load all data)
 
 #### ContextMemory Proxy Support
-- [ ] Add get_hypothesis_proxy() method to ContextMemory
-- [ ] Implement _get_hypothesis_summary() method (load from index)
-- [ ] Create hypotheses_index.json (id → summary mapping)
-- [ ] Implement update_hypotheses_index() method (on create/modify)
-- [ ] Update store_hypothesis() to update index
-- [ ] Write tests for proxy support
-- [ ] Test proxy creation with/without summary
-- [ ] Test index creation and updates
-- [ ] Test fallback to full load if index missing
+- [x] Add get_hypothesis_proxy() method to ContextMemory
+- [x] Implement _get_hypothesis_summary() method (load from index)
+- [x] Create hypotheses_index.json (id → summary mapping)
+- [x] Implement update_hypotheses_index() method (on create/modify)
+- [x] Update store_hypothesis() to update index
+- [x] Write tests for proxy support
+- [x] Test proxy creation with/without summary
+- [x] Test index creation and updates
+- [x] Test fallback to full load if index missing
 
 #### Agent State Management
-- [ ] Add get_agent_state() method to ContextMemory
-- [ ] Implement agent state file structure: agent_state_{agent_name}.json
-- [ ] Add update_agent_state() method with merge logic
-- [ ] Implement atomic writes (temp file + replace)
-- [ ] Write tests for agent state persistence
-- [ ] Test state load/save roundtrip
-- [ ] Test multi-agent state isolation
+- [x] Add get_agent_state() method to ContextMemory
+- [x] Implement agent state file structure: agent_state_{agent_name}.json (using KV store)
+- [x] Add set_agent_state() method with automatic persistence
+- [x] Implement clear_agent_state() method for cleanup
+- [x] Write tests for agent state persistence
+- [x] Test state load/save roundtrip
+- [x] Test multi-agent state isolation
 
 #### Tool Handler Proxy Support
 - [ ] Update GetHypothesisDetailsTool to accept summary_only parameter

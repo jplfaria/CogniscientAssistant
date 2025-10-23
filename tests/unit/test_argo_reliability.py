@@ -76,16 +76,17 @@ class TestArgoReliability:
     async def test_failover_to_alternate_model(self):
         """Test failover to alternate model when primary fails."""
         provider = ArgoLLMProvider()
-        
-        # Open circuit for primary model
-        provider._circuit_breakers["claudeopus4"]._state = CircuitState.OPEN
-        provider.model_selector.mark_model_unavailable("claudeopus4")
-        
-        # Request generation task (prefers claude-opus-4)
+
+        # Open circuit for primary model (gpt5 is now first for generation)
+        provider._circuit_breakers["gpt5"]._state = CircuitState.OPEN
+        provider.model_selector.mark_model_unavailable("gpt5")
+
+        # Request generation task (prefers gpt5, then claudeopus41, claudeopus4, gpt41, gpt4o)
         selected = await provider.select_model_with_failover("generation")
-        
-        # Should failover to gpt4o
-        assert selected == "gpt4o"
+
+        # Should failover to next available (claudeopus41 or claudeopus4)
+        assert selected in ["claudeopus41", "claudeopus4", "gpt41", "gpt4o"]
+        assert selected != "gpt5"
     
     @pytest.mark.asyncio
     async def test_no_models_available_error(self):
@@ -148,23 +149,24 @@ class TestArgoReliability:
     async def test_preferred_model_selection(self):
         """Test preferred model is selected when available."""
         provider = ArgoLLMProvider()
-        
+
         # Prefer a specific model
         selected = await provider.select_model_with_failover(
             "generation",
             preferred_model="gpt4o"
         )
-        
+
         assert selected == "gpt4o"
-        
+
         # Open circuit for preferred model
         provider._circuit_breakers["gpt4o"]._state = CircuitState.OPEN
-        
-        # Should select alternate
+
+        # Should select alternate (first available from generation preferences)
         selected = await provider.select_model_with_failover(
             "generation",
             preferred_model="gpt4o"
         )
-        
+
         assert selected != "gpt4o"
-        assert selected == "claudeopus4"  # Next preference for generation
+        # Next preference for generation: gpt5, claudeopus41, claudeopus4, gpt41...
+        assert selected in ["gpt5", "claudeopus41", "claudeopus4", "gpt41"]

@@ -2188,7 +2188,7 @@ class ContextMemory:
     
     async def _check_storage_limit(self) -> bool:
         """Check if storage is within limits.
-        
+
         Returns:
             True if within limits, False if exceeded
         """
@@ -2199,3 +2199,446 @@ class ContextMemory:
         except Exception as e:
             logger.error(f"Failed to check storage limit: {e}")
             return True  # Assume within limits on error
+
+    # Hypothesis Proxy Support Methods
+
+    async def get_hypothesis_proxy(self, hypothesis_id: str):
+        """Get a proxy reference to a hypothesis for lazy loading.
+
+        Creates a lightweight HypothesisProxy that loads data on-demand,
+        improving memory efficiency for operations that don't need full data.
+
+        Args:
+            hypothesis_id: ID of the hypothesis
+
+        Returns:
+            HypothesisProxy: Lightweight reference with lazy loading
+
+        Example:
+            proxy = await context.get_hypothesis_proxy("hyp_123")
+            summary = await proxy.get_summary()  # Fast - no full load
+            if need_details:
+                hypothesis = await proxy.get_hypothesis()  # Lazy load
+        """
+        from src.context.proxy import HypothesisProxy
+
+        # Try to get summary from index first
+        summary = await self._get_hypothesis_summary(hypothesis_id)
+
+        # Create proxy with summary if available
+        return HypothesisProxy(hypothesis_id, self, summary)
+
+    async def _get_hypothesis_summary(self, hypothesis_id: str):
+        """Load hypothesis summary from index.
+
+        This is an internal method that loads minimal hypothesis information
+        from the hypotheses index file without loading the full hypothesis.
+
+        Args:
+            hypothesis_id: ID of the hypothesis
+
+        Returns:
+            HypothesisSummary if found in index, None otherwise
+        """
+        from src.context.proxy import HypothesisSummary
+
+        try:
+            # Load hypotheses index
+            index_file = self.storage_path / "aggregates" / "hypotheses_index.json"
+
+            if not index_file.exists():
+                # Index doesn't exist yet, return None
+                return None
+
+            with open(index_file, 'r') as f:
+                index_data = json.load(f)
+
+            # Look up hypothesis in index
+            if hypothesis_id in index_data:
+                summary_data = index_data[hypothesis_id]
+                return HypothesisSummary(
+                    id=summary_data["id"],
+                    title=summary_data["title"],
+                    elo_rating=summary_data["elo_rating"],
+                    generation_iteration=summary_data["generation_iteration"],
+                    created_at=summary_data["created_at"]
+                )
+
+            return None
+
+        except Exception as e:
+            logger.warning(f"Failed to load hypothesis summary from index: {e}")
+            return None
+
+    async def update_hypotheses_index(self, hypothesis_id: str, hypothesis_data: Dict[str, Any]) -> bool:
+        """Update the hypotheses index with summary information.
+
+        This method maintains a lightweight index of hypothesis summaries
+        for efficient proxy creation without loading full hypothesis data.
+
+        Args:
+            hypothesis_id: ID of the hypothesis
+            hypothesis_data: Full hypothesis data dictionary
+
+        Returns:
+            bool: True if index updated successfully, False otherwise
+        """
+        try:
+            index_file = self.storage_path / "aggregates" / "hypotheses_index.json"
+
+            # Load existing index or create new
+            if index_file.exists():
+                with open(index_file, 'r') as f:
+                    index_data = json.load(f)
+            else:
+                index_data = {}
+
+            # Extract summary information
+            summary_entry = {
+                "id": hypothesis_id,
+                "title": hypothesis_data.get("summary", ""),
+                "elo_rating": hypothesis_data.get("elo_rating", 1200.0),
+                "generation_iteration": hypothesis_data.get("generation_iteration", 0),
+                "created_at": hypothesis_data.get("created_at", datetime.now().isoformat())
+            }
+
+            # Update index
+            index_data[hypothesis_id] = summary_entry
+
+            # Save index
+            with open(index_file, 'w') as f:
+                json.dump(index_data, f, indent=2)
+
+            logger.debug(f"Updated hypotheses index for {hypothesis_id}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to update hypotheses index: {e}")
+            return False
+
+    async def store_hypothesis(self, hypothesis_id: str, hypothesis_data: Dict[str, Any]) -> StorageResult:
+        """Store a hypothesis and update the index.
+
+        Stores the full hypothesis data and updates the lightweight index
+        for efficient proxy creation.
+
+        Args:
+            hypothesis_id: Unique identifier for the hypothesis
+            hypothesis_data: Complete hypothesis data
+
+        Returns:
+            StorageResult: Success status and storage path
+        """
+        try:
+            # Get active iteration
+            active_iter = await self.get_active_iteration()
+            if active_iter is not None:
+                iteration_name = f"iteration_{active_iter:03d}"
+            else:
+                iteration_name = self._get_current_iteration()
+
+            # Create hypotheses directory
+            hypotheses_dir = self.storage_path / "iterations" / iteration_name / "hypotheses"
+            hypotheses_dir.mkdir(parents=True, exist_ok=True)
+
+            # Store hypothesis
+            hypothesis_file = hypotheses_dir / f"{hypothesis_id}.json"
+            with open(hypothesis_file, 'w') as f:
+                json.dump(hypothesis_data, f, indent=2)
+
+            # Update index
+            await self.update_hypotheses_index(hypothesis_id, hypothesis_data)
+
+            logger.info(f"Stored hypothesis {hypothesis_id} in {hypothesis_file}")
+            return StorageResult(success=True, storage_path=hypothesis_file)
+
+        except Exception as e:
+            logger.error(f"Failed to store hypothesis: {e}")
+            return StorageResult(success=False, error=str(e))
+
+    async def get_hypothesis(self, hypothesis_id: str) -> Optional[Dict[str, Any]]:
+        """Retrieve full hypothesis data by ID.
+
+        This method is called by HypothesisProxy when full data is needed.
+
+        Args:
+            hypothesis_id: ID of the hypothesis to retrieve
+
+        Returns:
+            Dict containing full hypothesis data, or None if not found
+        """
+        try:
+            # Search through iterations for the hypothesis
+            iterations_dir = self.storage_path / "iterations"
+            if not iterations_dir.exists():
+                return None
+
+            for iteration_dir in iterations_dir.iterdir():
+                if not iteration_dir.is_dir():
+                    continue
+
+                hypotheses_dir = iteration_dir / "hypotheses"
+                if not hypotheses_dir.exists():
+                    continue
+
+                hypothesis_file = hypotheses_dir / f"{hypothesis_id}.json"
+                if hypothesis_file.exists():
+                    with open(hypothesis_file, 'r') as f:
+                        return json.load(f)
+
+            logger.warning(f"Hypothesis {hypothesis_id} not found")
+            return None
+
+        except Exception as e:
+            logger.error(f"Failed to retrieve hypothesis {hypothesis_id}: {e}")
+            return None
+
+    async def get_reviews(self, hypothesis_id: str) -> List[Dict[str, Any]]:
+        """Retrieve all reviews for a hypothesis.
+
+        This method is called by HypothesisProxy when review data is needed.
+
+        Args:
+            hypothesis_id: ID of the hypothesis
+
+        Returns:
+            List of review data dictionaries
+        """
+        try:
+            reviews = []
+
+            # Search through iterations for reviews
+            iterations_dir = self.storage_path / "iterations"
+            if not iterations_dir.exists():
+                return reviews
+
+            for iteration_dir in iterations_dir.iterdir():
+                if not iteration_dir.is_dir():
+                    continue
+
+                reviews_dir = iteration_dir / "reviews"
+                if not reviews_dir.exists():
+                    continue
+
+                # Look for review files for this hypothesis
+                for review_file in reviews_dir.glob(f"{hypothesis_id}_*.json"):
+                    with open(review_file, 'r') as f:
+                        reviews.append(json.load(f))
+
+            return reviews
+
+        except Exception as e:
+            logger.error(f"Failed to retrieve reviews for {hypothesis_id}: {e}")
+            return []
+
+    async def get_match_history(self, hypothesis_id: str) -> List[Dict[str, Any]]:
+        """Retrieve tournament match history for a hypothesis.
+
+        This method is called by HypothesisProxy when match data is needed.
+
+        Args:
+            hypothesis_id: ID of the hypothesis
+
+        Returns:
+            List of tournament match data dictionaries
+        """
+        try:
+            matches = []
+
+            # Search through iterations for tournament data
+            iterations_dir = self.storage_path / "iterations"
+            if not iterations_dir.exists():
+                return matches
+
+            for iteration_dir in iterations_dir.iterdir():
+                if not iteration_dir.is_dir():
+                    continue
+
+                tournament_dir = iteration_dir / "tournament_data"
+                if not tournament_dir.exists():
+                    continue
+
+                # Look for match files involving this hypothesis
+                for match_file in tournament_dir.glob("*.json"):
+                    with open(match_file, 'r') as f:
+                        match_data = json.load(f)
+                        # Include if this hypothesis participated
+                        if (match_data.get("hypothesis_a_id") == hypothesis_id or
+                            match_data.get("hypothesis_b_id") == hypothesis_id):
+                            matches.append(match_data)
+
+            return matches
+
+        except Exception as e:
+            logger.error(f"Failed to retrieve match history for {hypothesis_id}: {e}")
+            return []
+
+    async def get_hypothesis_lineage(self, hypothesis_id: str) -> List[Dict[str, Any]]:
+        """Retrieve evolution lineage for a hypothesis.
+
+        This method is called by HypothesisProxy when lineage data is needed.
+
+        Args:
+            hypothesis_id: ID of the hypothesis
+
+        Returns:
+            List of parent hypothesis data dictionaries
+        """
+        try:
+            # Get the hypothesis to find its parent IDs
+            hypothesis = await self.get_hypothesis(hypothesis_id)
+            if not hypothesis:
+                return []
+
+            parent_ids = hypothesis.get("parent_ids", [])
+            if not parent_ids:
+                return []
+
+            # Retrieve parent hypotheses
+            lineage = []
+            for parent_id in parent_ids:
+                parent = await self.get_hypothesis(parent_id)
+                if parent:
+                    lineage.append(parent)
+
+            return lineage
+
+        except Exception as e:
+            logger.error(f"Failed to retrieve lineage for {hypothesis_id}: {e}")
+            return []
+
+    async def get_hypothesis_cluster(self, hypothesis_id: str) -> Optional[str]:
+        """Retrieve cluster assignment for a hypothesis.
+
+        This method is called by HypothesisProxy when cluster data is needed.
+
+        Args:
+            hypothesis_id: ID of the hypothesis
+
+        Returns:
+            Cluster ID if hypothesis is clustered, None otherwise
+        """
+        try:
+            # Check cluster assignments in aggregates
+            clusters_file = self.storage_path / "aggregates" / "clusters.json"
+
+            if not clusters_file.exists():
+                return None
+
+            with open(clusters_file, 'r') as f:
+                clusters_data = json.load(f)
+
+            # Find which cluster this hypothesis belongs to
+            for cluster_id, cluster_info in clusters_data.items():
+                if hypothesis_id in cluster_info.get("hypothesis_ids", []):
+                    return cluster_id
+
+            return None
+
+        except Exception as e:
+            logger.error(f"Failed to retrieve cluster for {hypothesis_id}: {e}")
+            return None
+
+    # Agent State Management Methods
+
+    async def get_agent_state(self, agent_type: str, agent_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Get stored state for a specific agent.
+
+        Retrieves persistent state data for an agent, enabling agents to
+        maintain state across restarts and iterations.
+
+        Args:
+            agent_type: Type of agent (e.g., "generation", "reflection")
+            agent_id: Optional specific agent instance ID (defaults to agent_type)
+
+        Returns:
+            Dict containing agent state, or None if no state exists
+
+        Example:
+            state = await context.get_agent_state("generation", "gen_001")
+            if state:
+                last_focus_area = state.get("last_focus_area")
+        """
+        try:
+            state_key = agent_id or agent_type
+
+            # Use key-value store for agent state
+            state = await self.get(f"agent_state_{state_key}")
+
+            if state:
+                logger.debug(f"Retrieved state for agent {state_key}")
+
+            return state
+
+        except Exception as e:
+            logger.error(f"Failed to get agent state for {agent_type}: {e}")
+            return None
+
+    async def set_agent_state(self, agent_type: str, state_data: Dict[str, Any], agent_id: Optional[str] = None) -> bool:
+        """Store state for a specific agent.
+
+        Persists agent state data for retrieval across restarts and iterations.
+
+        Args:
+            agent_type: Type of agent (e.g., "generation", "reflection")
+            state_data: State data to store
+            agent_id: Optional specific agent instance ID (defaults to agent_type)
+
+        Returns:
+            bool: True if state stored successfully, False otherwise
+
+        Example:
+            success = await context.set_agent_state(
+                "generation",
+                {"last_focus_area": "epigenetics", "iteration": 5},
+                "gen_001"
+            )
+        """
+        try:
+            state_key = agent_id or agent_type
+
+            # Add metadata
+            state_with_metadata = {
+                **state_data,
+                "agent_type": agent_type,
+                "agent_id": agent_id,
+                "updated_at": datetime.now().isoformat()
+            }
+
+            # Use key-value store for agent state
+            success = await self.set(f"agent_state_{state_key}", state_with_metadata)
+
+            if success:
+                logger.debug(f"Stored state for agent {state_key}")
+
+            return success
+
+        except Exception as e:
+            logger.error(f"Failed to set agent state for {agent_type}: {e}")
+            return False
+
+    async def clear_agent_state(self, agent_type: str, agent_id: Optional[str] = None) -> bool:
+        """Clear stored state for a specific agent.
+
+        Removes persistent state data for an agent.
+
+        Args:
+            agent_type: Type of agent
+            agent_id: Optional specific agent instance ID
+
+        Returns:
+            bool: True if state cleared successfully, False otherwise
+        """
+        try:
+            state_key = agent_id or agent_type
+
+            success = await self.delete(f"agent_state_{state_key}")
+
+            if success:
+                logger.debug(f"Cleared state for agent {state_key}")
+
+            return success
+
+        except Exception as e:
+            logger.error(f"Failed to clear agent state for {agent_type}: {e}")
+            return False

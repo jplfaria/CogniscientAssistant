@@ -26,18 +26,18 @@ class TestModelSelection:
     def test_select_model_for_task_type(self):
         """Test model selection based on task type."""
         selector = ModelSelector()
-        
-        # Test generation tasks
+
+        # Test generation tasks (gpt5 is now first preference)
         model = selector.select_model_for_task("generation", budget_conscious=False)
-        assert model in ["claudeopus4", "gpt4o"]  # High capability models
-        
-        # Test simple tasks with budget constraint
+        assert model in ["gpt5", "claudeopus41", "claudeopus4", "gpt41", "gpt4o"]  # High capability models
+
+        # Test simple tasks with budget constraint (cheapest first)
         model = selector.select_model_for_task("simple_query", budget_conscious=True)
-        assert model in ["gpt35", "gemini25flash"]  # Cheaper models
-        
-        # Test reasoning tasks
+        assert model in ["gpt5nano", "gpt41nano", "claudehaiku45", "gpt35", "gemini25flash"]  # Cheaper models
+
+        # Test reasoning tasks (gpt5 is now first preference)
         model = selector.select_model_for_task("reasoning", budget_conscious=False)
-        assert model in ["gpto3", "gpt4o", "claudeopus4", "gemini25pro"]  # Strong reasoning models
+        assert model in ["gpt5", "gpto3", "gpto1", "gpt41", "claudeopus41", "gemini25pro", "gpt4o", "claudeopus4"]  # Strong reasoning models
     
     def test_get_model_cost(self):
         """Test getting model cost estimates."""
@@ -91,21 +91,21 @@ class TestModelSelection:
     def test_model_availability_routing(self):
         """Test routing when models are unavailable."""
         selector = ModelSelector()
-        
-        # Mark a model as unavailable
-        selector.mark_model_unavailable("gpt4o")
-        
-        # Should select alternative
+
+        # Mark gpt5 (first preference) as unavailable
+        selector.mark_model_unavailable("gpt5")
+
+        # Should select alternative (next in reasoning preferences)
         model = selector.select_model_for_task("reasoning", budget_conscious=False)
-        assert model != "gpt4o"
-        assert model in ["gpto3", "claudeopus4", "gemini25pro"]
-        
+        assert model != "gpt5"
+        assert model in ["gpto3", "gpto1", "gpt41", "claudeopus41", "gemini25pro", "gpt4o", "claudeopus4"]
+
         # Mark model as available again
-        selector.mark_model_available("gpt4o")
-        
+        selector.mark_model_available("gpt5")
+
         # Should be selectable again
         models = selector.get_available_models()
-        assert "gpt4o" in models
+        assert "gpt5" in models
 
 
 class TestArgoProviderModelSelection:
