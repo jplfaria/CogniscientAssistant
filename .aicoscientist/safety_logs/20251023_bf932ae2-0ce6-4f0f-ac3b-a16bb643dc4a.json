@@ -1,0 +1,17 @@
+{
+  "id": "bf932ae2-0ce6-4f0f-ac3b-a16bb643dc4a",
+  "timestamp": "2025-10-23T03:24:31.002994+00:00",
+  "event_type": "hypothesis_generation",
+  "content_hash": "5aba971e52afbc2b0a0dc68858835f87e85a63d83a4773c96b5f09dca4bd6ead",
+  "metadata": {
+    "hypothesis_id": "192f1e9a-72c9-4cb6-98b9-5a69c098d557",
+    "summary": "Test hypothesis",
+    "category": "mechanistic",
+    "generation_method": "literature_based",
+    "confidence_score": 0.8,
+    "num_assumptions": 1,
+    "has_citations": false
+  },
+  "trust_level": "standard",
+  "user_id": null
+}

@@ -33,13 +33,11 @@ class HypothesisSummary:
         id: Unique identifier for hypothesis
         title: Brief title/summary of hypothesis
         elo_rating: Current Elo rating from tournament matches
-        generation_iteration: Iteration number when hypothesis was created
         created_at: ISO format timestamp of creation
     """
     id: str
     title: str
     elo_rating: float
-    generation_iteration: int
     created_at: str
 
 
@@ -123,7 +121,6 @@ class HypothesisProxy:
                 id=str(hyp.id),
                 title=hyp.summary,  # Use summary field as title
                 elo_rating=getattr(hyp, 'elo_rating', 1200.0),  # Default Elo
-                generation_iteration=getattr(hyp, 'generation_iteration', 0),
                 created_at=hyp.created_at.isoformat()
             )
         return self._summary

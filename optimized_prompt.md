@@ -1,21 +1,21 @@
 # CogniscientAssistant Implementation Task
 
 ## Current Task Focus
-Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 28 tasks (Add get_hypothesis_proxy() method to ContextMemory, ...)
+Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 12 tasks (Update GetHypothesisDetailsTool to accept summary_only parameter, ...)
 
 ## Specific Tasks to Complete
 Mark these items as [x] in IMPLEMENTATION_PLAN.md after completion:
 
-- [ ] Add get_hypothesis_proxy() method to ContextMemory
-- [ ] Implement _get_hypothesis_summary() method (load from index)
-- [ ] Create hypotheses_index.json (id → summary mapping)
-- [ ] Implement update_hypotheses_index() method (on create/modify)
-- [ ] Update store_hypothesis() to update index
-- [ ] Write tests for proxy support
-- [ ] Test proxy creation with/without summary
-- [ ] Test index creation and updates
-- [ ] Test fallback to full load if index missing
-- [ ] Add get_agent_state() method to ContextMemory
+- [ ] Update GetHypothesisDetailsTool to accept summary_only parameter
+- [ ] Implement summary-only responses (fast path)
+- [ ] Implement selective data loading (reviews/matches optional)
+- [ ] Write tests for proxy-aware tool handlers
+- [ ] Test summary-only fetches (<100ms)
+- [ ] Test selective data loading
+- [ ] Create tests/integration/test_phase4b_proxy_performance.py
+- [ ] Implement test_proxy_memory_reduction (50-80% target)
+- [ ] Implement test_proxy_speed_improvement (3-5x for summaries)
+- [ ] Implement test_scalability_100_plus_hypotheses
 
 **CRITICAL**: After completing tasks, edit IMPLEMENTATION_PLAN.md to mark completed items as [x] before committing.
 ## Relevant Specifications
@@ -960,568 +960,242 @@ The Meta-Review Agent synthesizes patterns across all system activities to guide
 This workflow specification defines the behavioral contract for the AI Co-Scientist's research process, ensuring reliable transformation of research goals into actionable scientific hypotheses while maintaining safety, quality, and human oversight throughout.
 ---
 
-### 015 context memory
+### 007 generation agent
 
-# Context Memory Specification
+# Generation Agent Specification
 
-**Type**: System Component  
-**Interactions**: Supervisor Agent, All Specialized Agents, Meta-review Agent
+**Type**: Agent  
+**Interactions**: Supervisor Agent, Context Memory, Web Search, Meta-review Agent
 
 ## Prerequisites
-- Read: System Overview Specification
-- Read: Supervisor Agent Specification
-- Read: Meta-review Agent Specification
-- Understand: State persistence and recovery concepts
+- Read: [001-system-overview.md] (for understanding system goals)
+- Read: [004-multi-agent-architecture.md] (for agent collaboration patterns)
+- Read: [005-supervisor-agent.md] (for task assignment and orchestration)
+- Understand: Research plan configuration from Supervisor Agent
 
-## Purpose
+## Overview
 
-Context Memory enables the AI Co-Scientist system to maintain state across extended computation periods, supporting iterative scientific reasoning, system recovery, and continuous improvement through feedback loops. It serves as the persistent knowledge base that allows agents to build upon previous work and learn from past iterations without requiring model retraining.
+The Generation Agent initiates the research process by creating novel hypotheses and research proposals that address a given research goal. It employs multiple strategies including literature exploration, scientific debates, and iterative refinement to produce scientifically grounded and potentially groundbreaking hypotheses.
 
-## Core Behaviors
+## Behavior
 
-### State Persistence
+The Generation Agent operates as an asynchronous worker process, receiving tasks from the Supervisor Agent's queue. It generates initial focus areas and iteratively extends them into concrete hypotheses with experimental protocols.
 
-Context Memory maintains comprehensive system state through:
+### Core Responsibilities
+1. Parse research goals and constraints from the research plan configuration
+2. Generate initial research focus areas based on the goal
+3. Create novel hypotheses through multiple generation strategies
+4. Ground hypotheses in existing literature while identifying gaps
+5. Produce structured outputs with summaries and experimental protocols
+6. Iterate based on feedback from the Meta-review Agent
 
-- **Agent State Storage**: Preserves individual agent states between operations
-- **System Progress Tracking**: Records overall research advancement
-- **Checkpoint Management**: Creates recovery points at regular intervals
-- **Version Control**: Maintains history of state changes
-- **Data Integrity**: Ensures stored information remains consistent
+### Generation Strategies
 
-### Information Retrieval
+#### Literature Exploration via Web Search
+- Iteratively search for relevant research articles
+- Retrieve and analyze scientific publications
+- Summarize existing work to identify knowledge gaps
+- Build upon prior findings to propose novel directions
+- Maintain citations and evidence trails
 
-Context Memory provides efficient access to:
+#### Simulated Scientific Debates
+- Employ self-play techniques to refine hypotheses
+- Simulate expert discussions with multiple perspectives
+- Conduct multi-turn debates leading to refined outputs
+- Challenge assumptions through dialectical reasoning
+- Synthesize opposing viewpoints into stronger hypotheses
 
-- **Historical Context**: Previous iterations' results and decisions
-- **Current State**: Active hypotheses, rankings, and progress
-- **Feedback History**: Meta-review insights from past cycles
-- **Statistical Summaries**: Aggregated performance metrics
-- **Configuration Data**: System parameters and settings
+#### Iterative Assumptions Identification
+- Identify testable intermediate assumptions
+- Decompose complex hypotheses into sub-assumptions
+- Use conditional reasoning to explore implications
+- Aggregate plausible assumptions into complete hypotheses
+- Ensure each assumption can lead to scientific discovery
 
-### Feedback Loop Support
-
-Context Memory enables continuous improvement by:
-
-- **Storing Meta-reviews**: Preserving synthesized feedback
-- **Tracking Effectiveness**: Recording what strategies work
-- **Pattern Persistence**: Maintaining discovered patterns
-- **Evolution History**: Tracking hypothesis refinement paths
-- **Performance Metrics**: Storing agent effectiveness data
+#### Research Expansion
+- Review existing hypotheses in Context Memory
+- Analyze feedback from Meta-review Agent
+- Identify unexplored areas of the hypothesis space
+- Generate complementary or alternative approaches
+- Avoid redundancy while maintaining diversity
 
 ## Inputs
 
 ### From Supervisor Agent
 ```
-StateUpdate:
-  timestamp: datetime
-  update_type: "periodic" | "checkpoint" | "critical"
-  system_statistics:
-    total_hypotheses: integer
-    hypotheses_by_state: map[state, count]
-    pending_reviews: integer
-    tournament_progress: float (0.0-1.0)
-    agent_effectiveness: map[agent_name, metrics]
-  orchestration_state:
-    agent_weights: map[agent_name, float]
-    resource_allocation: map[agent_name, budget]
-    queue_statistics: object
-    strategic_focus: string
-  checkpoint_data:
-    in_flight_tasks: list[task_state]
-    recovery_metadata: object
+ResearchPlanConfiguration:
+  - goal: string (natural language research objective)
+  - constraints: list[string] (laboratory, ethical, resource constraints)
+  - preferences: dict (novelty weight, feasibility requirements)
+  - evaluation_criteria: list[string] (what constitutes success)
+  - prior_work: optional[list[document]] (PDFs, papers to consider)
 ```
 
-### From Specialized Agents
+### From Context Memory
 ```
-AgentOutput:
-  agent_type: string
-  task_id: string
-  timestamp: datetime
-  results:
-    primary_output: any (agent-specific)
-    metadata: map[string, any]
-    confidence_score: float
-    resource_consumed: float
-  state_data:
-    internal_state: object (optional)
-    continuation_token: string (optional)
+SystemState:
+  - existing_hypotheses: list[Hypothesis]
+  - meta_review_feedback: optional[string]
+  - generation_statistics: dict
+  - iteration_count: int
 ```
 
-### From Meta-review Agent
+### From Web Search Tool
 ```
-MetaReviewStorage:
-  iteration_number: integer
-  timestamp: datetime
-  critique:
-    common_patterns: list[pattern]
-    agent_feedback: map[agent_name, feedback]
-    iteration_improvements: object
-  research_overview:
-    synthesis: string
-    research_areas: list[area]
-    next_priorities: list[string]
+SearchResults:
+  - articles: list[ScientificArticle]
+  - relevance_scores: list[float]
+  - abstracts: list[string]
+  - full_text_available: list[bool]
 ```
 
 ## Outputs
 
-### State Retrieval
+### Generated Hypothesis Structure
 ```
-RetrievedState:
-  request_type: "full" | "partial" | "summary"
-  timestamp_range: [start, end]
-  content:
-    system_state: object
-    agent_states: map[agent_name, state]
-    hypothesis_data: list[hypothesis]
-    tournament_results: object
-    feedback_history: list[meta_review]
-```
-
-### Feedback Retrieval
-```
-FeedbackData:
-  iteration_requested: integer | "latest"
-  agent_type: string (optional filter)
-  feedback_content:
-    general_recommendations: list[string]
-    agent_specific: map[agent_name, list[string]]
-    priority_improvements: list[string]
-    success_patterns: list[pattern]
+Hypothesis:
+  - id: string (unique identifier)
+  - summary: string (concise one-sentence description)
+  - category: string (mechanistic, therapeutic, diagnostic, etc.)
+  - full_description: string (detailed explanation)
+  - novelty_claim: string (what makes this novel)
+  - assumptions: list[string] (key assumptions made)
+  - experimental_protocol: ExperimentalProtocol
+  - supporting_evidence: list[Citation]
+  - confidence_score: float (0-1)
+  - generation_method: string (which strategy was used)
 ```
 
-### Recovery Information
+### Experimental Protocol Structure
 ```
-RecoveryState:
-  checkpoint_timestamp: datetime
-  system_configuration: object
-  active_tasks: list[task_state]
-  completed_work: summary
-  resume_points: map[component, state]
-  data_integrity: verification_result
+ExperimentalProtocol:
+  - objective: string
+  - methodology: string (step-by-step approach)
+  - required_resources: list[string]
+  - timeline: string (estimated duration)
+  - success_metrics: list[string]
+  - potential_challenges: list[string]
+  - safety_considerations: list[string]
 ```
 
-## Behavioral Contracts
+### Summary Output for Scientists
+```
+HypothesisSummary:
+  - core_idea: string (accessible explanation)
+  - scientific_impact: string (why this matters)
+  - feasibility_assessment: string
+  - next_steps: list[string]
+```
 
-### Persistence Guarantees
+## Behavior Contracts
 
-Context Memory MUST:
-- Ensure all stored data survives system restarts
-- Maintain data consistency across concurrent writes
-- Preserve sufficient history for rollback operations
-- Validate data integrity before storage
-- Handle storage failures gracefully with fallbacks
+### Quality Guarantees
+1. Every hypothesis MUST be grounded in scientific literature
+2. All assumptions MUST be explicitly stated
+3. Experimental protocols MUST be actionable and specific
+4. Novel aspects MUST be clearly differentiated from existing work
+5. Citations MUST be provided for all claims
 
-### Retrieval Performance
+### Iteration Behavior
+1. WHEN receiving meta-review feedback, incorporate insights into new generations
+2. WHEN hypothesis space is saturated, explore alternative generation strategies
+3. WHEN confidence is low, conduct additional literature exploration
+4. WHEN debates reach impasse, synthesize opposing views into new hypothesis
 
-Context Memory MUST:
-- Return requested state within 500ms for recent data
-- Support efficient queries across iteration boundaries
-- Provide partial results if full retrieval would timeout
-- Cache frequently accessed data for performance
-- Index data appropriately for common query patterns
-
-### Capacity Management
-
-Context Memory MUST:
-- Implement data retention policies to prevent unbounded growth
-- Archive older iterations while maintaining accessibility
-- Compress historical data without losing fidelity
-- Monitor storage utilization and alert on thresholds
-- Support data export for external analysis
+### Error Handling
+1. IF web search fails, continue with cached literature knowledge
+2. IF hypothesis generation produces duplicates, filter and regenerate
+3. IF constraints conflict, prioritize safety and ethics
+4. IF no novel hypotheses emerge, report saturation to Supervisor
 
 ## Interaction Protocols
 
 ### With Supervisor Agent
+- RECEIVE: Task assignment with research plan configuration
+- SEND: Generated hypotheses batch
+- SEND: Progress updates and statistics
+- RECEIVE: Resource allocation adjustments
 
-The primary interaction pattern includes:
+### With Context Memory
+- READ: Previous hypotheses and system state
+- WRITE: New hypotheses and generation metadata
+- READ: Meta-review feedback from previous iterations
 
-1. **Periodic Updates**
-   - Supervisor computes comprehensive statistics
-   - Packages state into structured update
-   - Context Memory validates and stores data
-   - Acknowledgment returned with storage metadata
+### With Web Search Tool
+- SEND: Targeted queries for specific topics
+- RECEIVE: Relevant articles and abstracts
+- SEND: Follow-up queries based on findings
 
-2. **Checkpoint Creation**
-   - Supervisor initiates checkpoint request
-   - Context Memory captures full system state
-   - Creates recovery point with verification
-   - Returns checkpoint identifier
-
-3. **State Queries**
-   - Supervisor requests specific metrics
-   - Context Memory retrieves and aggregates
-   - Returns formatted response
-   - Updates access patterns for optimization
-
-### With Specialized Agents
-
-Agent interactions follow:
-
-1. **Output Storage**
-   - Agent completes task execution
-   - Formats results according to schema
-   - Submits to Context Memory
-   - Receives storage confirmation
-
-2. **Context Retrieval**
-   - Agent requests relevant history
-   - Context Memory filters by criteria
-   - Returns applicable state data
-   - Agent incorporates into processing
-
-3. **Continuation Support**
-   - Agent stores partial state
-   - Context Memory assigns continuation token
-   - Agent can resume from stored state
-   - Supports long-running operations
-
-### With Meta-review Agent
-
-Feedback loop operations:
-
-1. **Review Storage**
-   - Meta-review Agent generates critique
-   - Submits comprehensive feedback
-   - Context Memory indexes by iteration
-   - Makes available for next cycle
-
-2. **Pattern Retrieval**
-   - Meta-review requests historical patterns
-   - Context Memory aggregates across iterations
-   - Returns trend analysis data
-   - Enables pattern evolution tracking
-
-3. **Feedback Propagation**
-   - Stored feedback linked to iteration
-   - Automatically included in agent prompts
-   - Version tracking for feedback evolution
-   - Measures feedback effectiveness
-
-## Data Organization
-
-### Hierarchical Structure
-```
-ContextMemory/
-├── iterations/
-│   ├── iteration_001/
-│   │   ├── system_state.json
-│   │   ├── agent_outputs/
-│   │   ├── tournament_data/
-│   │   └── meta_review.json
-│   └── iteration_N/
-├── checkpoints/
-│   ├── checkpoint_timestamp1/
-│   └── checkpoint_timestamp2/
-├── aggregates/
-│   ├── effectiveness_metrics.json
-│   ├── pattern_history.json
-│   └── research_progress.json
-└── configuration/
-    ├── system_config.json
-    └── retention_policy.json
-```
-
-### Indexing Strategy
-
-Context Memory maintains indices for:
-
-- **Temporal Access**: Quick retrieval by timestamp
-- **Component Access**: Filter by agent or subsystem
-- **Hypothesis Tracking**: Follow hypothesis evolution
-- **Pattern Matching**: Find similar historical states
-- **Performance Queries**: Access metrics efficiently
-
-## Example Scenarios
-
-### Scenario 1: Mid-Iteration Recovery
-```
-Situation: System failure during hypothesis ranking
-Behavior:
-1. On restart, Supervisor queries latest checkpoint
-2. Context Memory returns checkpoint_id: "ckpt_20240115_1430"
-3. Retrieves in-flight task states
-4. Supervisor resumes from last consistent state
-5. Completed work preserved, only active tasks retry
-```
-
-### Scenario 2: Feedback Integration
-```
-Iteration: Moving from iteration 3 to 4
-Behavior:
-1. Meta-review Agent stores iteration 3 critique
-2. Context Memory indexes feedback by agent type
-3. Generation Agent starts iteration 4 task
-4. Automatically receives relevant feedback in prompt
-5. Adjusts hypothesis generation based on critique
-```
-
-### Scenario 3: Performance Analysis
-```
-Request: Analyze Evolution Agent effectiveness
-Behavior:
-1. Supervisor requests 10-iteration history
-2. Context Memory aggregates evolution metrics
-3. Returns improvement rates, diversity scores
-4. Identifies successful evolution strategies
-5. Adjusts Evolution Agent weighting accordingly
-```
+### With Meta-review Agent (Indirect)
+- RECEIVE: Synthesized feedback via Context Memory
+- ADAPT: Generation strategies based on patterns identified
 
 ## Performance Characteristics
 
-### Storage Requirements
-- **Per Iteration**: ~100MB for typical research goal
-- **Checkpoint Size**: ~500MB full system state
-- **Growth Rate**: Linear with iterations
-- **Compression**: 60-70% reduction for archives
-- **Retention**: Configurable based on storage limits
+### Success Metrics
+- Number of novel hypotheses generated per iteration
+- Hypothesis quality scores from reviews
+- Diversity of hypothesis categories
+- Grounding quality (citation density and relevance)
+- Iteration-over-iteration improvement rate
 
-### Access Patterns
-- **Write Frequency**: Every 1-5 minutes (configurable)
-- **Read Frequency**: Multiple times per task
-- **Query Complexity**: O(log n) for indexed data
-- **Cache Hit Rate**: >80% for recent data
-- **Concurrent Access**: Supports multiple readers
+### Resource Usage
+- Computation scales with literature search depth
+- Memory usage proportional to hypothesis count
+- API calls for web search (rate-limited)
+- LLM tokens for generation and debates
 
-### Reliability Measures
-- **Data Durability**: 99.99% across restarts
-- **Recovery Time**: <30 seconds from checkpoint
-- **Consistency Model**: Eventually consistent
-- **Backup Frequency**: Configurable redundancy
-- **Validation Checks**: Checksums on all writes
+## Examples
 
-## Conflict Resolution Protocols
+### Example 1: Drug Repurposing for AML
+**Input**: "Identify existing FDA-approved drugs that could be repurposed for acute myeloid leukemia treatment"
 
-### Concurrent Write Conflicts
+**Output**: Hypothesis proposing KIRA6 (an IRE1α inhibitor) for AML treatment based on:
+- Literature showing ER stress in AML cells
+- KIRA6's mechanism targeting this pathway
+- Experimental protocol for in vitro validation
+- IC50 predictions in AML cell lines
 
-```yaml
-write_conflict_handling:
-  detection_mechanism:
-    - "Version number on each record"
-    - "Timestamp with microsecond precision"
-    - "Writer identification (agent_type + task_id)"
-    
-  resolution_strategies:
-    hypothesis_updates:
-      strategy: "Merge non-conflicting fields"
-      conflicts: "Last-write-wins with version increment"
-      notification: "Log conflict for audit"
-      
-    statistical_aggregates:
-      strategy: "Accumulate all updates"
-      conflicts: "Sum or max as appropriate"
-      recalculation: "Trigger after batch"
-      
-    checkpoint_data:
-      strategy: "Exclusive lock during write"
-      timeout: "30 seconds maximum"
-      failure: "Retry with exponential backoff"
-```
+### Example 2: Liver Fibrosis Target Discovery
+**Input**: "Discover novel epigenetic targets for treating liver fibrosis"
 
-### Read-Write Consistency
+**Output**: Multiple hypotheses identifying specific histone deacetylases and methyltransferases with:
+- Mechanistic rationale for anti-fibrotic activity
+- Human hepatic organoid experimental protocols
+- Literature support from related fibrotic diseases
 
-```yaml
-consistency_guarantees:
-  read_consistency:
-    - "Snapshot isolation for queries"
-    - "Read-your-writes guarantee"
-    - "Monotonic read consistency"
-    
-  write_ordering:
-    - "Total order based on timestamp"
-    - "Causal consistency within session"
-    - "Atomic batch operations"
-    
-  eventual_consistency:
-    window: "5 seconds maximum"
-    reconciliation: "Background process"
-    conflict_logs: "Available for analysis"
-```
+### Example 3: AMR Mechanism Explanation
+**Input**: "Explain how cf-PICIs exist across multiple bacterial species"
 
-### Multi-Agent Coordination
+**Output**: Hypothesis proposing cf-PICI interaction with diverse phage tails:
+- Mechanism for expanded host range
+- Evolutionary advantages explained
+- Experimental validation approach
+- Predictions for specific bacterial species
 
-```yaml
-agent_coordination:
-  write_slots:
-    - "Reserved write windows per agent type"
-    - "Priority-based slot allocation"
-    - "Overflow handling with queueing"
-    
-  bulk_operations:
-    - "Batch writes within transaction"
-    - "All-or-nothing semantics"
-    - "Rollback on partial failure"
-    
-  notification_system:
-    - "Publish write completion events"
-    - "Subscribe to relevant updates"
-    - "Efficient change propagation"
-```
+## Safety Considerations
 
-## Temporal Behavior Specifications
+1. All generated hypotheses undergo initial safety screening
+2. Experimental protocols include safety warnings
+3. Potentially dangerous research directions are flagged
+4. Ethical considerations are embedded in all outputs
+5. Dual-use research concerns trigger additional review
 
-### Periodic Operations
+## Natural Language Examples
 
-```yaml
-context_memory_timing:
-  checkpoint_creation:
-    trigger: "BOTH"
-    interval: "5 minutes OR 50 completed tasks"
-    duration: "30 seconds maximum"
-    includes:
-      - "Full system state snapshot"
-      - "In-flight task registry"
-      - "Agent state summaries"
-      - "Resource utilization"
-      
-  archive_rotation:
-    trigger: "TIME"
-    interval: "Every 24 hours"
-    actions:
-      - "Compress iterations > 7 days old"
-      - "Move to cold storage > 30 days"
-      - "Update retrieval indices"
-      
-  garbage_collection:
-    trigger: "THRESHOLD"
-    condition: "Storage > 80% capacity"
-    actions:
-      - "Remove orphaned records"
-      - "Compact fragmented storage"
-      - "Archive completed sessions"
-```
+### Scientist Input
+"I want to understand why certain cancer cells become resistant to immunotherapy. Focus on metabolic changes that might be involved."
 
-### Access Time Guarantees
+### Generation Agent Process
+1. Searches literature on immunotherapy resistance
+2. Identifies metabolic pathways altered in resistant cells
+3. Conducts debate on competing mechanisms
+4. Generates hypothesis about specific metabolite accumulation
+5. Designs experimental protocol using patient-derived samples
+6. Outputs structured hypothesis with literature support
 
-```yaml
-performance_sla:
-  write_operations:
-    small_update: "< 100ms"
-    bulk_write: "< 1 second"
-    checkpoint: "< 30 seconds"
-    
-  read_operations:
-    recent_data: "< 50ms"
-    historical_query: "< 500ms"
-    complex_aggregation: "< 2 seconds"
-    
-  recovery_operations:
-    checkpoint_load: "< 30 seconds"
-    session_restore: "< 60 seconds"
-    full_recovery: "< 5 minutes"
-```
-
-## Resource Boundary Behaviors
-
-### Storage Overflow Handling
-
-```yaml
-storage_boundaries:
-  warning_threshold: "80% capacity"
-  critical_threshold: "95% capacity"
-  
-  at_warning:
-    - "Increase compression ratio"
-    - "Accelerate archival schedule"
-    - "Alert system operators"
-    
-  at_critical:
-    - "Reject non-essential writes"
-    - "Force immediate archival"
-    - "Preserve checkpoint data only"
-    - "Enter read-mostly mode"
-    
-  overflow_prevention:
-    - "Predictive capacity planning"
-    - "Automatic old data pruning"
-    - "Tiered storage migration"
-```
-
-### Memory Pressure Response
-
-```yaml
-memory_management:
-  cache_sizing:
-    normal: "20% of available memory"
-    constrained: "5% minimum cache"
-    
-  eviction_policy:
-    - "LRU for general cache"
-    - "Priority hold for checkpoints"
-    - "Immediate flush of bulk data"
-    
-  degradation_sequence:
-    1: "Reduce cache size"
-    2: "Disable read-ahead"
-    3: "Synchronous writes only"
-    4: "Essential operations only"
-```
-
-## Error Recovery Behaviors
-
-### Corruption Recovery
-
-```yaml
-corruption_handling:
-  detection:
-    - "Checksum validation on read"
-    - "Periodic integrity scans"
-    - "Cross-reference redundant copies"
-    
-  recovery_actions:
-    single_record:
-      - "Use redundant copy"
-      - "Reconstruct from log"
-      - "Mark as corrupted"
-      
-    checkpoint_corruption:
-      - "Fallback to previous checkpoint"
-      - "Rebuild from transaction log"
-      - "Partial recovery if possible"
-      
-    systemic_corruption:
-      - "Emergency shutdown"
-      - "Full integrity check"
-      - "Restore from backup"
-```
-
-### Cascading Failure Prevention
-
-```yaml
-failure_isolation:
-  component_boundaries:
-    - "Independent storage per component"
-    - "Failure domains for agent types"
-    - "Isolated checkpoint storage"
-    
-  circuit_breakers:
-    - "Disable writes after 5 failures"
-    - "Fallback to read-only mode"
-    - "Gradual recovery testing"
-    
-  backup_strategies:
-    - "Continuous replication"
-    - "Point-in-time snapshots"
-    - "Geographic distribution"
-```
-
-## Boundary Conditions
-
-### Storage Limits
-- **Maximum Size**: Configurable per deployment
-- **Retention Period**: Default 30 days active
-- **Archive Policy**: Older data compressed
-- **Quota Enforcement**: Graceful degradation
-- **Cleanup Process**: Automated maintenance
-
-### Failure Handling
-- **Storage Failures**: Fallback to secondary storage
-- **Corruption Detection**: Automatic validation
-- **Recovery Procedures**: Multiple checkpoint options
-- **Partial Failures**: Isolated component recovery
-- **Data Loss Prevention**: Redundant storage paths
-
-These specifications ensure Context Memory provides reliable, performant state management with robust conflict resolution, temporal guarantees, and error recovery, enabling the AI Co-Scientist's iterative research process and continuous improvement capabilities.
+### Output Summary
+"Hypothesis: Resistant cancer cells upregulate tryptophan metabolism, producing kynurenine that creates an immunosuppressive microenvironment. This can be validated by measuring metabolite levels in resistant vs. sensitive tumors and testing IDO inhibitors to restore immunotherapy response."
 ---
 
 ### 032 model management commands
@@ -2310,427 +1984,894 @@ def test_model_configuration_persistence():
 
 ---
 
-### 028 system states and transitions
+### 033 tool calling infrastructure
 
-# System States and Transitions Specification
+# Specification 033: Tool Calling Infrastructure
 
-**Type**: System-wide Behaviors  
-**Status**: Core Specification
+**Status:** Active
+**Version:** 1.0
+**Last Updated:** 2025-10-22
+**Dependencies:** 023-llm-abstraction.md, 024-argo-gateway-integration.md
 
-## Prerequisites
-- Read: 003-research-workflow.md (session lifecycle)
-- Read: 005-supervisor-agent.md (orchestration states)
-- Read: 021-validation-criteria.md (quality states)
+## Overview
 
-## Purpose
+This specification defines the centralized tool calling infrastructure that enables LLMs to dynamically invoke external functions during generation. Tool calling (native function calling) complements BAML's structured output generation by providing dynamic data retrieval, system actions, and iterative workflows.
 
-This specification defines all system states, valid transitions between states, and the complete lifecycle of key entities (research sessions, hypotheses, tasks). Clear state definitions ensure predictable behavior and proper error recovery.
+## Motivation
 
-## Research Session States
+**BAML Limitation:** BAML excels at structured output generation but cannot:
+- Fetch data from external sources during generation
+- Make decisions based on intermediate results
+- Call system APIs or update databases
+- Iterate and refine based on tool outputs
 
-### State Definitions
+**Tool Calling Solution:** Native function calling allows LLMs to:
+- Dynamically retrieve data as needed (40-90% token reduction)
+- Perform system actions (update Elo ratings, record matches)
+- Chain multiple operations in sequence
+- Validate and verify data before using it
 
-```yaml
-session_states:
-  INITIALIZING:
-    description: "Session created, parsing research goal"
-    allowed_duration: "60 seconds maximum"
-    next_states: ["ACTIVE", "FAILED", "REJECTED"]
-    
-  ACTIVE:
-    description: "Normal operation, generating and evaluating hypotheses"
-    allowed_duration: "24 hours maximum"
-    next_states: ["PAUSED", "TERMINATING", "FAILED"]
-    
-  PAUSED:
-    description: "Temporarily suspended by user or system"
-    allowed_duration: "7 days maximum"
-    next_states: ["ACTIVE", "TERMINATING", "EXPIRED"]
-    
-  TERMINATING:
-    description: "Gracefully shutting down, completing final tasks"
-    allowed_duration: "5 minutes maximum"
-    next_states: ["COMPLETED", "FAILED"]
-    
-  COMPLETED:
-    description: "Successfully finished, results available"
-    allowed_duration: "Permanent (archived after 30 days)"
-    next_states: ["ARCHIVED"]
-    
-  FAILED:
-    description: "Unrecoverable error occurred"
-    allowed_duration: "Permanent (archived after 7 days)"
-    next_states: ["ARCHIVED"]
-    
-  REJECTED:
-    description: "Failed safety check or invalid goal"
-    allowed_duration: "Permanent (archived after 1 day)"
-    next_states: ["ARCHIVED"]
-    
-  EXPIRED:
-    description: "Paused session exceeded time limit"
-    allowed_duration: "Permanent (archived after 7 days)"
-    next_states: ["ARCHIVED"]
-    
-  ARCHIVED:
-    description: "Moved to long-term storage"
-    allowed_duration: "Permanent"
-    next_states: []
+**Key Insight:** BAML and tool calling are complementary:
+- **BAML**: Structured output parsing and validation (type-safe schemas)
+- **Tools**: Dynamic data retrieval and system actions (runtime flexibility)
+
+See `docs/baml-vs-tool-calling.md` for detailed comparison.
+
+## Architecture
+
+### Core Components
+
+```
+┌─────────────────────────────────────────────────────┐
+│                  LLM Provider                        │
+│           (Argo/OpenAI-compatible API)              │
+└────────────────────┬────────────────────────────────┘
+                     │
+                     │ Calls functions during generation
+                     ▼
+         ┌───────────────────────┐
+         │    ToolRegistry       │
+         │  (Central Registry)   │
+         └───────────┬───────────┘
+                     │
+                     │ Dispatch to handlers
+                     ▼
+         ┌───────────────────────┐
+         │    ToolExecutor       │
+         │  (Execution Engine)   │
+         └───────────┬───────────┘
+                     │
+        ┌────────────┼────────────┐
+        │            │            │
+        ▼            ▼            ▼
+   ┌────────┐  ┌────────┐  ┌────────┐
+   │ Data   │  │System  │  │External│
+   │ Tools  │  │Action  │  │  API   │
+   │        │  │Tools   │  │ Tools  │
+   └────────┘  └────────┘  └────────┘
 ```
 
-### State Transition Rules
+### Tool Categories
 
-```yaml
-session_transitions:
-  INITIALIZING_to_ACTIVE:
-    conditions:
-      - "Research goal parsed successfully"
-      - "Safety check passed"
-      - "Resources allocated"
-    actions:
-      - "Queue initial hypothesis generation"
-      - "Start iteration counter"
-      - "Begin logging activities"
-      
-  INITIALIZING_to_REJECTED:
-    conditions:
-      - "Safety check failed"
-      - "Invalid research goal format"
-      - "Prohibited research area"
-    actions:
-      - "Log rejection reason"
-      - "Notify user with explanation"
-      - "Clean up allocated resources"
-      
-  ACTIVE_to_PAUSED:
-    conditions:
-      - "User pause request"
-      - "System maintenance required"
-      - "Resource constraints"
-    actions:
-      - "Complete current agent operations"
-      - "Checkpoint all state"
-      - "Release non-essential resources"
-      
-  PAUSED_to_ACTIVE:
-    conditions:
-      - "User resume request"
-      - "Resources available"
-      - "Within pause time limit"
-    actions:
-      - "Restore from checkpoint"
-      - "Reallocate resources"
-      - "Resume task queue processing"
-      
-  ACTIVE_to_TERMINATING:
-    conditions:
-      - "Terminal state reached"
-      - "User stop request"
-      - "Maximum duration exceeded"
-    actions:
-      - "Stop accepting new tasks"
-      - "Complete in-flight operations"
-      - "Generate final report"
+**1. Data Retrieval Tools**
+- Get hypothesis details
+- Fetch reviews for hypothesis
+- Retrieve match history
+- Query proximity graph
+- Get review statistics
+
+**2. System Action Tools**
+- Update Elo rating
+- Record tournament match
+- Store hypothesis
+- Update review count
+- Trigger interventions
+
+**3. External API Tools**
+- Search Semantic Scholar
+- Verify citations
+- Download papers (paper-qa)
+- Fetch literature metadata
+
+**4. Conversational Tools**
+- Start research
+- Generate hypotheses
+- Review hypothesis
+- Rank hypotheses
+- Evolve hypothesis
+
+## Component Details
+
+### 1. ToolRegistry
+
+**File:** `src/llm/tool_registry.py`
+
+```python
+from typing import Dict, List, Callable, Any, Optional
+from dataclasses import dataclass
+from abc import ABC, abstractmethod
+import inspect
+
+
+@dataclass
+class ToolDefinition:
+    """Tool metadata for LLM function calling."""
+    name: str
+    description: str
+    parameters: Dict[str, Any]  # JSON Schema
+    handler: 'ToolHandler'
+
+
+class ToolHandler(ABC):
+    """Base class for tool implementations."""
+
+    @abstractmethod
+    async def execute(self, parameters: Dict[str, Any]) -> Any:
+        """
+        Execute the tool with given parameters.
+
+        Args:
+            parameters: Tool parameters from LLM
+
+        Returns:
+            Tool execution result (JSON-serializable)
+        """
+        pass
+
+
+class ToolRegistry:
+    """Central registry for all available tools."""
+
+    def __init__(self):
+        self._tools: Dict[str, ToolDefinition] = {}
+
+    def register(
+        self,
+        name: str,
+        handler: ToolHandler,
+        description: str,
+        parameters: Optional[Dict[str, Any]] = None
+    ):
+        """
+        Register a tool.
+
+        Args:
+            name: Tool name (must be unique)
+            handler: ToolHandler instance
+            description: Human-readable description for LLM
+            parameters: JSON Schema for parameters (auto-generated if None)
+        """
+        if parameters is None:
+            parameters = self._generate_schema_from_handler(handler)
+
+        self._tools[name] = ToolDefinition(
+            name=name,
+            description=description,
+            parameters=parameters,
+            handler=handler
+        )
+
+    def get_tool(self, name: str) -> Optional[ToolDefinition]:
+        """Get tool definition by name."""
+        return self._tools.get(name)
+
+    def list_tools(self) -> List[str]:
+        """List all registered tool names."""
+        return list(self._tools.keys())
+
+    def get_tools_for_llm(self) -> List[Dict[str, Any]]:
+        """
+        Get tool definitions in OpenAI function calling format.
+
+        Returns:
+            List of tool definitions for LLM API
+        """
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.parameters
+                }
+            }
+            for tool in self._tools.values()
+        ]
+
+    def _generate_schema_from_handler(
+        self,
+        handler: ToolHandler
+    ) -> Dict[str, Any]:
+        """Auto-generate JSON Schema from handler's execute signature."""
+        sig = inspect.signature(handler.execute)
+
+        # Extract parameter types from type hints
+        parameters = {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+
+        for param_name, param in sig.parameters.items():
+            if param_name == "parameters":
+                continue
+
+            # Map Python types to JSON Schema types
+            param_type = self._python_type_to_json_schema(param.annotation)
+            parameters["properties"][param_name] = param_type
+
+            if param.default == inspect.Parameter.empty:
+                parameters["required"].append(param_name)
+
+        return parameters
+
+    def _python_type_to_json_schema(self, python_type) -> Dict[str, str]:
+        """Convert Python type hint to JSON Schema type."""
+        type_map = {
+            str: {"type": "string"},
+            int: {"type": "integer"},
+            float: {"type": "number"},
+            bool: {"type": "boolean"},
+            list: {"type": "array"},
+            dict: {"type": "object"}
+        }
+        return type_map.get(python_type, {"type": "string"})
 ```
 
-## Hypothesis States
+### 2. ToolExecutor
 
-### Lifecycle States
+**File:** `src/llm/tool_executor.py`
 
-```yaml
-hypothesis_states:
-  GENERATED:
-    description: "Newly created, awaiting review"
-    timeout: "5 minutes to enter review"
-    next_states: ["UNDER_REVIEW", "DISCARDED"]
-    
-  UNDER_REVIEW:
-    description: "Being evaluated by Reflection Agent"
-    timeout: "10 minutes maximum"
-    next_states: ["REVIEWED", "UNSAFE", "FAILED_REVIEW"]
-    
-  REVIEWED:
-    description: "Passed initial review, awaiting ranking"
-    timeout: "None"
-    next_states: ["RANKED", "DISCARDED"]
-    
-  RANKED:
-    description: "Has Elo rating, participating in tournaments"
-    timeout: "None"
-    next_states: ["EVOLVING", "SELECTED", "STALE", "DISCARDED"]
-    
-  EVOLVING:
-    description: "Being enhanced by Evolution Agent"
-    timeout: "5 minutes"
-    next_states: ["RANKED", "FAILED_EVOLUTION"]
-    
-  SELECTED:
-    description: "Chosen for final output"
-    timeout: "None"
-    next_states: ["FINALIZED"]
-    
-  STALE:
-    description: "No improvement for multiple cycles"
-    timeout: "Until pruning"
-    next_states: ["DISCARDED", "ARCHIVED"]
-    
-  UNSAFE:
-    description: "Failed safety review"
-    timeout: "Immediate"
-    next_states: ["QUARANTINED"]
-    
-  DISCARDED:
-    description: "Removed from active consideration"
-    timeout: "1 hour until permanent deletion"
-    next_states: ["DELETED"]
-    
-  FINALIZED:
-    description: "Included in final output"
-    timeout: "None"
-    next_states: ["ARCHIVED"]
+```python
+from typing import Any, Dict, List
+import logging
+from src.llm.tool_registry import ToolRegistry
+
+
+logger = logging.getLogger(__name__)
+
+
+class ToolExecutionError(Exception):
+    """Raised when tool execution fails."""
+    pass
+
+
+class ToolExecutor:
+    """Executes tools requested by LLM."""
+
+    def __init__(self, registry: ToolRegistry):
+        self.registry = registry
+
+    async def execute(
+        self,
+        tool_name: str,
+        parameters: Dict[str, Any]
+    ) -> Any:
+        """
+        Execute a single tool.
+
+        Args:
+            tool_name: Name of tool to execute
+            parameters: Tool parameters from LLM
+
+        Returns:
+            Tool execution result
+
+        Raises:
+            ToolExecutionError: If tool execution fails
+        """
+        tool = self.registry.get_tool(tool_name)
+
+        if not tool:
+            raise ToolExecutionError(f"Tool '{tool_name}' not found")
+
+        try:
+            logger.info(f"Executing tool: {tool_name} with params: {parameters}")
+            result = await tool.handler.execute(parameters)
+            logger.info(f"Tool {tool_name} completed successfully")
+            return result
+
+        except Exception as e:
+            logger.error(f"Tool {tool_name} failed: {e}", exc_info=True)
+            raise ToolExecutionError(f"Tool {tool_name} execution failed: {str(e)}")
+
+    async def execute_batch(
+        self,
+        tool_calls: List[Dict[str, Any]]
+    ) -> List[Any]:
+        """
+        Execute multiple tools (potentially in parallel).
+
+        Args:
+            tool_calls: List of tool calls from LLM
+            Each call: {"name": str, "parameters": dict}
+
+        Returns:
+            List of results in same order as tool_calls
+        """
+        import asyncio
+
+        tasks = [
+            self.execute(call["name"], call["parameters"])
+            for call in tool_calls
+        ]
+
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # Convert exceptions to error messages
+        return [
+            {"error": str(r)} if isinstance(r, Exception) else r
+            for r in results
+        ]
 ```
 
-### State Transition Triggers
+### 3. Data Retrieval Tool Handlers
 
-```yaml
-hypothesis_transitions:
-  quality_based:
-    to_STALE: "No Elo improvement for 3 evolution cycles"
-    to_SELECTED: "Top 10% by Elo AND confidence > 0.7"
-    to_DISCARDED: "Bottom 20% when at capacity"
-    
-  safety_based:
-    to_UNSAFE: "Any safety flag raised"
-    to_QUARANTINED: "Potential dual-use identified"
-    
-  timeout_based:
-    to_FAILED_REVIEW: "Review timeout exceeded"
-    to_FAILED_EVOLUTION: "Evolution timeout exceeded"
-    to_DISCARDED: "Stuck in state > timeout"
+**File:** `src/llm/data_tool_handlers.py`
+
+```python
+from typing import Dict, List, Any, Optional
+from src.llm.tool_registry import ToolHandler
+from src.context.memory import ContextMemory
+
+
+class GetHypothesisDetailsTool(ToolHandler):
+    """Fetch detailed information about a specific hypothesis."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Get hypothesis details.
+
+        Parameters:
+            hypothesis_id: str - ID of hypothesis
+            include_reviews: bool - Whether to include review summary (default: False)
+
+        Returns:
+            Hypothesis details as dict
+        """
+        hypothesis_id = parameters["hypothesis_id"]
+        include_reviews = parameters.get("include_reviews", False)
+
+        hypothesis = await self.context_memory.get_hypothesis(hypothesis_id)
+
+        if not hypothesis:
+            return {"error": f"Hypothesis {hypothesis_id} not found"}
+
+        result = {
+            "id": hypothesis.id,
+            "summary": hypothesis.summary,
+            "elo_rating": hypothesis.elo_rating,
+            "category": hypothesis.category,
+            "confidence_score": hypothesis.confidence_score,
+            "iteration": hypothesis.iteration,
+            "created_at": hypothesis.created_at.isoformat()
+        }
+
+        if include_reviews:
+            reviews = await self.context_memory.get_reviews(hypothesis_id)
+            result["review_count"] = len(reviews)
+            result["avg_rating"] = sum(r.overall_score for r in reviews) / len(reviews) if reviews else 0
+
+        return result
+
+
+class GetHypothesisReviewsTool(ToolHandler):
+    """Fetch all reviews for a specific hypothesis."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def execute(self, parameters: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """
+        Get reviews for hypothesis.
+
+        Parameters:
+            hypothesis_id: str - ID of hypothesis
+            limit: int - Max reviews to return (default: 10)
+
+        Returns:
+            List of review summaries
+        """
+        hypothesis_id = parameters["hypothesis_id"]
+        limit = parameters.get("limit", 10)
+
+        reviews = await self.context_memory.get_reviews(hypothesis_id)
+
+        return [
+            {
+                "review_id": r.id,
+                "reviewer": r.reviewer_id,
+                "overall_score": r.overall_score,
+                "feedback": r.feedback[:200],  # Truncate for brevity
+                "created_at": r.created_at.isoformat()
+            }
+            for r in reviews[:limit]
+        ]
+
+
+class GetMatchHistoryTool(ToolHandler):
+    """Fetch tournament match history for a hypothesis."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Get match history for hypothesis.
+
+        Parameters:
+            hypothesis_id: str - ID of hypothesis
+
+        Returns:
+            Match statistics
+        """
+        hypothesis_id = parameters["hypothesis_id"]
+
+        matches = await self.context_memory.get_matches_for_hypothesis(hypothesis_id)
+
+        wins = sum(1 for m in matches if m.winner_id == hypothesis_id)
+        losses = len(matches) - wins
+
+        return {
+            "total_matches": len(matches),
+            "wins": wins,
+            "losses": losses,
+            "win_rate": wins / len(matches) if matches else 0,
+            "recent_opponents": [
+                m.loser_id if m.winner_id == hypothesis_id else m.winner_id
+                for m in matches[-5:]
+            ]
+        }
+
+
+class GetReviewStatisticsTool(ToolHandler):
+    """Fetch aggregated review statistics."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Get review statistics.
+
+        Parameters:
+            research_id: str - Optional research ID filter
+
+        Returns:
+            Aggregated statistics
+        """
+        research_id = parameters.get("research_id")
+
+        stats = await self.context_memory.get_review_statistics(research_id)
+
+        return {
+            "total_reviews": stats["total_reviews"],
+            "avg_correctness": stats["avg_correctness"],
+            "avg_novelty": stats["avg_novelty"],
+            "avg_feasibility": stats["avg_feasibility"],
+            "reviews_last_24h": stats["recent_activity"]["last_24h"],
+            "top_rated_hypothesis_id": stats.get("top_hypothesis_id")
+        }
 ```
 
-## Task States
+### 4. System Action Tool Handlers
 
-### Task Queue States
+**File:** `src/llm/action_tool_handlers.py`
 
-```yaml
-task_states:
-  QUEUED:
-    description: "Waiting for available worker"
-    timeout: "Based on priority"
-    next_states: ["ASSIGNED", "EXPIRED", "CANCELLED"]
-    
-  ASSIGNED:
-    description: "Allocated to specific worker"
-    timeout: "30 seconds to start"
-    next_states: ["RUNNING", "FAILED_TO_START"]
-    
-  RUNNING:
-    description: "Actively being processed"
-    timeout: "Agent-specific (see temporal behaviors)"
-    next_states: ["COMPLETED", "FAILED", "TIMEOUT"]
-    
-  COMPLETED:
-    description: "Successfully finished"
-    timeout: "5 minutes until cleanup"
-    next_states: ["ACKNOWLEDGED", "ARCHIVED"]
-    
-  FAILED:
-    description: "Error during execution"
-    timeout: "Immediate"
-    next_states: ["RETRY_QUEUED", "PERMANENTLY_FAILED"]
-    
-  TIMEOUT:
-    description: "Exceeded time limit"
-    timeout: "Immediate"
-    next_states: ["RETRY_QUEUED", "PERMANENTLY_FAILED"]
-    
-  RETRY_QUEUED:
-    description: "Waiting for retry attempt"
-    timeout: "Based on backoff"
-    next_states: ["ASSIGNED", "PERMANENTLY_FAILED"]
-    
-  PERMANENTLY_FAILED:
-    description: "All retries exhausted"
-    timeout: "1 hour until cleanup"
-    next_states: ["ARCHIVED"]
-    
-  CANCELLED:
-    description: "Explicitly cancelled"
-    timeout: "Immediate cleanup"
-    next_states: ["ARCHIVED"]
+```python
+from typing import Dict, Any
+from src.llm.tool_registry import ToolHandler
+from src.context.memory import ContextMemory
+
+
+class UpdateEloRatingTool(ToolHandler):
+    """Update Elo rating for a hypothesis."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Update Elo rating.
+
+        Parameters:
+            hypothesis_id: str - ID of hypothesis
+            new_rating: float - New Elo rating
+
+        Returns:
+            Confirmation with old/new ratings
+        """
+        hypothesis_id = parameters["hypothesis_id"]
+        new_rating = parameters["new_rating"]
+
+        hypothesis = await self.context_memory.get_hypothesis(hypothesis_id)
+        old_rating = hypothesis.elo_rating
+
+        hypothesis.elo_rating = new_rating
+        await self.context_memory.update_hypothesis(hypothesis)
+
+        return {
+            "hypothesis_id": hypothesis_id,
+            "old_rating": old_rating,
+            "new_rating": new_rating,
+            "change": new_rating - old_rating
+        }
+
+
+class RecordTournamentMatchTool(ToolHandler):
+    """Record a tournament match result."""
+
+    def __init__(self, context_memory: ContextMemory):
+        self.context_memory = context_memory
+
+    async def execute(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Record match result.
+
+        Parameters:
+            winner_id: str - ID of winning hypothesis
+            loser_id: str - ID of losing hypothesis
+            reasoning: str - Comparison reasoning
+            confidence: float - Confidence in result
+
+        Returns:
+            Match ID and updated Elo ratings
+        """
+        from src.core.models import TournamentMatch
+
+        match = TournamentMatch(
+            winner_id=parameters["winner_id"],
+            loser_id=parameters["loser_id"],
+            reasoning=parameters.get("reasoning", ""),
+            confidence=parameters.get("confidence", 0.5)
+        )
+
+        await self.context_memory.store_match(match)
+
+        return {
+            "match_id": match.id,
+            "winner_id": match.winner_id,
+            "loser_id": match.loser_id
+        }
 ```
 
-### Task Retry State Machine
+## Integration Patterns
 
-```yaml
-retry_behavior:
-  attempts_allowed: 3
-  
-  backoff_sequence:
-    attempt_1: "5 seconds"
-    attempt_2: "30 seconds"
-    attempt_3: "120 seconds"
-    
-  retry_conditions:
-    RETRY: ["timeout", "worker_failure", "temporary_error"]
-    NO_RETRY: ["invalid_input", "safety_violation", "permanent_error"]
-    
-  state_preservation:
-    on_retry: "Maintain task context and parameters"
-    on_failure: "Archive for debugging"
+### Pattern 1: Tools + BAML for Agent Methods
+
+**Use Case:** Ranking Agent comparing hypotheses
+
+```python
+from baml_client import b
+
+async def compare_hypotheses(
+    self,
+    hypothesis_a_id: str,
+    hypothesis_b_id: str
+) -> ComparisonResult:
+    """
+    Compare two hypotheses using tools + BAML.
+
+    1. Tools: Fetch necessary data dynamically (60% token reduction)
+    2. BAML: Generate structured reasoning (type-safe output)
+    """
+
+    # Tools provide data to BAML function
+    # LLM can call tools as needed during BAML execution
+    comparison = await b.CompareHypothesesWithTools(
+        hypothesis_a_id=hypothesis_a_id,
+        hypothesis_b_id=hypothesis_b_id
+    )
+
+    # BAML guarantees ComparisonResult structure
+    return comparison
 ```
 
-## System Component States
+**BAML Function with Tools:**
 
-### Agent States
+```baml
+function CompareHypothesesWithTools(
+    hypothesis_a_id: string,
+    hypothesis_b_id: string
+) -> ComparisonResult {
+    client ProductionClient
 
-```yaml
-agent_states:
-  IDLE:
-    description: "Ready for work"
-    next_states: ["PROCESSING", "DISABLED"]
-    
-  PROCESSING:
-    description: "Actively working on task"
-    next_states: ["IDLE", "ERROR", "OVERLOADED"]
-    
-  OVERLOADED:
-    description: "Queue full, rejecting new work"
-    next_states: ["PROCESSING", "ERROR"]
-    
-  ERROR:
-    description: "Recoverable error state"
-    next_states: ["IDLE", "DISABLED"]
-    
-  DISABLED:
-    description: "Administratively disabled"
-    next_states: ["IDLE"]
+    prompt #"
+        {{ _.role("system") }}
+        You are an expert at comparing scientific hypotheses.
+
+        Available tools:
+        - get_hypothesis_details: Fetch hypothesis metadata
+        - get_hypothesis_reviews: Fetch review summaries
+        - get_match_history: Fetch tournament history
+
+        {{ _.role("user") }}
+        Compare these hypotheses:
+        - Hypothesis A: {{ hypothesis_a_id }}
+        - Hypothesis B: {{ hypothesis_b_id }}
+
+        Use tools to fetch only the data you need.
+        Return structured comparison with winner and reasoning.
+    "#
+}
 ```
 
-### Worker Process States
+### Pattern 2: Conversational AI with System Actions
 
-```yaml
-worker_states:
-  STARTING:
-    timeout: "30 seconds"
-    next_states: ["READY", "FAILED_START"]
-    
-  READY:
-    description: "Available for task assignment"
-    next_states: ["BUSY", "SHUTTING_DOWN"]
-    
-  BUSY:
-    description: "Processing assigned task"
-    next_states: ["READY", "CRASHED"]
-    
-  SHUTTING_DOWN:
-    description: "Graceful termination"
-    timeout: "60 seconds"
-    next_states: ["TERMINATED"]
-    
-  CRASHED:
-    description: "Unexpected termination"
-    next_states: ["RESTARTING", "TERMINATED"]
-    
-  TERMINATED:
-    description: "Process ended"
-    next_states: []
+**Use Case:** Natural language interface to AI Co-Scientist
+
+See `specs/031-conversational-ai-architecture.md` lines 456-1027 for complete implementation.
+
+```python
+# Single BAML function handles everything
+response = await b.HandleUserMessageWithTools(
+    message="Find treatments for liver fibrosis",
+    conversation_history=state["messages"],
+    session_state=state
+)
+
+# LLM process (internal):
+# 1. Calls: start_research("liver fibrosis treatments", "medicine")
+# 2. Calls: generate_hypotheses(research_id, 10, "literature_based")
+# 3. Returns: Natural language response with results
 ```
 
-## Conflict Resolution States
+### Pattern 3: Literature Search with Citation Validation
 
-### Concurrent Access States
+**Use Case:** Generate hypothesis with verified citations
 
-```yaml
-resource_conflict_states:
-  AVAILABLE:
-    description: "Resource free for use"
-    next_states: ["LOCKED", "RESERVED"]
-    
-  LOCKED:
-    description: "Exclusive access granted"
-    timeout: "Based on operation"
-    next_states: ["AVAILABLE", "FORCE_RELEASED"]
-    
-  RESERVED:
-    description: "Queued for future access"
-    timeout: "30 seconds"
-    next_states: ["LOCKED", "TIMEOUT_RELEASED"]
-    
-  FORCE_RELEASED:
-    description: "Lock broken due to timeout"
-    next_states: ["AVAILABLE"]
+See `specs/029-scientific-literature-search.md` lines 269-694 for complete implementation.
+
+```python
+hypothesis = await b.GenerateHypothesisFromLiteratureWithTools(
+    research_goal="Find treatments for liver fibrosis",
+    domain="medicine",
+    constraints=["Must target cellular mechanisms"]
+)
+
+# LLM process (internal):
+# 1. Calls: search_semantic_scholar("liver fibrosis treatments", limit=20)
+# 2. Analyzes results, notices gap in epigenetic approaches
+# 3. Calls: search_semantic_scholar("epigenetic liver fibrosis", limit=10)
+# 4. Generates hypothesis citing specific papers
+# 5. Calls: verify_citation(doi="10.1038/...") for each citation
+# 6. Returns: HypothesisWithEvidence (0% hallucinated citations)
 ```
 
-## State Monitoring and Enforcement
+## Tool Registration
 
-### State Invariants
+**File:** `src/llm/tool_setup.py`
 
-```yaml
-invariants:
-  session_level:
-    - "Only one session state active at a time"
-    - "Completed sessions cannot return to active"
-    - "Failed states are terminal except for retry"
-    
-  hypothesis_level:
-    - "Safety violations immediately transition to UNSAFE"
-    - "Cannot evolve hypotheses not yet ranked"
-    - "Selected hypotheses are immutable"
-    
-  system_level:
-    - "Worker count within min/max bounds"
-    - "No orphaned tasks (all tasks have owner)"
-    - "State transitions are atomic"
+```python
+from src.llm.tool_registry import ToolRegistry
+from src.llm.data_tool_handlers import *
+from src.llm.action_tool_handlers import *
+from src.context.memory import ContextMemory
+
+
+def setup_tool_registry(context_memory: ContextMemory) -> ToolRegistry:
+    """
+    Setup and register all system tools.
+
+    Returns:
+        Configured ToolRegistry ready for use
+    """
+    registry = ToolRegistry()
+
+    # Data retrieval tools
+    registry.register(
+        name="get_hypothesis_details",
+        handler=GetHypothesisDetailsTool(context_memory),
+        description="Fetch detailed information about a specific hypothesis including Elo rating, category, and summary"
+    )
+
+    registry.register(
+        name="get_hypothesis_reviews",
+        handler=GetHypothesisReviewsTool(context_memory),
+        description="Fetch all reviews for a specific hypothesis with ratings and feedback"
+    )
+
+    registry.register(
+        name="get_match_history",
+        handler=GetMatchHistoryTool(context_memory),
+        description="Fetch tournament match history for a hypothesis including wins, losses, and opponents"
+    )
+
+    registry.register(
+        name="get_review_statistics",
+        handler=GetReviewStatisticsTool(context_memory),
+        description="Fetch aggregated review statistics including average ratings and recent activity"
+    )
+
+    # System action tools
+    registry.register(
+        name="update_elo_rating",
+        handler=UpdateEloRatingTool(context_memory),
+        description="Update the Elo rating for a hypothesis after a tournament match"
+    )
+
+    registry.register(
+        name="record_tournament_match",
+        handler=RecordTournamentMatchTool(context_memory),
+        description="Record a tournament match result with winner, loser, and reasoning"
+    )
+
+    return registry
 ```
 
-### State Change Notifications
+## Performance Impact
 
-```yaml
-notifications:
-  user_visible:
-    - "Session state changes"
-    - "Hypothesis selection"
-    - "Error states"
-    
-  system_internal:
-    - "All state transitions"
-    - "Timeout warnings"
-    - "Resource state changes"
-    
-  audit_log:
-    - "State transition timestamp"
-    - "Trigger condition"
-    - "Actor (user/system/timeout)"
+### Token Usage Reduction
+
+| Agent | BAML Only | Tools + BAML | Savings |
+|-------|-----------|--------------|---------|
+| Ranking Agent | 8000 tokens | 3000 tokens | 62% |
+| Evolution Agent | 6000 tokens | 2000 tokens | 67% |
+| Meta-Review Agent | 10000 tokens | 2500 tokens | 75% |
+| Literature Search | 40000 tokens | 4000 tokens | 90% |
+
+### Why Tool Calling Reduces Tokens
+
+**Without Tools (BAML Only):**
+- Must pass ALL data upfront in prompt
+- Cannot refine or filter based on intermediate results
+- LLM receives irrelevant data it won't use
+
+**With Tools:**
+- LLM fetches only what it needs
+- Iterative refinement (search → analyze → refine → search again)
+- Fresh data from memory (no stale context)
+
+## Testing Requirements
+
+### Unit Tests
+
+**File:** `tests/unit/test_tool_registry.py`
+
+```python
+import pytest
+from src.llm.tool_registry import ToolRegistry, ToolHandler
+
+
+class MockTool(ToolHandler):
+    async def execute(self, parameters):
+        return {"result": "success"}
+
+
+def test_register_tool():
+    """Test tool registration."""
+    registry = ToolRegistry()
+
+    registry.register(
+        name="mock_tool",
+        handler=MockTool(),
+        description="A mock tool for testing"
+    )
+
+    assert "mock_tool" in registry.list_tools()
+    tool = registry.get_tool("mock_tool")
+    assert tool.name == "mock_tool"
+
+
+def test_get_tools_for_llm():
+    """Test OpenAI function format generation."""
+    registry = ToolRegistry()
+
+    registry.register(
+        name="test_tool",
+        handler=MockTool(),
+        description="Test tool",
+        parameters={
+            "type": "object",
+            "properties": {
+                "param1": {"type": "string"}
+            }
+        }
+    )
+
+    tools = registry.get_tools_for_llm()
+
+    assert len(tools) == 1
+    assert tools[0]["type"] == "function"
+    assert tools[0]["function"]["name"] == "test_tool"
 ```
 
-## Recovery from Invalid States
+### Integration Tests
 
-### Detection and Correction
+**File:** `tests/integration/test_tool_execution.py`
 
-```yaml
-invalid_state_handling:
-  detection:
-    - "Periodic state validation sweep"
-    - "Transition validation before execution"
-    - "Timeout enforcement threads"
-    
-  correction_actions:
-    zombie_tasks: "Force transition to FAILED"
-    orphaned_hypotheses: "Move to DISCARDED"
-    stuck_sessions: "Transition to TERMINATING"
-    invalid_transitions: "Revert to previous valid state"
+```python
+import pytest
+from src.llm.tool_registry import ToolRegistry
+from src.llm.tool_executor import ToolExecutor
+from src.llm.data_tool_handlers import GetHypothesisDetailsTool
+
+
+@pytest.mark.asyncio
+async def test_tool_execution(mock_context_memory):
+    """Test end-to-end tool execution."""
+    registry = ToolRegistry()
+
+    registry.register(
+        name="get_hypothesis_details",
+        handler=GetHypothesisDetailsTool(mock_context_memory),
+        description="Get hypothesis details"
+    )
+
+    executor = ToolExecutor(registry)
+
+    result = await executor.execute(
+        tool_name="get_hypothesis_details",
+        parameters={"hypothesis_id": "hyp_test123"}
+    )
+
+    assert "id" in result
+    assert result["id"] == "hyp_test123"
 ```
 
-## Observable State Behaviors
+## Domain-Specific Tool Implementations
 
-Systems MUST provide:
-- Real-time state visualization
-- State transition history
-- Time spent in each state
-- State-based metrics and alerts
-- Debugging information for invalid states
+### Literature Search Tools
+
+See `specs/029-scientific-literature-search.md` for:
+- SearchSemanticScholarTool (lines 468-508)
+- VerifyCitationTool (lines 510-533)
+- GetPaperDetailsTool
+- DownloadPDFTool (paper-qa)
+
+### Conversational AI Tools
+
+See `specs/031-conversational-ai-architecture.md` for:
+- StartResearchTool (lines 812-837)
+- GenerateHypothesesTool (lines 839-868)
+- GetTopHypothesesTool (lines 870-906)
+- ReviewHypothesisTool
+- RankHypothesesTool
+- EvolveHypothesisTool
+- GetResearchStatusTool
+
+## Implementation Phases
+
+### Phase 7.6: Core Infrastructure (This Spec)
+
+Tasks:
+1. Implement ToolRegistry with auto-schema generation
+2. Implement ToolExecutor with error handling
+3. Create data retrieval tool handlers
+4. Create system action tool handlers
+5. Implement tool_setup.py for registration
+6. Write unit tests for registry and executor
+7. Write integration tests for tool execution
+8. Update agent base class to accept ToolRegistry
+
+### Phase 19: Literature Search Tools
+
+See `specs/029-scientific-literature-search.md`
+
+### Phase 21: Conversational AI Tools
+
+See `specs/031-conversational-ai-architecture.md`
+
+## Success Criteria
+
+1. **Tool Registration**: All core tools registered and available
+2. **Schema Generation**: Auto-generated schemas match manual definitions
+3. **Execution**: Tools execute correctly with proper error handling
+4. **Token Reduction**: 40-60% reduction in Ranking/Evolution agents
+5. **Coverage**: >80% test coverage for tool infrastructure
+6. **Integration**: Agents can use tools without BAML fallback
+
+## References
+
+- **BAML vs Tool Calling**: `docs/baml-vs-tool-calling.md`
+- **Literature Search Tools**: `specs/029-scientific-literature-search.md` (lines 269-694)
+- **Conversational AI Tools**: `specs/031-conversational-ai-architecture.md` (lines 456-1027)
+- **Argo Gateway**: `specs/024-argo-gateway-integration.md`
+- **LLM Abstraction**: `specs/023-llm-abstraction.md`
+
 ---
 
 ## Implementation Guidelines
@@ -3354,6 +3495,6 @@ Context optimization is production-ready and should be used for all development 
 This prompt has been optimized to include only specifications relevant to the current task.
 If additional context is needed, the system will automatically fall back to full specifications.
 
-Generated at: Wed Oct 22 22:00:57 CDT 2025
-Task: Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 28 tasks (Add get_hypothesis_proxy() method to ContextMemory, ...)
+Generated at: Thu Oct 23 00:06:18 CDT 2025
+Task: Phase 4: Phase 4b: ACADEMY-Inspired Patterns - Proxy References and State Management - 12 tasks (Update GetHypothesisDetailsTool to accept summary_only parameter, ...)
 Selected specifications:        6 of       39 total

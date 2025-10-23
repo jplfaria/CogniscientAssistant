@@ -89,10 +89,20 @@ class TestFullSystemTestSuite:
         with open(expectations_file) as f:
             expectations = json.load(f)
 
-        # Verify structure
-        assert "must_pass" in expectations
-        assert "may_fail" in expectations
-        assert isinstance(expectations["must_pass"], list)
+        # Verify structure (phase-based format)
+        assert isinstance(expectations, dict), "Expectations should be a dictionary"
+
+        # Check that we have phase entries
+        phase_keys = [k for k in expectations.keys() if k.startswith("phase_")]
+        assert len(phase_keys) > 0, "No phase entries found in test_expectations.json"
+
+        # Verify each phase has required structure
+        for phase_key in phase_keys[:3]:  # Check first few phases
+            phase = expectations[phase_key]
+            assert "must_pass" in phase, f"{phase_key} missing must_pass"
+            assert "may_fail" in phase, f"{phase_key} missing may_fail"
+            assert isinstance(phase["must_pass"], list), f"{phase_key} must_pass should be list"
+            assert isinstance(phase["may_fail"], list), f"{phase_key} may_fail should be list"
 
 
 class TestCodeCoverageValidation:

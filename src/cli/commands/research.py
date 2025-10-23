@@ -96,7 +96,7 @@ def start_research(
 
         # Output based on format
         if GlobalConfig.output_format == "json":
-            console.print(json.dumps(result))
+            print(json.dumps(result))
         elif GlobalConfig.output_format == "yaml":
             console.print(f"research_id: {result['research_id']}")
             console.print(f"status: {result['status']}")
@@ -193,7 +193,7 @@ def research_status(
 def _display_status(result: dict) -> None:
     """Display research status based on output format."""
     if GlobalConfig.output_format == "json":
-        console.print(json.dumps(result))
+        print(json.dumps(result))
     elif GlobalConfig.output_format == "yaml":
         for key, value in result.items():
             if isinstance(value, dict):
@@ -249,7 +249,7 @@ def list_research(
 
         # Output based on format
         if GlobalConfig.output_format == "json":
-            console.print(json.dumps(results))
+            print(json.dumps(results))
         elif GlobalConfig.output_format == "yaml":
             for result in results:
                 console.print(f"- research_id: {result['research_id']}")
@@ -316,7 +316,7 @@ def pause_research(
             raise typer.Exit(code=1)
 
         if GlobalConfig.output_format == "json":
-            console.print(json.dumps({"research_id": research_id, "status": "paused"}))
+            print(json.dumps({"research_id": research_id, "status": "paused"}))
         elif GlobalConfig.output_format == "yaml":
             console.print(f"research_id: {research_id}")
             console.print("status: paused")
@@ -358,7 +358,7 @@ def resume_research(
             raise typer.Exit(code=1)
 
         if GlobalConfig.output_format == "json":
-            console.print(json.dumps({"research_id": research_id, "status": "active"}))
+            print(json.dumps({"research_id": research_id, "status": "active"}))
         elif GlobalConfig.output_format == "yaml":
             console.print(f"research_id: {research_id}")
             console.print("status: active")
@@ -397,7 +397,7 @@ def stop_research(
             raise typer.Exit(code=1)
 
         if GlobalConfig.output_format == "json":
-            console.print(json.dumps({"research_id": research_id, "status": "stopped"}))
+            print(json.dumps({"research_id": research_id, "status": "stopped"}))
         elif GlobalConfig.output_format == "yaml":
             console.print(f"research_id: {research_id}")
             console.print("status: stopped")

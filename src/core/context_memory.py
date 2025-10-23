@@ -98,14 +98,14 @@ class ContextMemory:
     ):
         """
         Initialize ContextMemory with configuration.
-        
+
         Args:
             storage_path: Base path for storage (default: .aicoscientist/context)
             retention_days: Days to retain active data before archival
             checkpoint_interval_minutes: Minutes between automatic checkpoints
             max_storage_gb: Maximum storage size in gigabytes
         """
-        self.storage_path = storage_path or Path(".aicoscientist/context")
+        self.storage_path = Path(storage_path) if storage_path else Path(".aicoscientist/context")
         self.retention_days = retention_days
         self.checkpoint_interval_minutes = checkpoint_interval_minutes
         self.max_storage_gb = max_storage_gb

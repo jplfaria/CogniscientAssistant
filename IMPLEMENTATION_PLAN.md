@@ -151,20 +151,20 @@ This plan breaks down the implementation into atomic, testable units following T
 - [x] Test multi-agent state isolation
 
 #### Tool Handler Proxy Support
-- [ ] Update GetHypothesisDetailsTool to accept summary_only parameter
-- [ ] Implement summary-only responses (fast path)
-- [ ] Implement selective data loading (reviews/matches optional)
-- [ ] Write tests for proxy-aware tool handlers
-- [ ] Test summary-only fetches (<100ms)
-- [ ] Test selective data loading
+- [x] Update GetHypothesisDetailsTool to accept summary_only parameter
+- [x] Implement summary-only responses (fast path)
+- [x] Implement selective data loading (reviews/matches optional)
+- [x] Write tests for proxy-aware tool handlers
+- [x] Test summary-only fetches (<100ms)
+- [x] Test selective data loading
 
 #### Performance Validation
-- [ ] Create tests/integration/test_phase4b_proxy_performance.py
-- [ ] Implement test_proxy_memory_reduction (50-80% target)
-- [ ] Implement test_proxy_speed_improvement (3-5x for summaries)
-- [ ] Implement test_scalability_100_plus_hypotheses
-- [ ] Measure actual memory usage with/without proxies
-- [ ] Measure operation latency with/without proxies
+- [x] Create tests/integration/test_phase4b_proxy_performance.py
+- [x] Implement test_proxy_memory_reduction (50-80% target)
+- [x] Implement test_proxy_speed_improvement (3-5x for summaries)
+- [x] Implement test_scalability_100_plus_hypotheses
+- [x] Measure actual memory usage with/without proxies
+- [x] Measure operation latency with/without proxies
 
 ## Phase 5: Safety Framework
 
