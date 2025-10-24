@@ -3,8 +3,9 @@
 These tools find complementary hypotheses for combination or inspiration.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from src.core.context_memory import ContextMemory
+from src.tools.config import EvolutionToolConfig, DEFAULT_EVOLUTION_CONFIG
 
 
 class GetComplementaryHypothesesTool:
@@ -13,16 +14,19 @@ class GetComplementaryHypothesesTool:
     def __init__(
         self,
         context_memory: ContextMemory,
-        proximity_agent=None
+        proximity_agent=None,
+        config: Optional[EvolutionToolConfig] = None
     ):
         """Initialize with context memory and optional proximity agent.
 
         Args:
             context_memory: Context memory for hypothesis storage
             proximity_agent: Optional proximity agent for similarity search
+            config: Optional configuration for similarity thresholds
         """
         self.context = context_memory
         self.proximity = proximity_agent
+        self.config = config or DEFAULT_EVOLUTION_CONFIG
 
     async def execute(self, parameters: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Find complementary hypotheses based on strategy needs.
@@ -54,8 +58,8 @@ class GetComplementaryHypothesesTool:
                 if self.proximity:
                     candidates = await self.proximity.get_neighbors(
                         hypothesis_id=hypothesis_id,
-                        min_similarity=0.6,  # Similar enough to merge
-                        max_similarity=0.85,  # But not too similar (redundant)
+                        min_similarity=self.config.similarity_min,
+                        max_similarity=self.config.similarity_max,
                         limit=5
                     )
                 else:

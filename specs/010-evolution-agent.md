@@ -526,6 +526,27 @@ class GetHypothesisWeaknessesTool(ToolHandler):
         return unique
 
 
+**Implementation Note (2025-10-24):**
+The following enhancements have been added to the reference implementation in `src/tools/evolution/`:
+
+1. **Configurable Similarity Thresholds** (`EvolutionToolConfig`):
+   - `similarity_min` (default: 0.6) and `similarity_max` (default: 0.85) are now configurable
+   - Allows tuning based on empirical performance data from tournaments
+
+2. **Enhanced Deduplication** (`GetHypothesisWeaknessesTool`):
+   - Supports both "simple" (substring matching) and "semantic" (Jaccard similarity) methods
+   - Configurable via `dedup_method` parameter
+   - Semantic mode uses `dedup_threshold` (default: 0.75) for similarity matching
+
+3. **Advanced Relevance Scoring** (`SearchImprovementEvidenceTool`):
+   - Three scoring methods: "keyword" (default), "tfidf", and "semantic"
+   - Configurable thresholds for "high" (0.7) and "medium" (0.4) relevance
+   - TF-IDF method provides term frequency weighting
+   - Semantic method uses Jaccard similarity (production could use embeddings)
+
+These improvements maintain **backward compatibility** (defaults preserve original behavior) and align with the "Tune validation thresholds" goal in the migration plan (Week 7-8, line 1047). The enhanced implementations provide better quality while remaining fully testable with existing unit tests.
+
+
 class SearchImprovementEvidenceTool(ToolHandler):
     """Search literature for evidence addressing weakness."""
 
