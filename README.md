@@ -33,6 +33,38 @@ The AI Co-Scientist accelerates scientific discovery by:
 ### Prerequisites
 - Python 3.11 or higher
 - Access to LLM services (via Argo Gateway)
+- **Note**: If on Argonne network, no VPN required! Direct access to Argo Gateway.
+
+### 🚀 Quick Start (Remote Machine on Argonne Network)
+
+If you're setting up on a machine inside the Argonne network, use the automated setup script:
+
+```bash
+# Clone repository
+git clone https://github.com/jplfaria/CogniscientAssistant.git
+cd CogniscientAssistant
+
+# Checkout current development branch
+git checkout expansion-phase-tool-calling-and-ui
+
+# Run automated setup (Python 3.11+, dependencies, BAML client)
+./remote-setup.sh
+
+# Configure Argo credentials (no VPN needed!)
+cp .env.example .env
+# Edit .env with your Argo API key
+
+# Verify setup
+pytest tests/unit/ -v
+```
+
+**Benefits of Remote Development**:
+- ✅ No VPN connection issues
+- ✅ Direct access to Argo Gateway
+- ✅ Consistent environment
+- ✅ Better for automated loops
+
+For detailed handoff documentation, see [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
 
 ### Modern Development Setup (Recommended)
 

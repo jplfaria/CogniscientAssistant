@@ -1,0 +1,45 @@
+# AI Co-Scientist Requirements
+# Python 3.11+ required
+#
+# Installation: pip install -r requirements.txt
+# Development: pip install -r requirements.txt -e ".[dev]"
+
+# Core dependencies
+pydantic==2.11.9
+aiofiles==24.1.0
+httpx==0.28.1
+python-dotenv==1.1.1
+structlog==24.4.0
+rich==13.9.4
+typer==0.19.2
+
+# LLM Infrastructure
+baml-py==0.210.0        # BAML - LLM orchestration with type safety
+argo-proxy==2.7.7       # Argonne Gateway for LLM API access
+
+# Scientific Computing & Embeddings
+numpy==2.3.3                  # Vector operations for embeddings
+openai==1.109.1              # OpenAI API (via Argo Gateway)
+sentence-transformers==3.4.1  # Local embedding models (optional fallback)
+
+# Authentication & Security
+pyjwt>=2.8.0,<3.0    # JWT tokens
+bcrypt==4.3.0        # Password hashing
+
+# Utilities
+pyyaml>=6.0.0,<7.0   # YAML config
+jinja2>=3.1.0,<4.0   # Template rendering
+
+# MCP Server (optional - for Claude Desktop integration)
+fastmcp==0.4.1
+
+# Development Dependencies (install with: pip install -e ".[dev]")
+# pytest==8.4.2
+# pytest-asyncio==0.26.0
+# pytest-cov==5.0.0
+# pytest-xdist==3.8.0
+# mypy==1.18.2
+# ruff==0.13.2
+# black>=24.8.0,<25.0
+# pre-commit>=3.8.0,<4.0
+# watchdog>=5.0.0,<6.0
