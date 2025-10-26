@@ -48,7 +48,7 @@ cd CogniscientAssistant
 git checkout expansion-phase-tool-calling-and-ui
 
 # Run automated setup (Python 3.11+, dependencies, BAML client)
-./remote-setup.sh
+./docs/handoff/remote-setup.sh
 
 # Configure Argo credentials (no VPN needed!)
 cp .env.example .env
@@ -64,7 +64,7 @@ pytest tests/unit/ -v
 - ✅ Consistent environment
 - ✅ Better for automated loops
 
-For detailed handoff documentation, see [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+For detailed handoff documentation, see [docs/handoff/](docs/handoff/).
 
 ### Modern Development Setup (Recommended)
 
